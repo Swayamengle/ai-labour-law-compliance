@@ -1,0 +1,27 @@
+# Node.js
+node_modules/
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+
+# Environment variables
+.env
+
+# VS Code
+.vscode/
+
+# JetBrains IDEs
+.idea/
+
+# Build folders
+dist/
+build/
+
+# Windows
+Thumbs.db
+
+# macOS
+.DS_Store
