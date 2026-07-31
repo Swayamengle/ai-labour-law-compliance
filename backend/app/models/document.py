@@ -16,6 +16,11 @@ class Document(Base):
     file_size = Column(Integer, nullable=False)
     content_type = Column(String, nullable=False)
 
+    # PDF Text Extraction Metadata
+    text_file_path = Column(String, nullable=True)
+    page_count = Column(Integer, nullable=True)
+    extraction_status = Column(String, nullable=False, server_default="PENDING")
+
     uploaded_at = Column(DateTime(timezone=True), server_default=func.now())
 
     user_id = Column(Integer, ForeignKey("users.id"), nullable=False)

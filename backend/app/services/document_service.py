@@ -6,6 +6,7 @@ from fastapi import HTTPException, UploadFile, status
 from sqlalchemy.orm import Session
 
 from app.models.document import Document
+from app.services.pdf_extractor import extract_text_from_pdf
 
 # Project-relative upload directory (backend/uploads/)
 UPLOAD_DIR = Path("uploads")
@@ -53,12 +54,21 @@ def save_upload_file(file: UploadFile, db: Session, user_id: int) -> Document:
     # Store relative path in database
     relative_file_path = str(Path("uploads") / unique_filename)
 
+    # Perform PDF Text Extraction via dedicated service
+    text_file_path, page_count, extraction_status = extract_text_from_pdf(
+        pdf_path=destination_path,
+        filename_prefix=unique_filename
+    )
+
     document = Document(
         filename=unique_filename,
         original_filename=original_filename,
         file_path=relative_file_path,
         file_size=file_size,
         content_type=file.content_type or "application/pdf",
+        text_file_path=text_file_path,
+        page_count=page_count,
+        extraction_status=extraction_status,
         user_id=user_id
     )
 

@@ -15,7 +15,7 @@
 ## Backend
 
 - [x] Document Upload
-- [ ] PDF Text Extraction
+- [x] PDF Text Extraction
 - [ ] OCR Support
 - [ ] Text Cleaning
 - [ ] Chunking
