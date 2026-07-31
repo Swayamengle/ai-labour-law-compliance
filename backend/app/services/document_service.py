@@ -1,0 +1,69 @@
+import os
+import uuid
+from pathlib import Path
+
+from fastapi import HTTPException, UploadFile, status
+from sqlalchemy.orm import Session
+
+from app.models.document import Document
+
+# Project-relative upload directory (backend/uploads/)
+UPLOAD_DIR = Path("uploads")
+MAX_FILE_SIZE = 10 * 1024 * 1024  # 10 MB limit
+
+
+def save_upload_file(file: UploadFile, db: Session, user_id: int) -> Document:
+    original_filename = file.filename or "contract.pdf"
+    file_ext = os.path.splitext(original_filename)[1].lower()
+
+    # Validate PDF extension and content type
+    if file_ext != ".pdf" and file.content_type not in ["application/pdf", "application/x-pdf"]:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid file format. Only PDF documents are allowed."
+        )
+
+    # Ensure upload directory exists
+    UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+
+    # Generate unique stored filename to prevent collisions
+    safe_basename = os.path.basename(original_filename).replace(" ", "_")
+    unique_filename = f"{uuid.uuid4()}_{safe_basename}"
+    destination_path = UPLOAD_DIR / unique_filename
+
+    # Read and save file content while checking file size limit
+    content = file.file.read()
+    file_size = len(content)
+
+    if file_size > MAX_FILE_SIZE:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="File size exceeds the 10 MB limit."
+        )
+
+    if file_size == 0:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Uploaded file is empty."
+        )
+
+    with open(destination_path, "wb") as f:
+        f.write(content)
+
+    # Store relative path in database
+    relative_file_path = str(Path("uploads") / unique_filename)
+
+    document = Document(
+        filename=unique_filename,
+        original_filename=original_filename,
+        file_path=relative_file_path,
+        file_size=file_size,
+        content_type=file.content_type or "application/pdf",
+        user_id=user_id
+    )
+
+    db.add(document)
+    db.commit()
+    db.refresh(document)
+
+    return document

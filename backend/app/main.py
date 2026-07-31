@@ -1,6 +1,7 @@
 from fastapi import Depends, FastAPI
 
 from app.api.auth import router as auth_router
+from app.api.documents import router as documents_router
 from app.auth.dependencies import get_current_user
 from app.models.user import User
 
@@ -10,6 +11,7 @@ app = FastAPI(
 )
 
 app.include_router(auth_router)
+app.include_router(documents_router)
 
 
 @app.get("/")
