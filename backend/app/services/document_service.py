@@ -8,6 +8,12 @@ from sqlalchemy.orm import Session
 from app.models.document import Document
 from app.services.pdf_extractor import extract_text_from_pdf
 from app.services.ocr_service import perform_ocr_on_pdf
+import logging
+
+from app.services.chunk_service import chunk_document
+from app.services.embedding_service import generate_embeddings
+
+logger = logging.getLogger(__name__)
 
 # Project-relative upload directory (backend/uploads/)
 UPLOAD_DIR = Path("uploads")
@@ -71,7 +77,39 @@ def save_upload_file(file: UploadFile, db: Session, user_id: int) -> Document:
         if ocr_pages > 0:
             page_count = ocr_pages
         extraction_status = ocr_status
+    # Step 3: Clean + Chunk extracted text (Preparation for RAG)
+    if extraction_status == "TEXT_EXTRACTED" and text_file_path:
+        try:
+            extracted_file = Path(text_file_path)
 
+            if extracted_file.exists():
+                with open(extracted_file, "r", encoding="utf-8") as f:
+                    raw_text = f.read()
+
+                chunks = chunk_document(raw_text)
+
+                print("=" * 60)
+                print(f"Document: {original_filename}")
+                print(f"Chunks created: {len(chunks)}")
+
+                for index, chunk in enumerate(chunks, start=1):
+                       print(f"Chunk {index} -> {len(chunk)} characters")
+
+                # Generate embeddings
+                embeddings = generate_embeddings(chunks)
+
+                print(f"Embeddings generated: {len(embeddings)}")
+
+                if embeddings:
+                      print(f"Embedding dimension: {len(embeddings[0])}")
+
+                print("=" * 60)
+
+        except Exception:
+            logger.exception(
+                "Chunk generation failed for document '%s'",
+                original_filename,
+            )
     document = Document(
         filename=unique_filename,
         original_filename=original_filename,
