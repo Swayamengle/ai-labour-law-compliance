@@ -12,6 +12,7 @@ import logging
 
 from app.services.chunk_service import chunk_document
 from app.services.embedding_service import generate_embeddings
+from app.services.vector_store_service import store_document_chunks
 
 logger = logging.getLogger(__name__)
 
@@ -102,7 +103,17 @@ def save_upload_file(file: UploadFile, db: Session, user_id: int) -> Document:
 
                 if embeddings:
                       print(f"Embedding dimension: {len(embeddings[0])}")
+                # Store chunks + embeddings in ChromaDB
+                store_result = store_document_chunks(
+                      document_id=0,          # Temporary for testing
+                      filename=original_filename,
+                      user_id=user_id,
+                      chunks=chunks,
+                      embeddings=embeddings,
+                )
 
+                print(f"Stored {store_result['chunk_count']} chunk(s) in ChromaDB")
+                
                 print("=" * 60)
 
         except Exception:

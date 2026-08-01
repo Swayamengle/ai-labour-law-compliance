@@ -1,0 +1,270 @@
+"""
+vector_store_service.py
+
+Persistent vector storage and similarity search for contract chunk
+embeddings, backed by ChromaDB's PersistentClient.
+
+Data is stored on disk under chroma_db/ so it survives process restarts.
+The client and collection are initialized lazily via a module-level
+singleton, mirroring the pattern used in embedding_service.py.
+
+This module intentionally does NOT:
+    - generate embeddings (see app.services.embedding_service)
+    - call document_service.py or any API route
+It only knows how to store and retrieve chunk vectors + metadata.
+"""
+
+import logging
+from typing import Any, Dict, List, Optional
+
+import chromadb
+from chromadb.api.models.Collection import Collection
+
+logger = logging.getLogger(__name__)
+
+# Directory where ChromaDB persists its data. Relative to the process's
+# working directory, consistent with UPLOAD_DIR/EXTRACTED_DIR conventions
+# used elsewhere in this project (uploads/, extracted/).
+CHROMA_PERSIST_DIR = "chroma_db"
+
+COLLECTION_NAME = "employment_contracts"
+
+# Module-level singletons, lazily initialized.
+_client: Optional[chromadb.api.ClientAPI] = None
+_collection: Optional[Collection] = None
+
+
+def _get_collection() -> Collection:
+    """
+    Lazily initialize the ChromaDB PersistentClient and the
+    'employment_contracts' collection (created automatically if it does
+    not already exist), then return the singleton collection instance.
+
+    Returns:
+        The ChromaDB Collection instance for 'employment_contracts'.
+
+    Raises:
+        RuntimeError: If the ChromaDB client or collection cannot be
+            initialized (e.g. unwritable/corrupted persist directory).
+            The original exception is chained for debugging.
+    """
+    global _client, _collection
+
+    if _collection is None:
+        logger.info(
+            "Initializing ChromaDB PersistentClient at '%s'...", CHROMA_PERSIST_DIR
+        )
+        try:
+            _client = chromadb.PersistentClient(path=CHROMA_PERSIST_DIR)
+            _collection = _client.get_or_create_collection(name=COLLECTION_NAME)
+        except Exception as e:
+            logger.exception("Failed to initialize ChromaDB vector store.")
+            raise RuntimeError(
+                f"Could not initialize ChromaDB PersistentClient at "
+                f"'{CHROMA_PERSIST_DIR}' or get/create collection "
+                f"'{COLLECTION_NAME}'."
+            ) from e
+        logger.info(
+            "ChromaDB collection '%s' ready (%d existing item(s)).",
+            COLLECTION_NAME, _collection.count(),
+        )
+
+    return _collection
+
+
+def store_document_chunks(
+    document_id: int,
+    filename: str,
+    user_id: int,
+    chunks: List[str],
+    embeddings: List[List[float]],
+) -> Dict[str, Any]:
+    """
+    Store a document's chunk texts and embeddings in the vector store.
+
+    Each chunk is stored with:
+        - a unique, deterministic id: "doc{document_id}_chunk{chunk_number}"
+        - the original chunk text
+        - its embedding vector
+        - metadata: document_id, filename, chunk_number, user_id
+
+    IDs are deterministic per (document_id, chunk_number), so re-running
+    this function for the same document safely overwrites the previous
+    entries (via upsert) instead of raising a duplicate-id error or
+    creating duplicate rows.
+
+    Args:
+        document_id: Primary key of the document in PostgreSQL.
+        filename: Original filename of the uploaded document, stored as
+            metadata for easy reference in search results.
+        user_id: ID of the user who owns the document, stored as metadata
+            so results can be filtered/scoped per user later.
+        chunks: List of chunk text strings, in order.
+        embeddings: List of embedding vectors, one per chunk, in the same
+            order as `chunks`.
+
+    Returns:
+        A dict summarizing the operation:
+            {
+                "document_id": int,
+                "chunk_count": int,
+                "ids": List[str],
+            }
+        chunk_count is 0 and ids is [] if `chunks` is empty.
+
+    Raises:
+        ValueError: If `chunks` and `embeddings` have mismatched lengths,
+            or if either contains invalid elements.
+        RuntimeError: If the underlying ChromaDB write fails.
+    """
+    if len(chunks) != len(embeddings):
+        raise ValueError(
+            f"chunks (len={len(chunks)}) and embeddings (len={len(embeddings)}) "
+            "must be the same length."
+        )
+
+    if not chunks:
+        logger.warning(
+            "store_document_chunks called with no chunks for document_id=%d.",
+            document_id,
+        )
+        return {"document_id": document_id, "chunk_count": 0, "ids": []}
+
+    for i, chunk in enumerate(chunks):
+        if not isinstance(chunk, str) or not chunk.strip():
+            raise ValueError(f"chunks[{i}] must be a non-empty string.")
+
+    for i, vector in enumerate(embeddings):
+        if not isinstance(vector, list) or not vector:
+            raise ValueError(f"embeddings[{i}] must be a non-empty list of floats.")
+
+    collection = _get_collection()
+
+    ids: List[str] = [f"doc{document_id}_chunk{i + 1}" for i in range(len(chunks))]
+    metadatas: List[Dict[str, Any]] = [
+        {
+            "document_id": document_id,
+            "filename": filename,
+            "chunk_number": i + 1,
+            "user_id": user_id,
+        }
+        for i in range(len(chunks))
+    ]
+
+    logger.info(
+        "Storing %d chunk(s) for document_id=%d (filename='%s', user_id=%d)...",
+        len(chunks), document_id, filename, user_id,
+    )
+
+    try:
+        # upsert (not add) so re-processing the same document_id safely
+        # overwrites existing entries for matching ids instead of raising
+        # a duplicate-id error.
+        collection.upsert(
+            ids=ids,
+            embeddings=embeddings,
+            documents=chunks,
+            metadatas=metadatas,
+        )
+    except Exception as e:
+        logger.exception(
+            "Failed to store chunks for document_id=%d in ChromaDB.", document_id
+        )
+        raise RuntimeError(
+            f"Failed to store {len(chunks)} chunk(s) for document_id={document_id} "
+            "in the vector store."
+        ) from e
+
+    logger.info(
+        "Stored %d chunk(s) for document_id=%d successfully.", len(chunks), document_id
+    )
+
+    return {"document_id": document_id, "chunk_count": len(chunks), "ids": ids}
+
+
+def search_similar_chunks(
+    query_embedding: List[float],
+    top_k: int = 5,
+) -> List[Dict[str, Any]]:
+    """
+    Search the vector store for the chunks most similar to a query
+    embedding.
+
+    Args:
+        query_embedding: The embedding vector to search against (e.g.
+            produced by app.services.embedding_service.generate_embeddings
+            for a single query string).
+        top_k: Maximum number of results to return. Defaults to 5.
+
+    Returns:
+        A list of result dicts, ordered from most to least similar:
+            [
+                {
+                    "id": str,
+                    "text": str,
+                    "distance": float,
+                    "metadata": {
+                        "document_id": int,
+                        "filename": str,
+                        "chunk_number": int,
+                        "user_id": int,
+                    },
+                },
+                ...
+            ]
+        Returns an empty list if the collection is empty or
+        `query_embedding` is empty.
+
+    Raises:
+        ValueError: If `top_k` is not a positive integer.
+        RuntimeError: If the underlying ChromaDB query fails.
+    """
+    if top_k <= 0:
+        raise ValueError(f"top_k must be a positive integer, got {top_k}.")
+
+    if not query_embedding:
+        logger.warning("search_similar_chunks called with empty query_embedding.")
+        return []
+
+    collection = _get_collection()
+
+    existing_count = collection.count()
+    if existing_count == 0:
+        logger.warning("search_similar_chunks called but the collection is empty.")
+        return []
+
+    effective_top_k = min(top_k, existing_count)
+
+    logger.info(
+        "Searching for top %d similar chunk(s) (collection size=%d)...",
+        effective_top_k, existing_count,
+    )
+
+    try:
+        results = collection.query(
+            query_embeddings=[query_embedding],
+            n_results=effective_top_k,
+            include=["documents", "metadatas", "distances"],
+        )
+    except Exception as e:
+        logger.exception("ChromaDB similarity search failed.")
+        raise RuntimeError("Failed to search the vector store.") from e
+
+    ids = results.get("ids", [[]])[0]
+    documents = results.get("documents", [[]])[0]
+    metadatas = results.get("metadatas", [[]])[0]
+    distances = results.get("distances", [[]])[0]
+
+    formatted_results: List[Dict[str, Any]] = [
+        {
+            "id": ids[i],
+            "text": documents[i],
+            "distance": distances[i],
+            "metadata": metadatas[i],
+        }
+        for i in range(len(ids))
+    ]
+
+    logger.info("Search returned %d result(s).", len(formatted_results))
+
+    return formatted_results
