@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.models.document import Document
 from app.services.pdf_extractor import extract_text_from_pdf
+from app.services.ocr_service import perform_ocr_on_pdf
 
 # Project-relative upload directory (backend/uploads/)
 UPLOAD_DIR = Path("uploads")
@@ -54,11 +55,22 @@ def save_upload_file(file: UploadFile, db: Session, user_id: int) -> Document:
     # Store relative path in database
     relative_file_path = str(Path("uploads") / unique_filename)
 
-    # Perform PDF Text Extraction via dedicated service
+    # Step 1: Perform digital PDF Text Extraction via PyMuPDF service
     text_file_path, page_count, extraction_status = extract_text_from_pdf(
         pdf_path=destination_path,
         filename_prefix=unique_filename
     )
+
+    # Step 2: OCR Fallback for scanned / image-only PDFs
+    if extraction_status == "NEEDS_OCR":
+        ocr_text_path, ocr_pages, ocr_status, _confidence_data = perform_ocr_on_pdf(
+            pdf_path=destination_path,
+            filename_prefix=unique_filename
+        )
+        text_file_path = ocr_text_path
+        if ocr_pages > 0:
+            page_count = ocr_pages
+        extraction_status = ocr_status
 
     document = Document(
         filename=unique_filename,

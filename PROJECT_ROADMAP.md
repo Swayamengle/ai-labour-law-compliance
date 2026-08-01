@@ -16,7 +16,7 @@
 
 - [x] Document Upload
 - [x] PDF Text Extraction
-- [ ] OCR Support
+- [x] OCR Support
 - [ ] Text Cleaning
 - [ ] Chunking
 - [ ] Embeddings
