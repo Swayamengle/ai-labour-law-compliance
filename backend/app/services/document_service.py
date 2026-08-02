@@ -25,6 +25,9 @@ def save_upload_file(file: UploadFile, db: Session, user_id: int) -> Document:
     original_filename = file.filename or "contract.pdf"
     file_ext = os.path.splitext(original_filename)[1].lower()
 
+    chunks = []
+    embeddings = []
+
     # Validate PDF extension and content type
     if file_ext != ".pdf" and file.content_type not in ["application/pdf", "application/x-pdf"]:
         raise HTTPException(
@@ -103,16 +106,6 @@ def save_upload_file(file: UploadFile, db: Session, user_id: int) -> Document:
 
                 if embeddings:
                       print(f"Embedding dimension: {len(embeddings[0])}")
-                # Store chunks + embeddings in ChromaDB
-                store_result = store_document_chunks(
-                      document_id=0,          # Temporary for testing
-                      filename=original_filename,
-                      user_id=user_id,
-                      chunks=chunks,
-                      embeddings=embeddings,
-                )
-
-                print(f"Stored {store_result['chunk_count']} chunk(s) in ChromaDB")
                 
                 print("=" * 60)
 
@@ -137,4 +130,16 @@ def save_upload_file(file: UploadFile, db: Session, user_id: int) -> Document:
     db.commit()
     db.refresh(document)
 
+    # Store chunks + embeddings in ChromaDB using the real document ID
+    if extraction_status == "TEXT_EXTRACTED" and text_file_path:
+      store_result = store_document_chunks(
+        document_id=document.id,
+        filename=original_filename,
+        user_id=user_id,
+        chunks=chunks,
+        embeddings=embeddings,
+      )
+
+      print(f"Stored {store_result['chunk_count']} chunk(s) in ChromaDB")
+      
     return document

@@ -1,9 +1,15 @@
+from dotenv import load_dotenv
+
+load_dotenv()
+
 from fastapi import Depends, FastAPI
 
 from app.api.auth import router as auth_router
 from app.api.documents import router as documents_router
+from app.api.search import router as search_router
 from app.auth.dependencies import get_current_user
 from app.models.user import User
+from app.api.rag import router as rag_router
 
 app = FastAPI(
     title="AI Labour Law Compliance API",
@@ -12,6 +18,8 @@ app = FastAPI(
 
 app.include_router(auth_router)
 app.include_router(documents_router)
+app.include_router(search_router)
+app.include_router(rag_router)
 
 
 @app.get("/")
