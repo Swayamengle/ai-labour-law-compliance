@@ -16,6 +16,9 @@ from app.services.vector_store_service import store_document_chunks
 
 logger = logging.getLogger(__name__)
 
+EXTRACTED_DIR = Path("extracted")
+CLEANED_DIR = Path("cleaned")
+
 # Project-relative upload directory (backend/uploads/)
 UPLOAD_DIR = Path("uploads")
 MAX_FILE_SIZE = 10 * 1024 * 1024  # 10 MB limit
@@ -37,6 +40,8 @@ def save_upload_file(file: UploadFile, db: Session, user_id: int) -> Document:
 
     # Ensure upload directory exists
     UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+
+    CLEANED_DIR.mkdir(parents=True, exist_ok=True)
 
     # Generate unique stored filename to prevent collisions
     safe_basename = os.path.basename(original_filename).replace(" ", "_")
@@ -90,7 +95,17 @@ def save_upload_file(file: UploadFile, db: Session, user_id: int) -> Document:
                 with open(extracted_file, "r", encoding="utf-8") as f:
                     raw_text = f.read()
 
-                chunks = chunk_document(raw_text)
+                # Clean the extracted text
+                cleaned_text = raw_text
+
+                # Save the cleaned version
+                cleaned_file = CLEANED_DIR / f"{unique_filename}.cleaned.txt"
+
+                with open(cleaned_file, "w", encoding="utf-8") as f:
+                    f.write(cleaned_text)
+
+                # Chunk the cleaned text
+                chunks = chunk_document(cleaned_text)
 
                 print("=" * 60)
                 print(f"Document: {original_filename}")

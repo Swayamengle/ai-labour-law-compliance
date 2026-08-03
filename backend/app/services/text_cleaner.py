@@ -1,5 +1,6 @@
 import logging
 import re
+import unicodedata
 
 logger = logging.getLogger(__name__)
 
@@ -30,6 +31,31 @@ _MULTI_SPACE_PATTERN = re.compile(r"[ \t]{2,}")
 # text. Newlines and standard spaces are excluded.
 _STRAY_CONTROL_CHARS_PATTERN = re.compile(r"[\x0b\x0c\x1c-\x1f]")
 
+# Words split by OCR across a newline.
+# Example:
+# co
+# ntract
+# ->
+# contract
+_BROKEN_WORD_PATTERN = re.compile(
+    r"([A-Za-z]{2,})\n([a-z]{2,})"
+)
+
+# Standalone page numbers like:
+# Page 1
+# Page 12
+_PAGE_NUMBER_PATTERN = re.compile(
+    r"^\s*Page\s+\d+\s*$",
+    re.MULTILINE,
+)
+
+
+def _normalize_unicode(text: str) -> str:
+    """
+    Normalize Unicode characters into a canonical form.
+    Fixes ligatures like ﬁ -> fi and ﬂ -> fl.
+    """
+    return unicodedata.normalize("NFKC", text)
 
 def _normalize_line_endings(text: str) -> str:
     """
@@ -48,6 +74,32 @@ def _remove_null_characters(text: str) -> str:
 def _remove_stray_control_characters(text: str) -> str:
     """Remove non-printable control characters aside from newline/tab."""
     return _STRAY_CONTROL_CHARS_PATTERN.sub("", text)
+
+def _repair_broken_words(text: str) -> str:
+    """
+    Join words split across lines by OCR.
+
+    Example:
+
+    co
+    ntract
+
+    becomes
+
+    contract
+    """
+    return _BROKEN_WORD_PATTERN.sub(r"\1\2", text)
+
+def _remove_page_numbers(text: str) -> str:
+    """
+    Remove standalone page numbers.
+
+    Example:
+
+    Page 1
+    Page 12
+    """
+    return _PAGE_NUMBER_PATTERN.sub("", text)
 
 
 def _strip_trailing_whitespace(text: str) -> str:
@@ -113,8 +165,11 @@ def clean_text(text: str) -> str:
 
     cleaned = text
 
+    cleaned = _normalize_unicode(cleaned)
     cleaned = _remove_null_characters(cleaned)
     cleaned = _normalize_line_endings(cleaned)
+    cleaned = _repair_broken_words(cleaned)
+    cleaned = _remove_page_numbers(cleaned)
     cleaned = _remove_stray_control_characters(cleaned)
     cleaned = _collapse_intra_line_spacing(cleaned)
     cleaned = _strip_trailing_whitespace(cleaned)

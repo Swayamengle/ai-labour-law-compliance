@@ -15,6 +15,11 @@ class RAGRequest(BaseModel):
         description="The user's natural-language question.",
     )
 
+    document_id: int = Field(
+        ...,
+        description="The document to search.",
+    )
+
 
 class RAGResponse(BaseModel):
     """Response returned by the RAG pipeline."""

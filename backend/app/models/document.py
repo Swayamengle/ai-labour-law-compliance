@@ -25,4 +25,14 @@ class Document(Base):
 
     user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
 
-    user = relationship("User", back_populates="documents")
+    user = relationship(
+        "User",
+        back_populates="documents",
+    )
+
+    chat_documents = relationship(
+        "ChatDocument",
+        back_populates="document",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )

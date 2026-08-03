@@ -8,8 +8,12 @@ from sqlalchemy.orm import Session
 from app.database.session import SessionLocal
 from app.models.user import User
 from app.auth.jwt_handler import SECRET_KEY, ALGORITHM
+from app.core.config import DEV_MODE, DEV_USER_ID
 
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/login")
+oauth2_scheme = OAuth2PasswordBearer(
+    tokenUrl="/auth/login",
+    auto_error=False
+)
 
 
 def get_db() -> Generator[Session, None, None]:
@@ -23,9 +27,25 @@ def get_db() -> Generator[Session, None, None]:
 
 
 def get_current_user(
-    token: str = Depends(oauth2_scheme),
+    token: str | None = Depends(oauth2_scheme),
     db: Session = Depends(get_db)
 ) -> User:
+
+     # Development mode
+    if DEV_MODE:
+        user = (
+            db.query(User)
+            .filter(User.id == DEV_USER_ID)
+            .first()
+        )
+
+        if user is None:
+            raise HTTPException(
+                status_code=500,
+                detail=f"Development user {DEV_USER_ID} not found."
+            )
+
+        return user
 
     credentials_exception = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,

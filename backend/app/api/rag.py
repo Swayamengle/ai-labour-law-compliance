@@ -42,12 +42,15 @@ def ask(request: RAGRequest) -> RAGResponse:
     logger.info("Received /rag/ask request: question=%r", request.question)
 
     try:
-        result = answer_question(request.question)
+        result = answer_question(
+        question=request.question,
+        document_id=request.document_id,
+        )
     except RuntimeError:
         logger.exception("answer_question failed for question=%r", request.question)
         raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Failed to generate an answer.",
+        status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+        detail="Failed to generate an answer.",
         )
 
     logger.info("Successfully answered question=%r", request.question)

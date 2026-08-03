@@ -13,8 +13,8 @@ logger = logging.getLogger(__name__)
 # (a few sentences to a short clause) while the overlap preserves enough
 # surrounding context that a clause split across a chunk boundary is still
 # retrievable from either neighboring chunk.
-DEFAULT_CHUNK_SIZE = 800
-DEFAULT_CHUNK_OVERLAP = 150
+DEFAULT_CHUNK_SIZE = 1000
+DEFAULT_CHUNK_OVERLAP = 200
 
 # Separator hierarchy, ordered from "most preferred break point" to
 # "least preferred". RecursiveCharacterTextSplitter tries each separator
@@ -97,6 +97,13 @@ def chunk_document(
         )
 
     cleaned = clean_text(text)
+    
+    print("=" * 80)
+    print("RAW LENGTH:", len(text))
+    print("CLEANED LENGTH:", len(cleaned))
+    print("=" * 80)
+    print(cleaned[:1000])
+    print("=" * 80)
 
     if not cleaned:
         logger.warning("chunk_document called with empty text after cleaning.")
@@ -110,6 +117,20 @@ def chunk_document(
     # result from splitting near paragraph boundaries.
     chunks = [chunk.strip() for chunk in raw_chunks]
     chunks = [chunk for chunk in chunks if chunk]
+
+    # Merge tiny trailing chunks into the previous chunk.
+    merged_chunks = []
+
+    for chunk in chunks:
+        if (
+           merged_chunks
+           and len(chunk) < 150
+        ):
+           merged_chunks[-1] += "\n\n" + chunk
+        else:
+           merged_chunks.append(chunk)
+
+    chunks = merged_chunks
 
     logger.info(
         "chunk_document: input_len=%d chunk_count=%d chunk_size=%d chunk_overlap=%d",

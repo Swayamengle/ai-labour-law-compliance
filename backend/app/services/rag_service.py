@@ -28,24 +28,28 @@ from app.services.vector_store_service import search_similar_chunks
 
 logger = logging.getLogger(__name__)
 
-TOP_K = 3
+TOP_K = 4
 
 NO_MATCHES_RESPONSE: Dict[str, Any] = {
     "answer": "I couldn't find any relevant information in the uploaded documents.",
     "sources": [],
 }
 
-_PROMPT_TEMPLATE = """You are an AI Employment Law Assistant specializing in Indian employment contracts.
+_PROMPT_TEMPLATE = """
+You are an AI Legal Assistant specializing in employment contracts.
 
-Use ONLY the provided context to answer the question.
+Answer ONLY using the supplied context.
 
 Rules:
-- Do not use outside knowledge.
-- Do not make assumptions.
-- If the answer is not explicitly present in the context, reply exactly:
-"I couldn't find this information in the uploaded documents."
-- Answer clearly and concisely.
-- If applicable, quote relevant clauses from the context.
+1. Never use outside knowledge.
+2. Never hallucinate.
+3. If the answer is not present, reply exactly:
+"I couldn't find this information in the uploaded document."
+4. Quote important clauses whenever possible.
+5. Mention the filename and chunk number when available.
+6. If multiple chunks support the answer, combine them.
+7. Keep the answer concise and professional.
+8. Do not mention information that is not present in the context.
 
 Context:
 {context}
@@ -53,7 +57,8 @@ Context:
 Question:
 {question}
 
-Answer:"""
+Answer:
+"""
 
 
 def _build_prompt(question: str, chunks: List[Dict[str, Any]]) -> str:
@@ -62,18 +67,25 @@ def _build_prompt(question: str, chunks: List[Dict[str, Any]]) -> str:
     question, following the required template.
 
     Args:
-        question: The user's question.
-        chunks: Raw search results from search_similar_chunks(), each
-            expected to contain a "text" key.
+    question: The user's natural-language question. Must be a
+        non-empty string.
+    document_id: ID of the document to search.
 
     Returns:
         The fully assembled prompt string.
     """
-    context = "\n\n".join(chunk["text"] for chunk in chunks)
+    context = "\n\n".join(
+        f"""[Source]
+    Filename: {chunk["filename"]}
+    Chunk: {chunk["chunk_number"]}/{chunk["total_chunks"]}
+
+    {chunk["text"][:500]}"""
+        for chunk in chunks
+    )
     return _PROMPT_TEMPLATE.format(context=context, question=question)
 
 
-def answer_question(question: str) -> Dict[str, Any]:
+def answer_question(question: str, document_id: int) -> Dict[str, Any]:
     """
     Answer a user's question using the full RAG pipeline: embed the
     question, retrieve the most relevant contract chunks, and generate a
@@ -119,7 +131,20 @@ def answer_question(question: str) -> Dict[str, Any]:
 
     # Step 2: retrieve similar chunks.
     try:
-        search_results = search_similar_chunks(query_embedding=query_embedding, top_k=TOP_K)
+        search_results = search_similar_chunks(
+           query_embedding=query_embedding,
+           document_id=document_id,
+           top_k=TOP_K,
+        )
+
+        MAX_DISTANCE = 0.90
+
+        search_results = [
+            chunk
+            for chunk in search_results
+            if chunk["distance"] <= MAX_DISTANCE
+        ]
+
     except RuntimeError:
         raise
     except Exception as e:
@@ -130,8 +155,33 @@ def answer_question(question: str) -> Dict[str, Any]:
         logger.info("No relevant chunks found for question: %r", question)
         return dict(NO_MATCHES_RESPONSE)
 
+    # Remove duplicate chunks.
+    seen = set()
+    filtered_results = []
+
+    for chunk in search_results:
+
+        key = (
+            chunk["filename"],
+            chunk["chunk_number"],
+        )
+
+        if key in seen:
+            continue
+
+        seen.add(key)
+        filtered_results.append(chunk)
+
+    search_results = filtered_results
+    search_results.sort(
+        key=lambda x: x["distance"]
+    )
+    search_results = search_results[:5]
+
     logger.info(
-        "Retrieved %d chunk(s) for question: %r", len(search_results), question
+        "Retrieved %d unique chunk(s) for question: %r",
+        len(search_results),
+        question,
     )
 
     # Step 3: build the prompt and generate the answer.

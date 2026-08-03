@@ -141,14 +141,18 @@ def store_document_chunks(
     collection = _get_collection()
 
     ids: List[str] = [f"doc{document_id}_chunk{i + 1}" for i in range(len(chunks))]
+    total_chunks = len(chunks)
+
     metadatas: List[Dict[str, Any]] = [
         {
             "document_id": document_id,
             "filename": filename,
             "chunk_number": i + 1,
+            "total_chunks": total_chunks,
             "user_id": user_id,
+            "chunk_id": f"doc{document_id}_chunk{i + 1}",
         }
-        for i in range(len(chunks))
+        for i in range(total_chunks)
     ]
 
     logger.info(
@@ -184,7 +188,9 @@ def store_document_chunks(
 
 def search_similar_chunks(
     query_embedding: List[float],
-    top_k: int = 5,
+    document_id: int,
+    top_k: int = 15,
+    similarity_threshold: float = 0.75,
 ) -> List[Dict[str, Any]]:
     """
     Search the vector store for the chunks most similar to a query
@@ -228,9 +234,18 @@ def search_similar_chunks(
 
     collection = _get_collection()
 
-    existing_count = collection.count()
+    results_count = collection.get(
+        where={"document_id": document_id},
+        include=[]
+    )
+
+    existing_count = len(results_count["ids"])
+
     if existing_count == 0:
-        logger.warning("search_similar_chunks called but the collection is empty.")
+        logger.warning(
+            "No chunks found for document_id=%d.",
+            document_id,
+        )
         return []
 
     effective_top_k = min(top_k, existing_count)
@@ -242,9 +257,12 @@ def search_similar_chunks(
 
     try:
         results = collection.query(
-            query_embeddings=[query_embedding],
-            n_results=effective_top_k,
-            include=["documents", "metadatas", "distances"],
+             query_embeddings=[query_embedding],
+             n_results=effective_top_k,
+             where={
+                 "document_id": document_id,
+             },
+             include=["documents", "metadatas", "distances"],
         )
     except Exception as e:
         logger.exception("ChromaDB similarity search failed.")
@@ -255,16 +273,36 @@ def search_similar_chunks(
     metadatas = results.get("metadatas", [[]])[0]
     distances = results.get("distances", [[]])[0]
 
-    formatted_results: List[Dict[str, Any]] = [
-        {
-            "id": ids[i],
-            "text": documents[i],
-            "distance": distances[i],
-            "metadata": metadatas[i],
-        }
-        for i in range(len(ids))
-    ]
+    formatted_results: List[Dict[str, Any]] = []
 
-    logger.info("Search returned %d result(s).", len(formatted_results))
+    for i in range(len(ids)):
 
-    return formatted_results
+        distance = distances[i]
+
+        if distance > similarity_threshold:
+            continue
+
+        formatted_results.append(
+            {
+                "id": ids[i],
+                "text": documents[i],
+                "distance": distance,
+                "document_id": metadatas[i]["document_id"],
+                "filename": metadatas[i]["filename"],
+                "chunk_number": metadatas[i]["chunk_number"],
+                "total_chunks": metadatas[i]["total_chunks"],
+                "user_id": metadatas[i]["user_id"],
+                "metadata": metadatas[i],
+            }
+        )
+
+    formatted_results.sort(
+        key=lambda x: x["distance"]
+    )
+
+    logger.info(
+        "Search returned %d result(s).",
+        len(formatted_results),
+    )
+
+    return formatted_results[:5]

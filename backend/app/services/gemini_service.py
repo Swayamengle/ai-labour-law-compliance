@@ -25,7 +25,7 @@ from google.genai import types
 
 logger = logging.getLogger(__name__)
 
-GEMINI_MODEL_NAME = "gemini-3-flash-preview"
+GEMINI_MODEL_NAME = "gemini-3.5-flash-lite"
 GEMINI_TEMPERATURE = 0.2
 
 # Module-level singleton holder, lazily initialized.
@@ -106,6 +106,7 @@ def generate_answer(prompt: str) -> str:
             contents=prompt,
             config=types.GenerateContentConfig(
                 temperature=GEMINI_TEMPERATURE,
+                max_output_tokens=256,
             ),
         )
     except Exception as e:
