@@ -1,0 +1,170 @@
+"""
+chat_service.py
+
+Business logic for Chat CRUD operations. Follows the same layering
+pattern as document_service.py: takes a SQLAlchemy Session plus the
+authenticated User, performs ORM queries/commits, and raises
+HTTPException directly for user-facing errors. Routes stay thin and
+simply delegate here.
+"""
+
+import logging
+
+from fastapi import HTTPException, status
+from sqlalchemy.orm import Session
+
+from app.models.chat import Chat
+from app.models.user import User
+
+logger = logging.getLogger(__name__)
+
+DEFAULT_CHAT_TITLE = "New Chat"
+CHAT_NOT_FOUND = "Chat not found."
+
+
+def create_chat(db: Session, current_user: User, title: str | None) -> Chat:
+    """
+    Create a new chat owned by the authenticated user.
+    """
+
+    clean_title = title.strip() if title and title.strip() else DEFAULT_CHAT_TITLE
+
+    chat = Chat(
+        user_id=current_user.id,
+        title=clean_title,
+    )
+
+    try:
+        db.add(chat)
+        db.commit()
+        db.refresh(chat)
+
+        logger.info(
+            "Created chat id=%s for user_id=%s",
+            chat.id,
+            current_user.id,
+        )
+
+        return chat
+
+    except Exception:
+        db.rollback()
+
+        logger.exception(
+            "Failed to create chat for user_id=%s",
+            current_user.id,
+        )
+
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Failed to create chat.",
+        )
+
+
+def list_chats(db: Session, current_user: User) -> list[Chat]:
+    """
+    Return the authenticated user's non-archived chats, sorted by most
+    recent activity: last_message_at DESC NULLS LAST, then
+    created_at DESC. Backed by the existing
+    ix_chats_user_id_last_message_at / ix_chats_user_id_created_at
+    indexes.
+    """
+    chats = (
+        db.query(Chat)
+            .filter(
+                Chat.user_id == current_user.id,
+                Chat.is_archived.is_(False),
+            )
+        .order_by(Chat.last_message_at.desc().nullslast(), Chat.created_at.desc())
+        .all()
+    )
+
+    return chats
+
+
+def get_chat_with_messages(db: Session, current_user: User, chat_id: int) -> Chat:
+    """
+    Return a chat (with its messages loaded via the existing
+    Chat.messages relationship, already ordered by Message.created_at)
+    belonging to the authenticated user.
+
+    Raises 404 if the chat doesn't exist, belongs to another user, or
+    is archived.
+    """
+    chat = (
+        db.query(Chat)
+        .filter(
+            Chat.id == chat_id,
+            Chat.user_id == current_user.id,
+            Chat.is_archived.is_(False),
+        )
+    .first()
+    )
+
+    if chat is None:
+        logger.info(
+            "Chat id=%s not found or not accessible for user_id=%s",
+            chat_id,
+            current_user.id,
+        )
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=CHAT_NOT_FOUND
+        )
+
+    return chat
+
+
+def archive_chat(db: Session, current_user: User, chat_id: int) -> Chat:
+    """
+    Soft-delete a chat.
+    """
+
+    chat = (
+        db.query(Chat)
+        .filter(
+            Chat.id == chat_id,
+            Chat.user_id == current_user.id,
+            Chat.is_archived.is_(False),
+        )
+        .first()
+    )
+
+    if chat is None:
+        logger.info(
+            "Chat id=%s not found or not accessible for user_id=%s",
+            chat_id,
+            current_user.id,
+        )
+
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=CHAT_NOT_FOUND,
+        )
+
+    try:
+        chat.is_archived = True
+
+        db.commit()
+        db.refresh(chat)
+
+        logger.info(
+            "Archived chat id=%s for user_id=%s",
+            chat.id,
+            current_user.id,
+        )
+
+        return chat
+
+    except Exception:
+        db.rollback()
+
+        logger.exception(
+            "Failed to archive chat id=%s",
+            chat_id,
+        )
+
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Failed to archive chat.",
+        )
