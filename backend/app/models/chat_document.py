@@ -13,6 +13,7 @@ entries.
 """
 
 import enum
+from typing import TYPE_CHECKING
 from datetime import datetime
 
 from sqlalchemy import (
@@ -27,6 +28,10 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database.base import Base
+
+if TYPE_CHECKING:
+    from app.models.chat import Chat
+    from app.models.document import Document
 
 
 class ChatDocumentStatus(str, enum.Enum):

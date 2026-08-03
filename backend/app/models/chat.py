@@ -12,7 +12,7 @@ NOTE ON ASSUMPTIONS:
 - Assumes your declarative Base is importable as `from app.db.base import Base`.
   Adjust the import to match your actual project layout.
 """
-
+from typing import TYPE_CHECKING
 from datetime import datetime
 
 from sqlalchemy import Boolean, DateTime, ForeignKey, Index, Integer, String, func
@@ -20,6 +20,10 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database.base import Base # TODO: adjust import path to match your project
 
+if TYPE_CHECKING:
+    from app.models.user import User
+    from app.models.message import Message
+    from app.models.chat_document import ChatDocument
 
 class Chat(Base):
     """

@@ -1,0 +1,54 @@
+"""
+Pydantic schemas for the Message-sending endpoint
+(POST /chats/{chat_id}/messages).
+
+Kept separate from app/schemas/chat.py since Chat and Message are
+distinct resources.
+"""
+
+from datetime import datetime
+from typing import Literal, Optional
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+
+class SendMessageRequest(BaseModel):
+    message: str = Field(
+        ...,
+        min_length=1,
+        max_length=4000,
+    )
+
+    @field_validator("message")
+    @classmethod
+    def message_must_not_be_blank(cls, value: str) -> str:
+        stripped = value.strip()
+        if not stripped:
+            raise ValueError("message must not be blank")
+        return stripped
+
+
+class CitationResponse(BaseModel):
+    """
+    Mirrors the chunk/source shape already produced by the existing
+    vector_store_service / rag_service (filename, chunk position,
+    similarity distance, and a text excerpt).
+    """
+
+    filename: str
+    chunk_number: Optional[int] = None
+    total_chunks: Optional[int] = None
+    distance: Optional[float] = None
+    text: Optional[str] = None
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class SendMessageResponse(BaseModel):
+    message_id: int
+    chat_id: int
+    content: str
+    mode: Literal["general", "document", "hybrid"]
+    sources: list[CitationResponse] = Field(default_factory=list)
+    created_at: datetime
+    last_message_at: datetime

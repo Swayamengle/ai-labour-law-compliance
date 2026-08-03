@@ -71,55 +71,34 @@ def list_chats(db: Session, current_user: User) -> list[Chat]:
     """
     chats = (
         db.query(Chat)
-            .filter(
-                Chat.user_id == current_user.id,
-                Chat.is_archived.is_(False),
+        .filter(
+            Chat.user_id == current_user.id,
+            Chat.is_archived.is_(False),
             )
-        .order_by(Chat.last_message_at.desc().nullslast(), Chat.created_at.desc())
-        .all()
-    )
+            .order_by(
+                Chat.last_message_at.desc().nullslast(),
+                Chat.created_at.desc(),
+            )
+            .all()
+        )
 
     return chats
 
 
-def get_chat_with_messages(db: Session, current_user: User, chat_id: int) -> Chat:
+def get_chat_for_user(
+    db: Session,
+    current_user: User,
+    chat_id: int,
+) -> Chat:
     """
-    Return a chat (with its messages loaded via the existing
-    Chat.messages relationship, already ordered by Message.created_at)
-    belonging to the authenticated user.
+    Return a non-archived chat belonging to the authenticated user.
 
-    Raises 404 if the chat doesn't exist, belongs to another user, or
-    is archived.
+    Shared ownership check used by multiple services.
+
+    Raises:
+        HTTPException: If the chat doesn't exist, belongs to another
+        user, or is archived.
     """
-    chat = (
-        db.query(Chat)
-        .filter(
-            Chat.id == chat_id,
-            Chat.user_id == current_user.id,
-            Chat.is_archived.is_(False),
-        )
-    .first()
-    )
-
-    if chat is None:
-        logger.info(
-            "Chat id=%s not found or not accessible for user_id=%s",
-            chat_id,
-            current_user.id,
-        )
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=CHAT_NOT_FOUND
-        )
-
-    return chat
-
-
-def archive_chat(db: Session, current_user: User, chat_id: int) -> Chat:
-    """
-    Soft-delete a chat.
-    """
-
     chat = (
         db.query(Chat)
         .filter(
@@ -141,6 +120,33 @@ def archive_chat(db: Session, current_user: User, chat_id: int) -> Chat:
             status_code=status.HTTP_404_NOT_FOUND,
             detail=CHAT_NOT_FOUND,
         )
+
+    return chat
+
+
+def get_chat_with_messages(
+    db: Session,
+    current_user: User,
+    chat_id: int,
+) -> Chat:
+    """
+    Return a chat (with its messages loaded via the existing
+    Chat.messages relationship, already ordered by Message.created_at)
+    belonging to the authenticated user.
+    """
+    return get_chat_for_user(db, current_user, chat_id)
+
+
+def archive_chat(db: Session, current_user: User, chat_id: int) -> Chat:
+    """
+    Soft-delete a chat.
+    """
+
+    chat = get_chat_for_user(
+        db,
+        current_user,
+        chat_id,
+    )
 
     try:
         chat.is_archived = True

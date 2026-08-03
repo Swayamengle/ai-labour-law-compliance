@@ -11,6 +11,7 @@ a schema migration on this table.
 """
 
 import enum
+from typing import TYPE_CHECKING
 from datetime import datetime
 
 from sqlalchemy import DateTime, Enum, ForeignKey, Index, Integer, Text, func
@@ -18,6 +19,8 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database.base import Base
+if TYPE_CHECKING:
+    from app.models.chat import Chat
 
 
 class MessageRole(str, enum.Enum):
