@@ -5,7 +5,8 @@ This module is the seam described in the architecture review: the
 single place that decides which knowledge source(s) answer a given
 question. Today the "decision" is a hardcoded rule (no active
 document -> general Indian labour-law knowledge via Gemini directly;
-one active document -> the existing rag_service pipeline, unchanged).
+one active document -> the existing knowledge_service pipeline,
+unchanged).
 
 When the Labour Law Knowledge Base and hybrid retrieval are built,
 only this file changes. Its public function signature and return
@@ -13,20 +14,24 @@ shape stay stable, so conversation_service, the API layer, and the
 frontend contract never need to change.
 
 DO NOT duplicate OCR / chunking / embedding / vector-store logic here
--- this module only orchestrates existing services (rag_service,
+-- this module only orchestrates existing services (knowledge_service,
 gemini_service) and never talks to ChromaDB or Gemini's SDK directly
 except through generate_answer.
 """
 
 import logging
-from typing import List, Optional, TypedDict, Literal
+
+from typing import List, Literal, Optional, TypedDict
+
 from app.models.document import Document
 from app.models.message import Message, MessageRole
 from app.prompts.general_assistant import GENERAL_LABOUR_LAW_SYSTEM_PROMPT
 from app.services.gemini_service import generate_answer
-from app.services.rag_service import answer_question
+from app.services.knowledge_service import retrieve_contract_context
 
 logger = logging.getLogger(__name__)
+
+
 class AIResult(TypedDict):
     """
     Standard response returned by the AI decision layer,
@@ -98,11 +103,11 @@ def resolve_answer(
 
     Raises:
         RuntimeError: on unexpected failures from the underlying
-            gemini_service / rag_service calls (propagated so the
-            caller can decide how to surface a 502).
+            gemini_service / knowledge_service calls (propagated so
+            the caller can decide how to surface a 502).
             # Current routing strategy:
             # - No active document -> General Indian Labour Law assistant
-            # - Active document -> Existing RAG pipeline
+            # - Active document -> Existing knowledge_service pipeline
             #
             # Future versions may also route to:
             # - Labour Law Knowledge Base
@@ -130,7 +135,10 @@ def resolve_answer(
     )
 
     try:
-        rag_result = answer_question(question=question, document_id=active_document.id)
+        knowledge_result = retrieve_contract_context(
+            question=question,
+            document_id=active_document.id,
+    )
     except Exception as e:
         logger.exception(
             "Document-mode RAG generation failed for document_id=%s",
@@ -139,7 +147,7 @@ def resolve_answer(
         raise RuntimeError("Failed to generate a document-grounded answer.") from e
 
     return {
-        "answer": rag_result["answer"],
-        "sources": rag_result["sources"],
+        "answer": knowledge_result["answer"],
+        "sources": knowledge_result["sources"],
         "mode": "document",
     }
