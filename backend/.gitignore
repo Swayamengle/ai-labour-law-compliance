@@ -23,3 +23,16 @@ Thumbs.db
 # Coverage
 .coverage
 htmlcov/
+
+# Runtime Uploads
+backend/uploads/
+
+# Extracted & Cleaned Text
+backend/extracted/
+backend/cleaned/
+
+# ChromaDB Vector Store
+backend/chroma_db/
+
+# Logs
+*.log

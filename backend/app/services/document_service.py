@@ -7,7 +7,6 @@ from sqlalchemy.orm import Session
 
 from app.models.document import Document
 from app.services.pdf_extractor import extract_text_from_pdf
-from app.services.ocr_service import perform_ocr_on_pdf
 import logging
 
 from app.services.chunk_service import chunk_document
@@ -21,7 +20,7 @@ CLEANED_DIR = Path("cleaned")
 
 # Project-relative upload directory (backend/uploads/)
 UPLOAD_DIR = Path("uploads")
-MAX_FILE_SIZE = 10 * 1024 * 1024  # 10 MB limit
+MAX_FILE_SIZE = 150 * 1024 * 1024  # 10 MB limit
 
 
 def save_upload_file(file: UploadFile, db: Session, user_id: int) -> Document:
@@ -70,23 +69,35 @@ def save_upload_file(file: UploadFile, db: Session, user_id: int) -> Document:
     # Store relative path in database
     relative_file_path = str(Path("uploads") / unique_filename)
 
-    # Step 1: Perform digital PDF Text Extraction via PyMuPDF service
-    text_file_path, page_count, extraction_status = extract_text_from_pdf(
+    # Step 1: Extract text via the page-level PyMuPDF/PaddleOCR strategy.
+    # Each page is classified once and extracted exactly one way, so OCR
+    # (when needed) already happened per-page inside extract_text_from_pdf -
+    # there is no separate whole-document OCR fallback step anymore.
+    print("=" * 80)
+    print("📄 Upload Started")
+    print("=" * 80)
+    print(f"File : {original_filename}")
+    print(f"Size : {file_size / (1024 * 1024):.2f} MB")
+    print(f"User : {user_id}")
+
+    print()
+    print("=" * 80)
+    print("📑 Text Extraction")
+    print("=" * 80)
+
+    (
+        text_file_path,
+        page_count,
+        extraction_status,
+        digital_pages,
+        ocr_pages,
+        extraction_time,
+    ) = extract_text_from_pdf(
         pdf_path=destination_path,
-        filename_prefix=unique_filename
+        filename_prefix=unique_filename,
     )
 
-    # Step 2: OCR Fallback for scanned / image-only PDFs
-    if extraction_status == "NEEDS_OCR":
-        ocr_text_path, ocr_pages, ocr_status, _confidence_data = perform_ocr_on_pdf(
-            pdf_path=destination_path,
-            filename_prefix=unique_filename
-        )
-        text_file_path = ocr_text_path
-        if ocr_pages > 0:
-            page_count = ocr_pages
-        extraction_status = ocr_status
-    # Step 3: Clean + Chunk extracted text (Preparation for RAG)
+    # Step 2: Clean + Chunk extracted text (Preparation for RAG)
     if extraction_status == "TEXT_EXTRACTED" and text_file_path:
         try:
             extracted_file = Path(text_file_path)

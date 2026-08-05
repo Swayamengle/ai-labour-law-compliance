@@ -1,338 +1,200 @@
-import io
 import logging
+import time
 from pathlib import Path
-from typing import Any, Dict, List, Tuple
+from typing import Tuple
 
 import fitz  # PyMuPDF
-import pytesseract
-from PIL import Image
 
-# Reuse OCR configuration from the existing OCR service
-from app.services.ocr_service import OCR_LANG, _check_tesseract_available
+# Reuse the shared PaddleOCR engine and the per-page OCR routine from
+# ocr_service.py, so pdf_extractor.py never renders/predicts on its own -
+# there is exactly one place that owns OCR.
+from app.services.ocr_service import ocr_page
 
 logger = logging.getLogger(__name__)
 
 # Project-relative extracted text directory
 EXTRACTED_DIR = Path("extracted")
 
-# Only verify Tesseract once
-_tesseract_checked = False
+# ---------------------------------------------------------------------------
+# Page-level extraction strategy
+# ---------------------------------------------------------------------------
+# Each page is classified exactly once, then extracted exactly one way -
+# there is no block-level logic and no merging of PyMuPDF text with
+# PaddleOCR text on the same page:
+#
+#   Digital page (no large image)  -> PyMuPDF text extraction only
+#   Scanned / mixed page           -> PaddleOCR on the whole page only
+#
+# "Scanned / mixed" is decided by a single page-area ratio: if the images
+# placed on a page cover at least IMAGE_PAGE_AREA_THRESHOLD of the page,
+# the page is treated as scanned and PyMuPDF is skipped for it entirely -
+# even if the page also has a digital text layer. A page with a small
+# logo/letterhead/signature image stays on the PyMuPDF path, since that
+# image won't come close to the threshold.
+
+IMAGE_PAGE_AREA_THRESHOLD = 0.4
 
 
-def _ensure_tesseract_checked() -> None:
+def _page_has_scanned_content(page: fitz.Page) -> bool:
     """
-    Lazily verifies the Tesseract installation.
+    Returns True if the images placed on this page cover at least
+    IMAGE_PAGE_AREA_THRESHOLD of the page area.
 
-    Fully digital PDFs should never require Tesseract.
-    Therefore we only check the installation if we actually
-    encounter an image block that needs OCR.
+    Uses get_image_info(), which reports each image's actual placed bbox
+    on the page (unlike get_images(), which lists resources regardless of
+    whether/where they're rendered). Overlapping images can cause the
+    summed area to slightly exceed the true covered area - harmless here,
+    since it only ever pushes a page further past the threshold, never
+    under it.
     """
-    global _tesseract_checked
+    page_area = page.rect.width * page.rect.height
+    if page_area <= 0:
+        return False
 
-    if not _tesseract_checked:
-        _check_tesseract_available()
-        _tesseract_checked = True
+    image_area = 0.0
+    for image_info in page.get_image_info():
+        bbox = image_info.get("bbox")
+        if not bbox:
+            continue
 
+        left, top, right, bottom = bbox
+        image_area += max(0.0, right - left) * max(0.0, bottom - top)
 
-def _extract_text_from_text_block(block: Dict[str, Any]) -> str:
-    """
-    Extract plain text from a PyMuPDF text block while
-    preserving line breaks.
-    """
+    coverage = image_area / page_area
+    logger.debug("Page image coverage: %.2f", coverage)
 
-    lines: List[str] = []
-
-    for line in block.get("lines", []):
-
-        spans = line.get("spans", [])
-
-        text = "".join(
-            span.get("text", "")
-            for span in spans
-        ).strip()
-
-        if text:
-            lines.append(text)
-
-    return "\n".join(lines)
+    return coverage >= IMAGE_PAGE_AREA_THRESHOLD
 
 
-def _ocr_image_bytes(image_bytes: bytes) -> str:
-    """
-    OCR a single embedded image block.
+def _extract_digital_text(page: fitz.Page) -> str:
+    """Plain digital text extraction for a page with no scanned content."""
+    return page.get_text("text").strip()
 
-    Returns an empty string if OCR fails so that
-    one bad image never breaks extraction for the
-    whole page.
-    """
-
-    try:
-
-        _ensure_tesseract_checked()
-
-        image = Image.open(io.BytesIO(image_bytes))
-
-        text = pytesseract.image_to_string(
-            image,
-            lang=OCR_LANG,
-            config="--oem 3 --psm 6",
-        )
-
-        return text.strip()
-
-    except Exception:
-
-        logger.exception(
-            "OCR failed for embedded image block."
-        )
-
-        return ""
-
-
-def _extract_page_hybrid(page: fitz.Page) -> str:
-    """
-    Hybrid extraction.
-
-    Every page is processed block-by-block.
-
-    Digital text blocks:
-        extracted directly.
-
-    Image blocks:
-        OCR'd individually.
-
-    Finally both are merged back together
-    according to their original layout.
-    """
-
-    page_dict = page.get_text("dict")
-
-    ordered_blocks: List[Dict[str, Any]] = []
-
-    for block in page_dict.get("blocks", []):
-
-        block_type = block.get("type")
-
-        bbox = block.get(
-            "bbox",
-            (0, 0, 0, 0),
-        )
-
-        ##################################################
-        # DIGITAL TEXT BLOCK
-        ##################################################
-
-        if block_type == 0:
-
-            text = _extract_text_from_text_block(block)
-
-            if text:
-
-                ordered_blocks.append(
-                    {
-                        "bbox": bbox,
-                        "text": text,
-                        "source": "digital",
-                    }
-                )
-
-        ##################################################
-        # IMAGE BLOCK
-        ##################################################
-
-        elif block_type == 1:
-
-            image_bytes = block.get("image")
-
-            # -----------------------------------------------------------------
-            # PyMuPDF compatibility
-            #
-            # Some PDFs / PyMuPDF versions expose the raw image bytes directly.
-            # If they don't, we'll add an xref fallback later.
-            # -----------------------------------------------------------------
-
-            if not image_bytes:
-                continue
-
-            ocr_text = _ocr_image_bytes(image_bytes)
-
-            if ocr_text:
-
-                ordered_blocks.append(
-                    {
-                        "bbox": bbox,
-                        "text": ocr_text,
-                        "source": "ocr",
-                    }
-                )
-
-    ##################################################
-    # Preserve original reading order
-    ##################################################
-
-    ordered_blocks.sort(
-        key=lambda block: (
-            block["bbox"][1],
-            block["bbox"][0],
-        )
-    )
-
-    cleaned_text = [
-        block["text"].strip()
-        for block in ordered_blocks
-        if block["text"].strip()
-    ]
-
-    return "\n\n".join(cleaned_text)
 
 def extract_text_from_pdf(
     pdf_path: Path,
     filename_prefix: str,
-) -> Tuple[str, int, str]:
+) -> Tuple[str, int, str, int, int, float]:
     """
-    Extract text from a PDF using a hybrid approach.
-
-    Every page is processed individually.
-
-    - Digital text is extracted using PyMuPDF.
-    - Embedded image blocks are OCR'd.
-    - Original reading order is preserved.
+    Extract text from a PDF using a simple page-level strategy: each page
+    is classified once as digital or scanned, then extracted exactly one
+    way (see module docstring above).
 
     Returns:
-        Tuple[
-            relative_text_file_path,
-            page_count,
-            extraction_status,
-        ]
+        Tuple[relative_text_file_path, page_count, extraction_status]
+        Statuses: 'TEXT_EXTRACTED', 'FAILED'
     """
-
-    EXTRACTED_DIR.mkdir(
-        parents=True,
-        exist_ok=True,
-    )
+    EXTRACTED_DIR.mkdir(parents=True, exist_ok=True)
 
     txt_filename = f"{filename_prefix}.txt"
-
-    destination_txt_path = (
-        EXTRACTED_DIR / txt_filename
-    )
-
-    relative_txt_path = str(
-        Path("extracted") / txt_filename
-    )
+    destination_txt_path = EXTRACTED_DIR / txt_filename
+    relative_txt_path = str(Path("extracted") / txt_filename)
 
     try:
-
         doc = fitz.open(pdf_path)
-
         page_count = len(doc)
 
-        full_document: List[str] = []
+        full_document = []
 
-        ##################################################
-        # Process every page
-        ##################################################
+        digital_page_count = 0
+        ocr_page_count = 0
+
+        extraction_start = time.perf_counter()
 
         for page_number in range(page_count):
 
+            page_start = time.perf_counter()
+
             page = doc.load_page(page_number)
 
-            page_text = _extract_page_hybrid(page)
+            if _page_has_scanned_content(page):
 
-            if page_text.strip():
+                page_text = ocr_page(page)
+                ocr_page_count += 1
 
-                full_document.append(page_text)
+                print(
+                    f"Page {page_number + 1}/{page_count} [OCR] "
+                    f"{time.perf_counter() - page_start:.2f}s"
+                )
 
             else:
 
+                page_text = _extract_digital_text(page)
+                digital_page_count += 1
+
+                print(
+                    f"Page {page_number + 1}/{page_count} [DIGITAL] "
+                    f"{time.perf_counter() - page_start:.2f}s"
+                )
+
+            if page_text.strip():
+                full_document.append(page_text.strip())
+            else:
                 logger.debug(
                     "No extractable text found on page %d.",
                     page_number + 1,
                 )
+            
 
         doc.close()
 
-        ##################################################
-        # Final cleanup
-        ##################################################
+        raw_text = "\n\n".join(full_document).strip()
+        clean_text = raw_text.replace("\x00", "")
+        extraction_time = time.perf_counter() - extraction_start
 
-        raw_text = "\n\n".join(
-            full_document
-        ).strip()
-
-        clean_text = raw_text.replace(
-            "\x00",
-            "",
-        )
-
-        ##################################################
-        # Save extracted text
-        ##################################################
+        print("=" * 80)
+        print("📊 Extraction Summary")
+        print("=" * 80)
+        print(f"Pages         : {page_count}")
+        print(f"Digital pages : {digital_page_count}")
+        print(f"OCR pages     : {ocr_page_count}")
+        print(f"Characters    : {len(clean_text):,}")
+        print(f"Time          : {extraction_time:.2f} sec")
+        print("=" * 80)
 
         if clean_text and len(clean_text) >= 10:
-
-            with open(
-                destination_txt_path,
-                "w",
-                encoding="utf-8",
-            ) as f:
-
+            with open(destination_txt_path, "w", encoding="utf-8") as f:
                 f.write(clean_text)
 
             logger.info(
-                "Hybrid extraction completed successfully. "
-                "Pages=%d Characters=%d",
+                "Extraction completed. pages=%d ocr_pages=%d characters=%d",
                 page_count,
+                ocr_page_count,
                 len(clean_text),
             )
 
             return (
-                relative_txt_path,
-                page_count,
-                "TEXT_EXTRACTED",
-            )
-
-        ##################################################
-        # Nothing extracted
-        ##################################################
-
-        logger.warning(
-            "No text extracted from PDF '%s'.",
-            pdf_path,
+            relative_txt_path,
+            page_count,
+            "TEXT_EXTRACTED",
+            digital_page_count,
+            ocr_page_count,
+            extraction_time,
         )
 
-        with open(
-            destination_txt_path,
-            "w",
-            encoding="utf-8",
-        ) as f:
-
+        logger.warning("No text extracted from PDF '%s'.", pdf_path)
+        with open(destination_txt_path, "w", encoding="utf-8") as f:
             f.write("")
 
         return (
             relative_txt_path,
             page_count,
-            "NEEDS_OCR",
+            "FAILED",
+            0,
+            0,
+            0.0,
         )
 
     except Exception as e:
-
-        logger.exception(
-            "Hybrid extraction failed for '%s': %s",
-            pdf_path,
-            e,
-        )
-
-        with open(
-            destination_txt_path,
-            "w",
-            encoding="utf-8",
-        ) as f:
-
+        logger.exception("Extraction failed for '%s': %s", pdf_path, e)
+        with open(destination_txt_path, "w", encoding="utf-8") as f:
             f.write("")
 
         return (
             relative_txt_path,
             0,
             "FAILED",
+            0,
+            0,
+            0.0,
         )

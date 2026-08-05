@@ -31,45 +31,67 @@ COLLECTION_NAME = "employment_contracts"
 
 # Module-level singletons, lazily initialized.
 _client: Optional[chromadb.api.ClientAPI] = None
-_collection: Optional[Collection] = None
+
+# Cache of collection handles, keyed by collection name, so multiple
+# collections (e.g. "employment_contracts" and "labour_laws") can be
+# used within the same process without one silently overwriting the
+# other's cached handle.
+_collections: Dict[str, Collection] = {}
 
 
-def _get_collection() -> Collection:
+def _get_collection(collection_name: str = COLLECTION_NAME) -> Collection:
     """
-    Lazily initialize the ChromaDB PersistentClient and the
-    'employment_contracts' collection (created automatically if it does
-    not already exist), then return the singleton collection instance.
+    Lazily initialize the ChromaDB PersistentClient and the requested
+    collection (created automatically if it does not already exist),
+    then return the cached collection instance for that name.
+
+    Args:
+        collection_name: Name of the ChromaDB collection to get or
+            create. Defaults to COLLECTION_NAME ("employment_contracts")
+            to preserve existing behavior for all current callers.
 
     Returns:
-        The ChromaDB Collection instance for 'employment_contracts'.
+        The ChromaDB Collection instance for `collection_name`.
 
     Raises:
         RuntimeError: If the ChromaDB client or collection cannot be
             initialized (e.g. unwritable/corrupted persist directory).
             The original exception is chained for debugging.
     """
-    global _client, _collection
+    global _client
 
-    if _collection is None:
+    if _client is None:
         logger.info(
             "Initializing ChromaDB PersistentClient at '%s'...", CHROMA_PERSIST_DIR
         )
         try:
             _client = chromadb.PersistentClient(path=CHROMA_PERSIST_DIR)
-            _collection = _client.get_or_create_collection(name=COLLECTION_NAME)
         except Exception as e:
             logger.exception("Failed to initialize ChromaDB vector store.")
             raise RuntimeError(
                 f"Could not initialize ChromaDB PersistentClient at "
-                f"'{CHROMA_PERSIST_DIR}' or get/create collection "
-                f"'{COLLECTION_NAME}'."
+                f"'{CHROMA_PERSIST_DIR}'."
+            ) from e
+
+    if collection_name not in _collections:
+        try:
+            _collections[collection_name] = _client.get_or_create_collection(
+                name=collection_name
+            )
+        except Exception as e:
+            logger.exception(
+                "Failed to get/create ChromaDB collection '%s'.", collection_name
+            )
+            raise RuntimeError(
+                f"Could not get/create collection '{collection_name}' at "
+                f"'{CHROMA_PERSIST_DIR}'."
             ) from e
         logger.info(
             "ChromaDB collection '%s' ready (%d existing item(s)).",
-            COLLECTION_NAME, _collection.count(),
+            collection_name, _collections[collection_name].count(),
         )
 
-    return _collection
+    return _collections[collection_name]
 
 
 def store_document_chunks(
@@ -78,6 +100,7 @@ def store_document_chunks(
     user_id: int,
     chunks: List[str],
     embeddings: List[List[float]],
+    collection_name: str = COLLECTION_NAME,
 ) -> Dict[str, Any]:
     """
     Store a document's chunk texts and embeddings in the vector store.
@@ -102,6 +125,9 @@ def store_document_chunks(
         chunks: List of chunk text strings, in order.
         embeddings: List of embedding vectors, one per chunk, in the same
             order as `chunks`.
+        collection_name: Name of the ChromaDB collection to store into.
+            Defaults to COLLECTION_NAME ("employment_contracts"), so
+            existing callers are unaffected.
 
     Returns:
         A dict summarizing the operation:
@@ -138,7 +164,7 @@ def store_document_chunks(
         if not isinstance(vector, list) or not vector:
             raise ValueError(f"embeddings[{i}] must be a non-empty list of floats.")
 
-    collection = _get_collection()
+    collection = _get_collection(collection_name)
 
     ids: List[str] = [f"doc{document_id}_chunk{i + 1}" for i in range(len(chunks))]
     total_chunks = len(chunks)
@@ -191,6 +217,7 @@ def search_similar_chunks(
     document_id: int,
     top_k: int = 15,
     similarity_threshold: float = 0.75,
+    collection_name: str = COLLECTION_NAME,
 ) -> List[Dict[str, Any]]:
     """
     Search the vector store for the chunks most similar to a query
@@ -201,6 +228,9 @@ def search_similar_chunks(
             produced by app.services.embedding_service.generate_embeddings
             for a single query string).
         top_k: Maximum number of results to return. Defaults to 5.
+        collection_name: Name of the ChromaDB collection to search.
+            Defaults to COLLECTION_NAME ("employment_contracts"), so
+            existing callers are unaffected.
 
     Returns:
         A list of result dicts, ordered from most to least similar:
@@ -232,7 +262,7 @@ def search_similar_chunks(
         logger.warning("search_similar_chunks called with empty query_embedding.")
         return []
 
-    collection = _get_collection()
+    collection = _get_collection(collection_name)
 
     results_count = collection.get(
         where={"document_id": document_id},
