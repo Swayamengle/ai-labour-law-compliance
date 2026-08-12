@@ -7,8 +7,9 @@ shipped with the application - NOT user uploads).
 This module's only responsibility is to walk each labour-law PDF through
 the exact same pipeline already used for employment-contract uploads:
 
-    extract_text_from_pdf()  (app.services.pdf_extractor)
-        -> perform_ocr_on_pdf()  (app.services.ocr_service, fallback only)
+    extract_text_from_pdf()  (app.services.pdf_extractor; performs its
+                               own page-level digital/scanned classification
+                               and OCR fallback internally)
         -> chunk_document()      (app.services.chunk_service; cleans internally)
         -> generate_embeddings() (app.services.embedding_service)
         -> store_document_chunks() (app.services.vector_store_service,
@@ -26,12 +27,13 @@ completely unaffected by this module: it is not imported by, and does
 not import, document_service.py.
 """
 
+import hashlib
 import logging
+import re
 from pathlib import Path
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 
 from app.services.pdf_extractor import extract_text_from_pdf
-from app.services.ocr_service import perform_ocr_on_pdf
 from app.services.chunk_service import chunk_document
 from app.services.embedding_service import generate_embeddings
 from app.services.vector_store_service import store_document_chunks
@@ -41,8 +43,10 @@ logger = logging.getLogger(__name__)
 # Directory where bundled labour-law source PDFs live. Developer-managed,
 # shipped with the application - mirrors the UPLOAD_DIR / EXTRACTED_DIR
 # conventions used elsewhere in this project, but is not written to by
-# end users.
-LABOUR_LAW_SOURCE_DIR = Path("labour_law_sources")
+# end users. PDFs may be organised into subfolders (e.g. wages/,
+# maternity/, gratuity/) - see ingest_all_labour_laws().
+LABOUR_LAW_SOURCE_DIR = Path("indian_labour_law_sources")
+LABOUR_LAW_EXTRACTED_DIR = Path("extracted/labour_laws")
 
 # Name of the ChromaDB collection labour-law chunks are stored in. Kept
 # local to this module - vector_store_service.py itself remains agnostic
@@ -50,67 +54,97 @@ LABOUR_LAW_SOURCE_DIR = Path("labour_law_sources")
 # default.
 LABOUR_LAW_COLLECTION_NAME = "labour_laws"
 
-# ---------------------------------------------------------------------------
-# Deterministic ID registry
-# ---------------------------------------------------------------------------
-# store_document_chunks() requires an integer `document_id` to build
-# per-chunk ids ("doc{document_id}_chunk{n}") and metadata. Labour-law
-# PDFs have no Postgres Document row to source an id from, so we use a
-# small, explicit, hand-maintained registry instead of a synthetic/hash
-# derived id. This keeps ids:
-#   - stable across runs (safe for upsert-based re-ingestion)
-#   - human-readable / debuggable (e.g. "doc9001_chunk3" is obviously a
-#     labour-law chunk, not a contract chunk, and maps back to a known
-#     source file below)
-#   - guaranteed not to collide with Postgres-assigned contract document
-#     ids, by using a distinct numeric range (9000+)
-#
-# To add a new bundled labour-law PDF: add its filename (as it appears in
-# LABOUR_LAW_SOURCE_DIR) and the next unused id to this mapping.
-LABOUR_LAW_DOCUMENT_ID_REGISTRY: Dict[str, int] = {
-    # Example:
-    # "code_on_wages_2019.pdf": 9001,
-    # "industrial_relations_code_2020.pdf": 9002,
-}
-
 # Sentinel user_id stored in chunk metadata for labour-law chunks, since
 # these documents have no owning end user. Distinct from any real
 # Postgres user id (which start at 1).
-LABOUR_LAW_USER_ID = 0
+SYSTEM_USER_ID = 0
+
+# Numeric offset used to keep deterministically-generated labour-law
+# document_ids clear of any real Postgres-assigned contract document id.
+# (Contract ids start at 1; this reserves a distinct high range instead
+# of a hand-maintained registry.)
+LABOUR_LAW_ID_OFFSET = 9_000_000
+LABOUR_LAW_ID_MODULUS = 1_000_000
+
+_YEAR_PATTERN = re.compile(r"(18|19|20)\d{2}")
 
 
-def _get_registered_document_id(pdf_path: Path) -> int:
+def _generate_document_id(pdf_path: Path) -> int:
     """
-    Look up the stable, human-readable document_id for a bundled
-    labour-law PDF from LABOUR_LAW_DOCUMENT_ID_REGISTRY.
+    Deterministically derive a stable integer document_id from a
+    labour-law PDF's filename, with no manual registry and no database
+    lookup.
+
+    Uses hashlib (not Python's built-in hash(), which is randomised per
+    interpreter run via PYTHONHASHSEED and therefore not stable across
+    runs) so the same filename always produces the same id, safe for use
+    as a Chroma document/chunk id and stable across re-ingestion
+    (upserts).
 
     Args:
         pdf_path: Path to the labour-law source PDF.
 
     Returns:
-        The registered integer document_id for this filename.
-
-    Raises:
-        KeyError: If `pdf_path.name` has no entry in
-            LABOUR_LAW_DOCUMENT_ID_REGISTRY. This is deliberate - new
-            bundled PDFs must be explicitly registered rather than
-            silently assigned an id.
+        A deterministic integer document_id in the
+        [LABOUR_LAW_ID_OFFSET, LABOUR_LAW_ID_OFFSET + LABOUR_LAW_ID_MODULUS)
+        range, derived from pdf_path.name.
     """
-    filename = pdf_path.name
+    digest = hashlib.sha256(pdf_path.name.encode("utf-8")).hexdigest()
+    numeric = int(digest[:8], 16)
+    return LABOUR_LAW_ID_OFFSET + (numeric % LABOUR_LAW_ID_MODULUS)
 
-    if filename not in LABOUR_LAW_DOCUMENT_ID_REGISTRY:
-        raise KeyError(
-            f"'{filename}' has no entry in LABOUR_LAW_DOCUMENT_ID_REGISTRY. "
-            "Add a stable document_id for this file before ingesting it."
-        )
 
-    return LABOUR_LAW_DOCUMENT_ID_REGISTRY[filename]
+def _infer_metadata(pdf_path: Path) -> Dict[str, Any]:
+    """
+    Infer lightweight, filterable metadata for a labour-law PDF from its
+    path relative to LABOUR_LAW_SOURCE_DIR, for future Hybrid RAG use
+    (e.g. filtering retrieval by Act or category).
+
+    No external lookups, no manual per-file registry - just simple,
+    best-effort inference from the folder/file name:
+        - category:  the immediate subfolder name under
+                     LABOUR_LAW_SOURCE_DIR (e.g. "wages", "maternity"),
+                     or "general" if the PDF sits directly in
+                     LABOUR_LAW_SOURCE_DIR.
+        - act_name:  the filename stem, underscores/hyphens turned into
+                     spaces and title-cased (e.g.
+                     "code_on_wages_2019.pdf" -> "Code On Wages 2019").
+        - year:      the first 4-digit year (18xx/19xx/20xx) found in the
+                     filename, if any, else None.
+        - source_pdf: the raw filename, for traceability back to source.
+
+    Args:
+        pdf_path: Path to the labour-law source PDF.
+
+    Returns:
+        A metadata dict with keys: category, act_name, year, source_pdf.
+    """
+    try:
+        relative_parts = pdf_path.relative_to(LABOUR_LAW_SOURCE_DIR).parts
+    except ValueError:
+        # pdf_path isn't under LABOUR_LAW_SOURCE_DIR (e.g. ingest_single_labour_law
+        # called directly with an arbitrary path) - fall back gracefully.
+        relative_parts = (pdf_path.name,)
+
+    category = relative_parts[0] if len(relative_parts) > 1 else "general"
+
+    act_name = pdf_path.stem.replace("_", " ").replace("-", " ").title()
+
+    year_match = _YEAR_PATTERN.search(pdf_path.stem)
+    year: Optional[int] = int(year_match.group()) if year_match else None
+
+    return {
+        "act_name": act_name,
+        "category": category,
+        "year": year,
+        "source_pdf": pdf_path.name,
+    }
 
 
 def ingest_single_labour_law(pdf_path: Path) -> Dict[str, Any]:
     """
     Ingest a single bundled labour-law PDF through the existing
-    extraction/OCR/chunking/embedding/vector-store pipeline and store its
+    extraction/chunking/embedding/vector-store pipeline and store its
     chunks in the "labour_laws" ChromaDB collection.
 
     Mirrors the tail of app.services.document_service.save_upload_file,
@@ -129,40 +163,38 @@ def ingest_single_labour_law(pdf_path: Path) -> Dict[str, Any]:
                 "extraction_status": str,
                 "page_count": int,
                 "chunk_count": int,
+                "metadata": dict,
             }
-        chunk_count is 0 if extraction/OCR did not yield usable text, or
-        if no chunks were produced.
+        chunk_count is 0 if extraction did not yield usable text, or if
+        no chunks were produced.
 
     Raises:
-        KeyError: If the PDF's filename is not registered in
-            LABOUR_LAW_DOCUMENT_ID_REGISTRY.
         RuntimeError: If chunk/embedding storage fails downstream.
     """
     filename = pdf_path.name
-    document_id = _get_registered_document_id(pdf_path)
+    document_id = _generate_document_id(pdf_path)
+    metadata = _infer_metadata(pdf_path)
 
     logger.info(
-        "Ingesting labour-law PDF '%s' (document_id=%d)...", filename, document_id
+        "Ingesting labour-law PDF '%s' (document_id=%d, category=%s)...",
+        filename, document_id, metadata["category"],
     )
 
-    # Step 1: digital text extraction (PyMuPDF, with inline per-block OCR
-    # fallback), reused exactly as employment-contract uploads use it.
-    text_file_path, page_count, extraction_status = extract_text_from_pdf(
+    # Step 1: text extraction. extract_text_from_pdf() now classifies
+    # each page (digital -> PyMuPDF, scanned -> PaddleOCR) and handles
+    # OCR internally, so no separate OCR fallback pass is needed here.
+    (
+        text_file_path,
+        page_count,
+        extraction_status,
+        digital_pages,
+        ocr_pages,
+        extraction_time,
+    ) = extract_text_from_pdf(
         pdf_path=pdf_path,
         filename_prefix=f"labourlaw_{pdf_path.stem}",
+        extracted_dir=LABOUR_LAW_EXTRACTED_DIR,
     )
-
-    # Step 2: full-page OCR fallback for scanned/image-only PDFs, same
-    # conditional used in document_service.save_upload_file.
-    if extraction_status == "NEEDS_OCR":
-        text_file_path, ocr_pages, extraction_status, _confidence_data = (
-            perform_ocr_on_pdf(
-                pdf_path=pdf_path,
-                filename_prefix=f"labourlaw_{pdf_path.stem}",
-            )
-        )
-        if ocr_pages > 0:
-            page_count = ocr_pages
 
     chunks: List[str] = []
     embeddings: List[List[float]] = []
@@ -174,24 +206,32 @@ def ingest_single_labour_law(pdf_path: Path) -> Dict[str, Any]:
             with open(extracted_file, "r", encoding="utf-8") as f:
                 raw_text = f.read()
 
-            # Step 3: chunking (chunk_document cleans internally via
+            # Step 2: chunking (chunk_document cleans internally via
             # text_cleaner.clean_text, so raw text is passed straight
             # through, same as the contract-upload path).
             chunks = chunk_document(raw_text)
 
-            # Step 4: embedding.
+            # Step 3: embedding.
             embeddings = generate_embeddings(chunks)
 
-            # Step 5: vector-store persistence, targeting the
+            # Step 4: vector-store persistence, targeting the
             # "labour_laws" collection instead of the default
-            # "employment_contracts" collection.
+            # "employment_contracts" collection, with the inferred
+            # act/category/year metadata attached for future Hybrid RAG
+            # filtering.
             store_document_chunks(
                 document_id=document_id,
                 filename=filename,
-                user_id=LABOUR_LAW_USER_ID,
+                user_id=SYSTEM_USER_ID,
                 chunks=chunks,
                 embeddings=embeddings,
                 collection_name=LABOUR_LAW_COLLECTION_NAME,
+                metadata={
+                    "act_name": metadata["act_name"],
+                    "category": metadata["category"],
+                    "year": metadata["year"],
+                    "source_pdf": metadata["source_pdf"],
+                },
             )
     else:
         logger.warning(
@@ -205,6 +245,7 @@ def ingest_single_labour_law(pdf_path: Path) -> Dict[str, Any]:
         "extraction_status": extraction_status,
         "page_count": page_count,
         "chunk_count": len(chunks),
+        "metadata": metadata,
     }
 
     logger.info("Ingested labour-law PDF '%s': %s", filename, summary)
@@ -214,8 +255,10 @@ def ingest_single_labour_law(pdf_path: Path) -> Dict[str, Any]:
 
 def ingest_all_labour_laws() -> List[Dict[str, Any]]:
     """
-    Ingest every PDF found in LABOUR_LAW_SOURCE_DIR by calling
-    ingest_single_labour_law() on each, in sorted filename order.
+    Ingest every PDF found under LABOUR_LAW_SOURCE_DIR (recursively, so
+    PDFs organised into subfolders such as wages/, maternity/,
+    gratuity/ are all discovered) by calling ingest_single_labour_law()
+    on each, in sorted path order.
 
     Returns:
         A list of per-file summary dicts, one per PDF processed, in the
@@ -230,11 +273,11 @@ def ingest_all_labour_laws() -> List[Dict[str, Any]]:
         )
         return []
 
-    pdf_paths = sorted(LABOUR_LAW_SOURCE_DIR.glob("*.pdf"))
+    pdf_paths = sorted(LABOUR_LAW_SOURCE_DIR.rglob("*.pdf"))
 
     if not pdf_paths:
         logger.warning(
-            "No PDFs found in LABOUR_LAW_SOURCE_DIR '%s'.", LABOUR_LAW_SOURCE_DIR
+            "No PDFs found under LABOUR_LAW_SOURCE_DIR '%s'.", LABOUR_LAW_SOURCE_DIR
         )
         return []
 

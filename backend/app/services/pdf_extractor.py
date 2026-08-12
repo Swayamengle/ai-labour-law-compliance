@@ -74,6 +74,7 @@ def _extract_digital_text(page: fitz.Page) -> str:
 def extract_text_from_pdf(
     pdf_path: Path,
     filename_prefix: str,
+    extracted_dir: Path = EXTRACTED_DIR,
 ) -> Tuple[str, int, str, int, int, float]:
     """
     Extract text from a PDF using a simple page-level strategy: each page
@@ -84,12 +85,11 @@ def extract_text_from_pdf(
         Tuple[relative_text_file_path, page_count, extraction_status]
         Statuses: 'TEXT_EXTRACTED', 'FAILED'
     """
-    EXTRACTED_DIR.mkdir(parents=True, exist_ok=True)
+    extracted_dir.mkdir(parents=True, exist_ok=True)
 
     txt_filename = f"{filename_prefix}.txt"
-    destination_txt_path = EXTRACTED_DIR / txt_filename
-    relative_txt_path = str(Path("extracted") / txt_filename)
-
+    destination_txt_path = extracted_dir / txt_filename
+    relative_txt_path = str(destination_txt_path)
     try:
         doc = fitz.open(pdf_path)
         page_count = len(doc)

@@ -1,6 +1,6 @@
 # AI Labour Law Compliance Project Roadmap
 
-## Foundation
+## Foundation ✅
 
 - [x] FastAPI Project
 - [x] PostgreSQL
@@ -12,47 +12,72 @@
 
 ---
 
-## Backend
+# Backend
 
-### Document Processing
+## Document Processing ✅
+
 - [x] Document Upload
-- [x] PDF Text Extraction (PyMuPDF)
-- [x] OCR Support (Tesseract OCR)
+- [x] Page-Level PDF Classification
+- [x] Digital Text Extraction (PyMuPDF)
+- [x] GPU OCR (PaddleOCR)
+- [x] Automatic Digital/OCR Page Detection
 - [x] Text Cleaning
 - [x] Intelligent Chunking
 - [x] Embedding Generation (BAAI/bge-base-en-v1.5)
 - [x] ChromaDB Vector Storage
-
-### RAG Pipeline
-- [ ] Document & Vector Synchronization
-- [ ] Semantic Search API
-- [ ] Retrieval Pipeline
-- [ ] Gemini Integration
-- [ ] Prompt Engineering
-- [ ] Complete RAG Pipeline
-
-### Labour Law Intelligence
-- [ ] Indian Labour Law Knowledge Base
-- [ ] Labour Law Embeddings
-- [ ] Labour Law Vector Database
-- [ ] Compliance Engine
-- [ ] Risk Scoring
-- [ ] AI Recommendation Engine
-- [ ] Report Generation (PDF)
+- [x] Extraction Progress Tracker
 
 ---
 
-## Frontend
+## RAG Pipeline ✅
+
+- [x] Document & Vector Synchronization
+- [x] Semantic Search API
+- [x] Retrieval Pipeline
+- [x] Gemini Integration
+- [x] Prompt Engineering
+- [x] Complete RAG Pipeline
+
+---
+
+## Labour Law Intelligence 🚧
+
+### Labour Law Knowledge Base
+- [ ] Collect Official Indian Labour Laws
+- [ ] PDF Processing Pipeline
+- [ ] Labour Law Metadata Extraction
+- [ ] Labour Law Embeddings
+- [ ] Labour Law Vector Database
+
+### Hybrid Retrieval
+- [ ] User Documents + Labour Law Search
+- [ ] Context Ranking
+- [ ] Citation Mapping
+
+### Compliance Intelligence
+- [ ] Compliance Engine
+- [ ] Clause Matching
+- [ ] Missing Clause Detection
+- [ ] Labour Law Violation Detection
+- [ ] Risk Scoring
+- [ ] AI Recommendation Engine
+- [ ] Compliance Report Generation (PDF)
+
+---
+
+# Frontend
 
 - [ ] Login
 - [ ] Dashboard
 - [ ] Upload Page
+- [ ] Chat Interface
 - [ ] Analysis Results
+- [ ] Compliance Dashboard
 - [ ] Report Download
 
 ---
 
-## Deployment
+# Deployment
 
 - [ ] Docker
 - [ ] Production Configuration
@@ -60,16 +85,16 @@
 
 ---
 
-## Progress
+# Progress
 
-Foundation:             ███████ 100%
+Foundation                 ███████ 100%
 
-Document Processing:    ███████ 100%
+Document Processing        ███████ 100%
 
-RAG Pipeline:           ░░░░░░░   0%
+RAG Pipeline               ███████ 100%
 
-Labour Law Intelligence:░░░░░░░   0%
+Labour Law Intelligence    ░░░░░░░   0%
 
-Frontend:               ░░░░░░░   0%
+Frontend                   ░░░░░░░   0%
 
-Deployment:             ░░░░░░░   0%
+Deployment                 ░░░░░░░   0%

@@ -101,6 +101,7 @@ def store_document_chunks(
     chunks: List[str],
     embeddings: List[List[float]],
     collection_name: str = COLLECTION_NAME,
+    metadata: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
     """
     Store a document's chunk texts and embeddings in the vector store.
@@ -169,8 +170,11 @@ def store_document_chunks(
     ids: List[str] = [f"doc{document_id}_chunk{i + 1}" for i in range(len(chunks))]
     total_chunks = len(chunks)
 
-    metadatas: List[Dict[str, Any]] = [
-        {
+    metadatas: List[Dict[str, Any]] = []
+
+    for i in range(total_chunks):
+
+        chunk_metadata = {
             "document_id": document_id,
             "filename": filename,
             "chunk_number": i + 1,
@@ -178,8 +182,12 @@ def store_document_chunks(
             "user_id": user_id,
             "chunk_id": f"doc{document_id}_chunk{i + 1}",
         }
-        for i in range(total_chunks)
-    ]
+
+        # Merge any caller-supplied metadata
+        if metadata:
+            chunk_metadata.update(metadata)
+
+        metadatas.append(chunk_metadata)
 
     logger.info(
         "Storing %d chunk(s) for document_id=%d (filename='%s', user_id=%d)...",
@@ -227,10 +235,15 @@ def search_similar_chunks(
         query_embedding: The embedding vector to search against (e.g.
             produced by app.services.embedding_service.generate_embeddings
             for a single query string).
-        top_k: Maximum number of results to return. Defaults to 5.
-        collection_name: Name of the ChromaDB collection to search.
-            Defaults to COLLECTION_NAME ("employment_contracts"), so
-            existing callers are unaffected.
+        top_k: Maximum number of results to return. Defaults to 15.
+        collection_name: Name of the ChromaDB collection to store into.
+        Defaults to COLLECTION_NAME ("employment_contracts").
+
+        metadata:
+            Optional metadata to merge into every stored chunk.
+            This allows specialised collections (such as labour laws)
+            to store additional fields like act_name, category, year,
+            and source_pdf without affecting normal document uploads.
 
     Returns:
         A list of result dicts, ordered from most to least similar:
@@ -298,6 +311,38 @@ def search_similar_chunks(
         logger.exception("ChromaDB similarity search failed.")
         raise RuntimeError("Failed to search the vector store.") from e
 
+    formatted_results = _format_query_results(results, similarity_threshold)
+
+    logger.info(
+        "Search returned %d result(s).",
+        len(formatted_results),
+    )
+
+    return formatted_results
+
+
+def _format_query_results(
+    results: Dict[str, Any],
+    similarity_threshold: float,
+) -> List[Dict[str, Any]]:
+    """
+    Shared formatter for ChromaDB `collection.query()` output, used by
+    both `search_similar_chunks()` (document-scoped) and
+    `search_collection_chunks()` (whole-collection). Behavior is
+    unchanged from the original inline logic in `search_similar_chunks()`.
+
+    Filters out results beyond `similarity_threshold`, builds the
+    standard result dict (id, text, distance, document_id, filename,
+    chunk_number, total_chunks, user_id, metadata), and sorts by
+    ascending distance (most similar first).
+
+    Args:
+        results: Raw return value of `collection.query(...)`.
+        similarity_threshold: Maximum distance to include in results.
+
+    Returns:
+        List of formatted result dicts, sorted by ascending distance.
+    """
     ids = results.get("ids", [[]])[0]
     documents = results.get("documents", [[]])[0]
     metadatas = results.get("metadatas", [[]])[0]
@@ -330,9 +375,114 @@ def search_similar_chunks(
         key=lambda x: x["distance"]
     )
 
+    return formatted_results
+
+
+def search_collection_chunks(
+    query_embedding: List[float],
+    collection_name: str,
+    top_k: int = 15,
+    similarity_threshold: float = 0.75,
+) -> List[Dict[str, Any]]:
+    """
+    Search an entire ChromaDB collection for the chunks most similar to
+    a query embedding, with NO document_id scoping.
+
+    This is the collection-wide counterpart to `search_similar_chunks()`
+    (which stays document-scoped and unchanged). It exists for
+    developer-owned collections such as "labour_laws", where a query
+    should be matched against every ingested source, not one document.
+
+    Does not filter by user_id or perform any authentication - callers
+    (e.g. rag_service.py) remain responsible for deciding which
+    collection(s) a given query is allowed to search.
+
+    Args:
+        query_embedding: The embedding vector to search against (e.g.
+            produced by app.services.embedding_service.generate_embeddings
+            for a single query string).
+        collection_name: Name of the ChromaDB collection to search
+            (e.g. "labour_laws"). Unlike `search_similar_chunks()`, this
+            is required and has no default, since calling it without
+            specifying a collection would silently search
+            "employment_contracts" - the caller should always be
+            explicit here.
+        top_k: Maximum number of results to return. Defaults to 15.
+        similarity_threshold: Maximum distance to include in results.
+            Defaults to 0.75, matching `search_similar_chunks()`.
+
+    Returns:
+        A list of result dicts in the same shape as
+        `search_similar_chunks()`:
+            [
+                {
+                    "id": str,
+                    "text": str,
+                    "distance": float,
+                    "document_id": int,
+                    "filename": str,
+                    "chunk_number": int,
+                    "total_chunks": int,
+                    "user_id": int,
+                    "metadata": dict,  # includes act_name, category,
+                                       # year, source_pdf for labour-law
+                                       # chunks, since store_document_chunks
+                                       # merges caller-supplied metadata in.
+                },
+                ...
+            ]
+        Returns an empty list if the collection is empty or
+        `query_embedding` is empty.
+
+    Raises:
+        ValueError: If `top_k` is not a positive integer.
+        RuntimeError: If the underlying ChromaDB query fails.
+    """
+    if top_k <= 0:
+        raise ValueError(f"top_k must be a positive integer, got {top_k}.")
+
+    if not query_embedding:
+        logger.warning("search_collection_chunks called with empty query_embedding.")
+        return []
+
+    collection = _get_collection(collection_name)
+
+    existing_count = collection.count()
+
+    if existing_count == 0:
+        logger.warning(
+            "Collection '%s' is empty; nothing to search.", collection_name
+        )
+        return []
+
+    effective_top_k = min(top_k, existing_count)
+
     logger.info(
-        "Search returned %d result(s).",
-        len(formatted_results),
+        "Searching collection '%s' for top %d similar chunk(s) "
+        "(collection size=%d)...",
+        collection_name, effective_top_k, existing_count,
     )
 
-    return formatted_results[:5]
+    try:
+        results = collection.query(
+            query_embeddings=[query_embedding],
+            n_results=effective_top_k,
+            include=["documents", "metadatas", "distances"],
+        )
+    except Exception as e:
+        logger.exception(
+            "ChromaDB similarity search failed for collection '%s'.",
+            collection_name,
+        )
+        raise RuntimeError(
+            f"Failed to search the '{collection_name}' vector store collection."
+        ) from e
+
+    formatted_results = _format_query_results(results, similarity_threshold)
+
+    logger.info(
+        "Collection search on '%s' returned %d result(s).",
+        collection_name, len(formatted_results),
+    )
+
+    return formatted_results
