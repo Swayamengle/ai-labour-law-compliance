@@ -224,7 +224,7 @@ def search_similar_chunks(
     query_embedding: List[float],
     document_id: int,
     top_k: int = 15,
-    similarity_threshold: float = 0.75,
+    similarity_threshold: float = 1.0,
     collection_name: str = COLLECTION_NAME,
 ) -> List[Dict[str, Any]]:
     """
@@ -382,7 +382,7 @@ def search_collection_chunks(
     query_embedding: List[float],
     collection_name: str,
     top_k: int = 15,
-    similarity_threshold: float = 0.75,
+    similarity_threshold: float = 1.0,
 ) -> List[Dict[str, Any]]:
     """
     Search an entire ChromaDB collection for the chunks most similar to

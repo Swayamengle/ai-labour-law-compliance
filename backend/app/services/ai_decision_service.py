@@ -29,7 +29,7 @@ from app.models.message import Message, MessageRole
 from app.prompts.general_assistant import GENERAL_LABOUR_LAW_SYSTEM_PROMPT
 from app.services.gemini_service import generate_answer
 from app.services.knowledge_service import retrieve_contract_context
-from app.services.rag_service import answer_hybrid_question
+from app.services.rag_service import answer_hybrid_question, answer_labour_law_question
 
 logger = logging.getLogger(__name__)
 
@@ -42,7 +42,7 @@ class AIResult(TypedDict):
 
     answer: str
     sources: list[dict]
-    mode: Literal["general", "document", "hybrid"]
+    mode: Literal["general", "document", "hybrid", "labour_law"]
 
 MAX_HISTORY_MESSAGES = 20
 
@@ -58,65 +58,40 @@ MAX_HISTORY_MESSAGES = 20
 # "law" and "act" specifically to avoid matching inside unrelated words
 # such as "contract" or "lawyer".
 _COMPLIANCE_SIGNAL_PATTERN = re.compile(
-    r"compliant|compliance|illegal|legal|\blaw\b|\blaws\b|labour law|"
-    r"labor law|violat|statute|statutory|\bact\b|code on wages|"
-    r"minimum wage|permissible|as per law|under the law",
+    r"\b(compliant|compliance|comply|illegal|legal|legally|violat|permissible|as per law|under the law)\b",
     re.IGNORECASE,
 )
 
 _DOCUMENT_SIGNAL_PATTERN = re.compile(
-    r"\b(contract|agreement|document|file|pdf|salary|notice period|probation|leave|holiday|"
-    r"termination|clause|provision|employer|employee|company|working hours|wages|deduction|deductions|"
-    r"remuneration|offer letter|appointment letter|onboarding|employment|pay|bonus|equity|shares|"
-    r"vesting|summarize|summary|section|paragraph)\b",
+    r"\b(contract|agreement|document|file|pdf|offer letter|appointment letter|onboarding|"
+    r"my salary|my notice|my probation|my leave|my holiday|my termination|"
+    r"my employer|my company|my hours|my wages|my deduction|my deductions|my pay|"
+    r"my remuneration|my bonus|my equity|my shares|my vesting)\b",
     re.IGNORECASE,
 )
 
+_LABOUR_LAW_SIGNAL_PATTERN = re.compile(
+    r"\b(law|laws|statute|statutory|act|code on wages|minimum wage|maternity|leave|wage|wages|"
+    r"gratuity|pf|provident fund|bonus|deduction|deductions|employee|employer|working hours|"
+    r"shift|workplace|compensation|overtime|retrenchment|labour|labor|employment)\b",
+    re.IGNORECASE,
+)
 
 def _is_document_question(question: str) -> bool:
-    """
-    Check if the user is asking about their uploaded employment document.
-    Prevents completely unrelated questions from triggering vector retrieval
-    just because a document is attached.
-    """
     return bool(_DOCUMENT_SIGNAL_PATTERN.search(question))
 
-
 def _is_compliance_question(question: str) -> bool:
-    """
-    Best-effort check for whether `question` is asking to compare the
-    user's document against Indian labour law (compliance/legality),
-    as opposed to a purely document-specific question.
-
-    This is a simple keyword heuristic, not an AI classifier - see the
-    comment on _COMPLIANCE_SIGNAL_PATTERN above. It is only consulted
-    when an active_document exists; if it misses a genuinely
-    compliance-flavored question, the caller still gets a normal
-    document-grounded answer via the existing document mode, so a
-    false negative here is a degraded (not broken) experience.
-
-    Args:
-        question: The user's latest message.
-
-    Returns:
-        True if `question` contains a compliance/legal-comparison
-        signal word or phrase.
-    """
     return bool(_COMPLIANCE_SIGNAL_PATTERN.search(question))
 
+def _is_labour_law_question(question: str) -> bool:
+    return bool(_LABOUR_LAW_SIGNAL_PATTERN.search(question))
 
 def _is_contextual_followup(question: str) -> bool:
-    """
-    Check if the question uses language typical of a contextual follow-up,
-    such as pronouns or references to earlier items.
-    """
-    followup_words = [
-        "this", "that", "these", "those", "it", "they", 
-        "second clause", "first clause", "previous", 
-        "above", "same", "what about", "how about"
-    ]
-    q_lower = question.lower()
-    return any(word in q_lower for word in followup_words)
+    followup_pattern = re.compile(
+        r"\b(this|that|these|those|it|they|second clause|first clause|previous|above|same|what about|how about)\b",
+        re.IGNORECASE
+    )
+    return bool(followup_pattern.search(question))
 
 
 def _format_history(history: List[Message]) -> str:
@@ -212,17 +187,38 @@ def resolve_answer(
             if prev_mode in ("hybrid", "document", "general"):
                 selected_mode = prev_mode
 
-    # 2. Explicit compliance / legal question
-    if not selected_mode and _is_compliance_question(question):
-        selected_mode = "hybrid"
-
-    # 3. Document-related question
-    if not selected_mode and _is_document_question(question):
-        selected_mode = "document"
-
-    # 4. Unrelated general question fallback
+    # 2. Intent Classification based on user's conceptual mapping
     if not selected_mode:
-        selected_mode = "general"
+        is_contract = _is_document_question(question)
+        is_comp = _is_compliance_question(question)
+        is_law = _is_labour_law_question(question)
+
+        if is_contract and is_comp:
+            selected_mode = "hybrid"
+        elif is_contract:
+            selected_mode = "document"
+        elif is_law or is_comp:
+            selected_mode = "labour_law"
+        else:
+            selected_mode = "general"
+
+    if selected_mode == "labour_law":
+        try:
+            logger.info("Labour law mode selected. Checking labour-law knowledge base...")
+            ll_result = answer_labour_law_question(question)
+            if ll_result["answer"] is not None:
+                return {
+                    "answer": ll_result["answer"],
+                    "sources": ll_result["sources"],
+                    "mode": "labour_law"
+                }
+            else:
+                # Fallback to general if vector db returns 0 statutory chunks
+                logger.info("No statutory chunks found, falling back to general mode.")
+                selected_mode = "general"
+        except Exception as e:
+            logger.warning("Labour law check failed: %s. Falling back to general.", e)
+            selected_mode = "general"
 
     if selected_mode == "hybrid":
         logger.info(

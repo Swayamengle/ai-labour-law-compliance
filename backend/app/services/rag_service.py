@@ -29,7 +29,7 @@ from app.services.vector_store_service import search_collection_chunks, search_s
 
 logger = logging.getLogger(__name__)
 
-TOP_K = 10
+TOP_K = 20
 
 NO_MATCHES_RESPONSE: Dict[str, Any] = {
     "answer": "I couldn't find any relevant information in the uploaded documents.",
@@ -54,21 +54,17 @@ LABOUR_LAW_NO_MATCHES_RESPONSE: Dict[str, Any] = {
 }
 
 _PROMPT_TEMPLATE = """
-You are an AI Legal Assistant specializing in employment contracts.
-
-Answer ONLY using the supplied context.
+You are a helpful AI Legal Assistant.
 
 Rules:
-1. Never use outside knowledge.
-2. Never hallucinate.
-3. If the answer is not present, reply exactly:
-"I couldn't find this information in the uploaded document."
+1. Answer using the supplied user document context if it contains the relevant information.
+2. If the user document context is empty or does NOT contain the answer, state explicitly: "Your uploaded document does not contain enough information to answer this." Then, provide a general, helpful answer based on your knowledge.
+3. Clearly distinguish between what is in the document and what is general knowledge.
 4. Quote important clauses whenever possible.
 5. Mention the filename and chunk number when available.
 6. If multiple chunks support the answer, combine them.
 7. Keep the answer concise and professional.
-8. Do not mention information that is not present in the context.
-9. Conversation history provides conversational context only. Legal facts must come from the retrieved context. Never treat previous assistant statements as authoritative legal evidence.
+8. Conversation history provides conversational context only. Legal facts must come from the retrieved context. Never treat previous assistant statements as authoritative legal evidence.
 
 CONVERSATION HISTORY:
 {history_block}
@@ -83,27 +79,21 @@ Answer:
 """
 
 _LABOUR_LAW_PROMPT_TEMPLATE = """
-You are an AI Legal Assistant specializing in Indian labour law.
+You are a helpful AI Legal Assistant specializing in Indian labour law.
 
 The context below is drawn ONLY from the developer-maintained Indian
 labour-law knowledge base (statutes and related legal source PDFs). It
 is NOT a user-uploaded document.
 
 Rules:
-1. Answer ONLY using the supplied legal context.
-2. Never use outside knowledge and never invent legal provisions,
-   section numbers, or figures that are not present in the context.
-3. If the retrieved context is insufficient to answer the question,
-   say so explicitly rather than guessing, using this exact phrase:
-"The labour-law knowledge base does not contain enough information to answer this."
-4. Clearly distinguish what the legal source actually states from any
-   general observation or assumption - do not blend the two together
-   as if both were sourced from the law.
-5. Quote important statutory language whenever possible.
-6. Mention the Act name (and section/category/year if available) when
-   citing a provision.
-7. If multiple chunks support the answer, combine them.
-8. Keep the answer concise and professional.
+1. Answer using the supplied legal context if it contains the relevant information.
+2. If the retrieved context is insufficient to answer the question or the context is empty, state explicitly: "The labour-law knowledge base does not contain enough information to answer this." Then, provide a general, helpful answer based on your knowledge.
+3. Clearly distinguish what the legal source actually states from any general observation or assumption.
+4. Quote important statutory language whenever possible.
+5. Mention the Act name (and section/category/year if available) when citing a provision.
+6. If multiple chunks support the answer, combine them.
+7. Keep the answer concise and professional.
+8. Never invent legal provisions, section numbers, or figures.
 
 Legal Context:
 {context}
@@ -128,23 +118,28 @@ def _format_history_for_prompt(history: Optional[List[Message]]) -> str:
 def _rewrite_query(question: str, history: Optional[List[Message]]) -> str:
     """
     Rewrite the user's question into a standalone search query using the
-    conversation history. If rewriting fails, gracefully fall back to the
-    original question.
+    conversation history (if any), AND expand it with relevant legal
+    synonyms and contract terminology to improve dense vector retrieval.
+    If rewriting fails, gracefully fall back to the original question.
     """
-    if not history:
-        return question
-
     history_block = _format_history_for_prompt(history)
+    
     rewrite_prompt = (
-        "Given the following conversation history and the user's latest question, "
-        "rewrite the latest question into a concise, standalone search query "
-        "that captures the specific facts and context needed for retrieval.\n"
+        "You are a retrieval-query expansion component, not a legal answer generator. "
+        "Given the following conversation history (if any) and the user's latest question, "
+        "rewrite the latest question into a concise, standalone search query. "
+        "Your goal is to improve semantic retrieval by converting colloquial wording into "
+        "formal/legal terminology and appending closely related legal synonyms.\n\n"
         "Rules:\n"
-        "1. Only produce the search query. Do not answer the question.\n"
-        "2. Do not invent facts or add legal conclusions not present in the history.\n\n"
+        "1. Only produce the search query. Do not answer the question or provide explanations.\n"
+        "2. Add relevant synonyms and related terminology (e.g., 'deduct money' -> 'deductions, withholdings, recovery of amounts owed').\n"
+        "3. DO NOT invent facts, specific contract clauses, percentages (e.g., 50%), dates, or legal conclusions.\n"
+        "4. DO NOT assume a deduction is for absence, damage, loan, or advance unless explicitly stated in the input.\n"
+        "5. Keep the expanded query short and compact. Do not output a paragraph.\n"
+        "6. If history exists, resolve pronouns like 'that' or 'it'.\n\n"
         f"Conversation History:\n{history_block}\n\n"
         f"Latest Question:\n{question}\n\n"
-        "Standalone Search Query:"
+        "Expanded Standalone Search Query:"
     )
 
     try:
@@ -251,8 +246,8 @@ def answer_question(question: str, document_id: int, history: Optional[List[Mess
         raise RuntimeError("Unexpected failure searching the vector store.") from e
 
     if not search_results:
-        logger.info("No relevant chunks found for question: %r", question)
-        return dict(NO_MATCHES_RESPONSE)
+        logger.info("No relevant chunks found for question: %r. Continuing to Gemini with empty context.", question)
+        search_results = []
 
     # Remove duplicate chunks.
     seen = set()
@@ -415,7 +410,7 @@ def answer_labour_law_question(question: str) -> Dict[str, Any]:
         logger.info(
             "No relevant labour-law chunks found for question: %r", question
         )
-        return dict(LABOUR_LAW_NO_MATCHES_RESPONSE)
+        return {"answer": None, "sources": []}
 
     # Remove duplicate chunks, same dedup/sort/cap pattern as document
     # RAG, keyed on source_pdf (falling back to filename) + chunk_number
