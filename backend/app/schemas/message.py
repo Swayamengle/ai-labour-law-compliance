@@ -35,11 +35,15 @@ class CitationResponse(BaseModel):
     similarity distance, and a text excerpt).
     """
 
+    id: int
+    source_type: Optional[str] = None
+    chunk_id: Optional[str] = None
     filename: str
     chunk_number: Optional[int] = None
     total_chunks: Optional[int] = None
     distance: Optional[float] = None
     text: Optional[str] = None
+    metadata: Optional[dict] = Field(default_factory=dict)
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -48,7 +52,7 @@ class SendMessageResponse(BaseModel):
     message_id: int
     chat_id: int
     content: str
-    mode: Literal["general", "document", "hybrid"]
+    mode: Literal["general", "document", "hybrid", "labour_law"]
     sources: list[CitationResponse] = Field(default_factory=list)
     created_at: datetime
     last_message_at: datetime

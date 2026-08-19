@@ -60,8 +60,9 @@ Rules:
 1. Answer using the supplied user document context if it contains the relevant information.
 2. If the user document context is empty or does NOT contain the answer, state explicitly: "Your uploaded document does not contain enough information to answer this." Then, provide a general, helpful answer based on your knowledge.
 3. Clearly distinguish between what is in the document and what is general knowledge.
-4. Quote important clauses whenever possible.
-5. Mention the filename and chunk number when available.
+4. You MUST cite your sources by appending the exact [Citation ID] in brackets at the end of every sentence that relies on it. (e.g., The deduction is valid [2].)
+5. Never invent a Citation ID. Only use IDs provided in the context.
+6. Quote important clauses whenever possible.
 6. If multiple chunks support the answer, combine them.
 7. Keep the answer concise and professional.
 8. Conversation history provides conversational context only. Legal facts must come from the retrieved context. Never treat previous assistant statements as authoritative legal evidence.
@@ -89,8 +90,9 @@ Rules:
 1. Answer using the supplied legal context if it contains the relevant information.
 2. If the retrieved context is insufficient to answer the question or the context is empty, state explicitly: "The labour-law knowledge base does not contain enough information to answer this." Then, provide a general, helpful answer based on your knowledge.
 3. Clearly distinguish what the legal source actually states from any general observation or assumption.
-4. Quote important statutory language whenever possible.
-5. Mention the Act name (and section/category/year if available) when citing a provision.
+4. You MUST cite your sources by appending the exact [Citation ID] in brackets at the end of every sentence that relies on it. (e.g., The deduction is valid [2].)
+5. Never invent a Citation ID. Only use IDs provided in the context.
+6. Quote important statutory language whenever possible.
 6. If multiple chunks support the answer, combine them.
 7. Keep the answer concise and professional.
 8. Never invent legal provisions, section numbers, or figures.
@@ -104,6 +106,19 @@ Question:
 Answer:
 """
 
+
+
+def _validate_citations(answer: str, valid_ids: set) -> str:
+    import re
+    def replacer(match):
+        try:
+            cid = int(match.group(1))
+            if cid in valid_ids:
+                return match.group(0)
+        except ValueError:
+            pass
+        return ""
+    return re.sub(r'\[(\d+)\]', replacer, answer)
 
 def _format_history_for_prompt(history: Optional[List[Message]]) -> str:
     if not history:
@@ -169,6 +184,7 @@ def _build_prompt(question: str, chunks: List[Dict[str, Any]], history: Optional
     history_block = _format_history_for_prompt(history)
     context = "\n\n".join(
         f"""[Source]
+    Citation ID: {chunk["id"]}
     Filename: {chunk["filename"]}
     Chunk: {chunk["chunk_number"]}/{chunk["total_chunks"]}
 
@@ -272,6 +288,11 @@ def answer_question(question: str, document_id: int, history: Optional[List[Mess
     )
     search_results = search_results[:5]
 
+    for i, chunk in enumerate(search_results):
+        chunk['id'] = i + 1
+        chunk['source_type'] = 'user_document'
+        chunk['chunk_id'] = chunk.get('metadata', {}).get('chunk_id', chunk.get('id', ''))
+
     logger.info(
         "Retrieved %d unique chunk(s) for question: %r",
         len(search_results),
@@ -283,6 +304,7 @@ def answer_question(question: str, document_id: int, history: Optional[List[Mess
 
     try:
         answer = generate_answer(prompt)
+        answer = _validate_citations(answer, {c['id'] for c in search_results})
     except RuntimeError:
         raise
     except Exception as e:
@@ -313,6 +335,7 @@ def _build_labour_law_prompt(question: str, chunks: List[Dict[str, Any]]) -> str
     """
     context = "\n\n".join(
         f"""[Legal Source]
+    Citation ID: {chunk["id"]}
     Act: {chunk["metadata"].get("act_name", "Unknown Act")}
     Category: {chunk["metadata"].get("category", "general")}
     Year: {chunk["metadata"].get("year", "unknown")}
@@ -438,6 +461,11 @@ def answer_labour_law_question(question: str) -> Dict[str, Any]:
     )
     search_results = search_results[:5]
 
+    for i, chunk in enumerate(search_results):
+        chunk['id'] = i + 1
+        chunk['source_type'] = 'user_document'
+        chunk['chunk_id'] = chunk.get('metadata', {}).get('chunk_id', chunk.get('id', ''))
+
     logger.info(
         "Retrieved %d unique labour-law chunk(s) for question: %r",
         len(search_results),
@@ -449,6 +477,7 @@ def answer_labour_law_question(question: str) -> Dict[str, Any]:
 
     try:
         answer = generate_answer(prompt)
+        answer = _validate_citations(answer, {c['id'] for c in search_results})
     except RuntimeError:
         raise
     except Exception as e:
@@ -492,9 +521,9 @@ Rules:
 5. Clearly distinguish, in your answer, what the user's document says from what the labour law says - never blend the two as if both came from the same source.
 6. Do not treat general assumptions or common practice as if they were
    statutory requirements.
-7. Quote important language from either source whenever possible.
-8. Mention the source (filename for the document, Act name/year for
-   the law) when citing something.
+7. You MUST cite your sources by appending the exact [Citation ID] in brackets at the end of every sentence that relies on it.
+8. Never invent a Citation ID. Only use IDs provided in the context.
+9. Quote important language from either source whenever possible.
 9. Keep the answer concise and professional.
 10. Conversation history provides conversational context only. Legal conclusions must come from retrieved labour-law evidence. Contract facts must come from the retrieved user document. Never treat previous assistant statements as authoritative legal evidence.
 
@@ -580,6 +609,7 @@ def _build_hybrid_prompt(
     if document_chunks:
         document_context = "\n\n".join(
             f"""[User Document]
+    Citation ID: {chunk["id"]}
     Filename: {chunk["filename"]}
     Chunk: {chunk["chunk_number"]}/{chunk["total_chunks"]}
 
@@ -594,6 +624,7 @@ def _build_hybrid_prompt(
     if labour_law_chunks:
         law_context = "\n\n".join(
             f"""[Legal Source]
+    Citation ID: {chunk["id"]}
     Act: {chunk["metadata"].get("act_name", "Unknown Act")}
     Category: {chunk["metadata"].get("category", "general")}
     Year: {chunk["metadata"].get("year", "unknown")}
@@ -802,11 +833,26 @@ def answer_hybrid_question(question: str, document_id: int, history: Optional[Li
         len(document_results), len(labour_law_results), question,
     )
 
+
+    # Assign IDs sequentially across both sets
+    current_id = 1
+    for chunk in document_results:
+        chunk['id'] = current_id
+        chunk['source_type'] = 'user_document'
+        chunk['chunk_id'] = chunk.get('metadata', {}).get('chunk_id', chunk.get('id', ''))
+        current_id += 1
+    for chunk in labour_law_results:
+        chunk['id'] = current_id
+        chunk['source_type'] = 'labour_law'
+        chunk['chunk_id'] = chunk.get('metadata', {}).get('chunk_id', chunk.get('id', ''))
+        current_id += 1
+
     # Step 3: build the combined, labeled prompt and generate the answer.
     prompt = _build_hybrid_prompt(question, document_results, labour_law_results, history=history)
 
     try:
         answer = generate_answer(prompt)
+        answer = _validate_citations(answer, {c['id'] for c in document_results + labour_law_results})
     except RuntimeError:
         raise
     except Exception as e:
@@ -815,12 +861,7 @@ def answer_hybrid_question(question: str, document_id: int, history: Optional[Li
             "Unexpected failure generating hybrid answer via Gemini."
         ) from e
 
-    # Label each source with its origin, without disturbing any existing
-    # fields, then combine into one list.
-    labeled_sources = (
-        [dict(chunk, source_type="user_document") for chunk in document_results]
-        + [dict(chunk, source_type="labour_law") for chunk in labour_law_results]
-    )
+    labeled_sources = document_results + labour_law_results
 
     logger.info("Successfully generated hybrid answer for question: %r", question)
 
