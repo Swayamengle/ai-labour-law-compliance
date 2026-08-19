@@ -486,3 +486,78 @@ def search_collection_chunks(
     )
 
     return formatted_results
+
+def delete_document_chunks(
+    document_id: int,
+    collection_name: str,
+) -> Dict[str, Any]:
+    """
+    Delete every chunk belonging to `document_id` from `collection_name`.
+
+    Used by app.services.labour_law_ingest_service to remove a source's
+    old chunks before storing its replacement (changed-content update),
+    and by delete_labour_law() (developer-only deletion). Not specific
+    to labour law in any way - collection_name is always required,
+    deliberately with NO default (unlike store_document_chunks(), which
+    defaults to "employment_contracts"), so a caller can never delete
+    from the wrong collection by omission.
+
+    Args:
+        document_id: The document_id whose chunks should be removed.
+        collection_name: Name of the ChromaDB collection to delete
+            from. Required - there is no default, so callers must
+            always be explicit about which collection they mean.
+
+    Returns:
+        {
+            "document_id": int,
+            "collection_name": str,
+            "deleted_count": int,
+        }
+        deleted_count is the number of chunk ids that existed for this
+        document_id immediately before the delete call. 0 if none
+        existed (a no-op, not an error).
+
+    Raises:
+        RuntimeError: If the underlying ChromaDB delete fails.
+    """
+    collection = _get_collection(collection_name)
+
+    existing = collection.get(where={"document_id": document_id}, include=[])
+    existing_ids = existing.get("ids", [])
+    deleted_count = len(existing_ids)
+
+    if deleted_count == 0:
+        logger.info(
+            "No chunks found for document_id=%d in collection '%s'; "
+            "nothing to delete.",
+            document_id, collection_name,
+        )
+        return {
+            "document_id": document_id,
+            "collection_name": collection_name,
+            "deleted_count": 0,
+        }
+
+    try:
+        collection.delete(where={"document_id": document_id})
+    except Exception as e:
+        logger.exception(
+            "Failed to delete chunks for document_id=%d from collection '%s'.",
+            document_id, collection_name,
+        )
+        raise RuntimeError(
+            f"Failed to delete chunks for document_id={document_id} from "
+            f"collection '{collection_name}'."
+        ) from e
+
+    logger.info(
+        "Deleted %d chunk(s) for document_id=%d from collection '%s'.",
+        deleted_count, document_id, collection_name,
+    )
+
+    return {
+        "document_id": document_id,
+        "collection_name": collection_name,
+        "deleted_count": deleted_count,
+    }

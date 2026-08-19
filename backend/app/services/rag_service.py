@@ -20,15 +20,16 @@ This module does NOT:
 """
 
 import logging
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 
+from app.models.message import Message, MessageRole
 from app.services.gemini_service import generate_answer
 from app.services.query_service import generate_query_embedding
 from app.services.vector_store_service import search_collection_chunks, search_similar_chunks
 
 logger = logging.getLogger(__name__)
 
-TOP_K = 4
+TOP_K = 10
 
 NO_MATCHES_RESPONSE: Dict[str, Any] = {
     "answer": "I couldn't find any relevant information in the uploaded documents.",
@@ -67,8 +68,12 @@ Rules:
 6. If multiple chunks support the answer, combine them.
 7. Keep the answer concise and professional.
 8. Do not mention information that is not present in the context.
+9. Conversation history provides conversational context only. Legal facts must come from the retrieved context. Never treat previous assistant statements as authoritative legal evidence.
 
-Context:
+CONVERSATION HISTORY:
+{history_block}
+
+USER DOCUMENT CONTEXT:
 {context}
 
 Question:
@@ -110,7 +115,50 @@ Answer:
 """
 
 
-def _build_prompt(question: str, chunks: List[Dict[str, Any]]) -> str:
+def _format_history_for_prompt(history: Optional[List[Message]]) -> str:
+    if not history:
+        return "(no prior conversation)"
+    lines = []
+    for msg in history:
+        speaker = "User" if msg.role == MessageRole.USER else "Assistant"
+        lines.append(f"{speaker}: {msg.content}")
+    return "\n".join(lines)
+
+
+def _rewrite_query(question: str, history: Optional[List[Message]]) -> str:
+    """
+    Rewrite the user's question into a standalone search query using the
+    conversation history. If rewriting fails, gracefully fall back to the
+    original question.
+    """
+    if not history:
+        return question
+
+    history_block = _format_history_for_prompt(history)
+    rewrite_prompt = (
+        "Given the following conversation history and the user's latest question, "
+        "rewrite the latest question into a concise, standalone search query "
+        "that captures the specific facts and context needed for retrieval.\n"
+        "Rules:\n"
+        "1. Only produce the search query. Do not answer the question.\n"
+        "2. Do not invent facts or add legal conclusions not present in the history.\n\n"
+        f"Conversation History:\n{history_block}\n\n"
+        f"Latest Question:\n{question}\n\n"
+        "Standalone Search Query:"
+    )
+
+    try:
+        rewritten = generate_answer(rewrite_prompt)
+        if rewritten and rewritten.strip():
+            logger.info("Rewrote query from %r to %r", question, rewritten.strip())
+            return rewritten.strip()
+    except Exception:
+        logger.warning("Query rewriting failed. Falling back to original question.")
+
+    return question
+
+
+def _build_prompt(question: str, chunks: List[Dict[str, Any]], history: Optional[List[Message]] = None) -> str:
     """
     Build the RAG prompt from the retrieved chunks and the user's
     question, following the required template.
@@ -123,6 +171,7 @@ def _build_prompt(question: str, chunks: List[Dict[str, Any]]) -> str:
     Returns:
         The fully assembled prompt string.
     """
+    history_block = _format_history_for_prompt(history)
     context = "\n\n".join(
         f"""[Source]
     Filename: {chunk["filename"]}
@@ -131,10 +180,10 @@ def _build_prompt(question: str, chunks: List[Dict[str, Any]]) -> str:
     {chunk["text"][:500]}"""
         for chunk in chunks
     )
-    return _PROMPT_TEMPLATE.format(context=context, question=question)
+    return _PROMPT_TEMPLATE.format(context=context, question=question, history_block=history_block)
 
 
-def answer_question(question: str, document_id: int) -> Dict[str, Any]:
+def answer_question(question: str, document_id: int, history: Optional[List[Message]] = None) -> Dict[str, Any]:
     """
     Answer a user's question using the full RAG pipeline: embed the
     question, retrieve the most relevant contract chunks, and generate a
@@ -169,9 +218,10 @@ def answer_question(question: str, document_id: int) -> Dict[str, Any]:
 
     logger.info("Answering question: %r", question)
 
-    # Step 1: embed the question.
+    # Step 1: rewrite query (if history exists) and embed it.
+    rewritten_query = _rewrite_query(question, history)
     try:
-        query_embedding = generate_query_embedding(question)
+        query_embedding = generate_query_embedding(rewritten_query)
     except RuntimeError:
         raise
     except Exception as e:
@@ -234,7 +284,7 @@ def answer_question(question: str, document_id: int) -> Dict[str, Any]:
     )
 
     # Step 3: build the prompt and generate the answer.
-    prompt = _build_prompt(question, search_results)
+    prompt = _build_prompt(question, search_results, history=history)
 
     try:
         answer = generate_answer(prompt)
@@ -415,3 +465,368 @@ def answer_labour_law_question(question: str) -> Dict[str, Any]:
     )
 
     return {"answer": answer, "sources": search_results}
+
+HYBRID_NO_MATCHES_RESPONSE: Dict[str, Any] = {
+    "answer": (
+        "I couldn't find relevant information in either your document or "
+        "the labour-law knowledge base."
+    ),
+    "sources": [],
+}
+
+_HYBRID_PROMPT_TEMPLATE = """
+You are an AI Legal Assistant performing labour-law compliance analysis.
+
+You are given TWO separate evidence sources for this question:
+
+1. USER DOCUMENT CONTEXT - excerpts from the user's own uploaded
+   employment document.
+2. INDIAN LABOUR LAW CONTEXT - excerpts from the developer-maintained
+   Indian labour-law knowledge base (statutes and related legal source
+   PDFs).
+
+Rules:
+1. Answer ONLY using the evidence supplied below. Never use outside
+   knowledge.
+2. When assessing compliance, compare what the USER DOCUMENT CONTEXT
+   actually says against what the INDIAN LABOUR LAW CONTEXT actually
+   states.
+3. Never invent legal provisions, section numbers, or figures that are
+   not present in the INDIAN LABOUR LAW CONTEXT.
+4. If the retrieved INDIAN LABOUR LAW CONTEXT does not explicitly state whether the specific contract clause is compliant or non-compliant, DO NOT say "The retrieved labour-law context is insufficient". Instead, compare the contract clause against the retrieved provisions, explain what the retrieved provisions establish, identify any missing facts required for a definitive conclusion, and provide a useful conditional assessment.
+5. Clearly distinguish, in your answer, what the user's document says from what the labour law says - never blend the two as if both came from the same source.
+6. Do not treat general assumptions or common practice as if they were
+   statutory requirements.
+7. Quote important language from either source whenever possible.
+8. Mention the source (filename for the document, Act name/year for
+   the law) when citing something.
+9. Keep the answer concise and professional.
+10. Conversation history provides conversational context only. Legal conclusions must come from retrieved labour-law evidence. Contract facts must come from the retrieved user document. Never treat previous assistant statements as authoritative legal evidence.
+
+CONVERSATION HISTORY:
+{history_block}
+
+USER DOCUMENT CONTEXT:
+{document_context}
+
+INDIAN LABOUR LAW CONTEXT:
+{law_context}
+
+Question:
+{question}
+
+Answer:
+"""
+
+
+def _dedupe_sort_cap(
+    results: List[Dict[str, Any]],
+    key_fn,
+    cap: int = 5,
+) -> List[Dict[str, Any]]:
+    """
+    Shared dedup/sort/cap step for answer_hybrid_question(): drop
+    duplicate chunks (as identified by key_fn), sort the remainder by
+    ascending distance (most similar first), and keep at most `cap`.
+
+    Mirrors the inline dedup/sort/cap pattern already used separately
+    in answer_question() and answer_labour_law_question() - factored
+    out here (rather than in those two functions) so this change stays
+    additive and doesn't touch either existing function's body.
+
+    Args:
+        results: Search results to dedupe.
+        key_fn: Callable mapping a result dict to its dedup key.
+        cap: Maximum number of results to keep. Defaults to 5, matching
+            the cap used by the existing single-source functions.
+
+    Returns:
+        Deduped, distance-sorted, capped list.
+    """
+    seen = set()
+    deduped: List[Dict[str, Any]] = []
+
+    for chunk in results:
+        key = key_fn(chunk)
+        if key in seen:
+            continue
+        seen.add(key)
+        deduped.append(chunk)
+
+    deduped.sort(key=lambda x: x["distance"])
+    return deduped[:cap]
+
+
+def _build_hybrid_prompt(
+    question: str,
+    document_chunks: List[Dict[str, Any]],
+    labour_law_chunks: List[Dict[str, Any]],
+    history: Optional[List[Message]] = None,
+) -> str:
+    """
+    Build the hybrid RAG prompt from two separately-labeled evidence
+    blocks: the user's document chunks and the labour-law chunks.
+
+    Unlike _build_prompt() / _build_labour_law_prompt(), this renders
+    two distinct context sections (USER DOCUMENT CONTEXT / INDIAN
+    LABOUR LAW CONTEXT) so Gemini never has to guess which source a
+    given excerpt came from.
+
+    Args:
+        question: The user's natural-language question.
+        document_chunks: Results from search_similar_chunks() for the
+            active document. May be empty.
+        labour_law_chunks: Results from search_collection_chunks() for
+            the labour_laws collection. May be empty.
+
+    Returns:
+        The fully assembled prompt string.
+    """
+    if document_chunks:
+        document_context = "\n\n".join(
+            f"""[User Document]
+    Filename: {chunk["filename"]}
+    Chunk: {chunk["chunk_number"]}/{chunk["total_chunks"]}
+
+    {chunk["text"][:500]}"""
+            for chunk in document_chunks
+        )
+    else:
+        document_context = (
+            "(no relevant excerpts retrieved from the user's document)"
+        )
+
+    if labour_law_chunks:
+        law_context = "\n\n".join(
+            f"""[Legal Source]
+    Act: {chunk["metadata"].get("act_name", "Unknown Act")}
+    Category: {chunk["metadata"].get("category", "general")}
+    Year: {chunk["metadata"].get("year", "unknown")}
+    Source PDF: {chunk["metadata"].get("source_pdf", chunk["filename"])}
+    Chunk: {chunk["chunk_number"]}/{chunk["total_chunks"]}
+
+    {chunk["text"][:500]}"""
+            for chunk in labour_law_chunks
+        )
+    else:
+        law_context = (
+            "(no relevant excerpts retrieved from the labour-law knowledge base)"
+        )
+
+    history_block = _format_history_for_prompt(history)
+
+    return _HYBRID_PROMPT_TEMPLATE.format(
+        document_context=document_context,
+        law_context=law_context,
+        question=question,
+        history_block=history_block,
+    )
+
+
+def _build_labour_law_query(question: str, contract_results: List[Dict[str, Any]]) -> str:
+    """
+    Deterministically construct an augmented search query for labour laws,
+    using facts extracted from the retrieved contract chunks.
+    """
+    import re
+    if not contract_results:
+        return question
+        
+    keywords = re.compile(
+        r"deduct|recover|overpayment|loan|advance|owe|salary|wage|remuneration|pay",
+        re.IGNORECASE
+    )
+    
+    extracted_sentences = []
+    
+    for chunk in contract_results:
+        text = chunk.get("text", "")
+        # Basic sentence splitting
+        sentences = [s.strip() for s in re.split(r'(?<=[.!?])\s+', text) if s.strip()]
+        for sentence in sentences:
+            if keywords.search(sentence):
+                if sentence not in extracted_sentences:
+                    extracted_sentences.append(sentence)
+                    
+            if len(extracted_sentences) >= 3:
+                break
+        if len(extracted_sentences) >= 3:
+            break
+            
+    if not extracted_sentences:
+        return question
+        
+    facts = " ".join(extracted_sentences)
+    # Keep it reasonably short
+    if len(facts) > 500:
+        facts = facts[:497] + "..."
+        
+    return f"{question} Contract facts: {facts}"
+
+
+def answer_hybrid_question(question: str, document_id: int, history: Optional[List[Message]] = None) -> Dict[str, Any]:
+    """
+    Answer a compliance/legal-comparison question by retrieving from
+    BOTH the user's active document (employment_contracts, scoped to
+    document_id) and the developer-owned labour_laws collection, then
+    sending both labeled contexts to Gemini in a single grounded
+    prompt.
+
+    This is the hybrid counterpart to answer_question() and
+    answer_labour_law_question(): same overall
+    embed -> retrieve -> prompt -> Gemini -> {"answer", "sources"} flow,
+    but retrieval is dual (one document-scoped call via
+    search_similar_chunks(), one collection-wide call via
+    search_collection_chunks()) and the two result sets are kept
+    labeled rather than merged together.
+
+    Only ONE query embedding is generated and reused for both retrieval
+    calls.
+
+    Args:
+        question: The user's natural-language question. Must be a
+            non-empty string.
+        document_id: ID of the user's active document to search.
+
+    Returns:
+        A dict of the form:
+            {
+                "answer": str,
+                "sources": list,
+            }
+        If no relevant chunks are found in either source, "answer" is a
+        fixed fallback message and "sources" is an empty list.
+        Otherwise "sources" is a single combined list - each item is a
+        result dict in the same shape returned by search_similar_chunks()
+        / search_collection_chunks(), with one added field:
+            "source_type": "user_document" | "labour_law"
+        so callers can identify (and filter/group by) which evidence
+        source each chunk came from. All existing fields (id, text,
+        distance, document_id, filename, chunk_number, total_chunks,
+        user_id, metadata - including act_name/category/year/source_pdf
+        for labour-law chunks) are preserved unchanged.
+
+    Raises:
+        ValueError: If `question` is empty or not a string.
+        RuntimeError: If any unexpected failure occurs during embedding
+            generation, either retrieval call, or answer generation.
+            Errors already raised as RuntimeError by the underlying
+            services propagate unchanged; other unexpected exceptions
+            are wrapped in a RuntimeError for a consistent error
+            contract.
+    """
+    if not isinstance(question, str) or not question.strip():
+        raise ValueError("question must be a non-empty string.")
+    question = question.strip()
+
+    logger.info(
+        "Answering hybrid question (document_id=%s): %r", document_id, question
+    )
+
+    # Step 1: rewrite query (if history exists) and embed it for document retrieval
+    rewritten_query = _rewrite_query(question, history)
+    try:
+        doc_query_embedding = generate_query_embedding(rewritten_query)
+    except RuntimeError:
+        raise
+    except Exception as e:
+        logger.exception("Unexpected failure generating query embedding.")
+        raise RuntimeError("Unexpected failure generating query embedding.") from e
+
+    MAX_DISTANCE = 0.90
+
+    # Step 2: retrieve user-document chunks
+    try:
+        document_results = search_similar_chunks(
+            query_embedding=doc_query_embedding,
+            document_id=document_id,
+            top_k=TOP_K,
+        )
+        document_results = [
+            chunk for chunk in document_results if chunk["distance"] <= MAX_DISTANCE
+        ]
+    except RuntimeError:
+        raise
+    except Exception as e:
+        logger.exception(
+            "Unexpected failure searching the user's document (document_id=%s).",
+            document_id,
+        )
+        raise RuntimeError("Unexpected failure searching the user's document.") from e
+
+    # Dedup + sort + cap document results FIRST so we have clean facts
+    document_results = _dedupe_sort_cap(
+        document_results,
+        key_fn=lambda c: (c["filename"], c["chunk_number"]),
+    )
+
+    # Step 3: Extract facts and construct labour-law search query
+    labour_law_query = _build_labour_law_query(rewritten_query, document_results)
+    
+    logger.info("Constructed augmented labour-law query: %r", labour_law_query)
+    
+    try:
+        law_query_embedding = generate_query_embedding(labour_law_query)
+    except RuntimeError:
+        raise
+    except Exception as e:
+        logger.exception("Unexpected failure generating labour-law query embedding.")
+        raise RuntimeError("Unexpected failure generating labour-law query embedding.") from e
+
+    # Step 4: retrieve labour-law chunks using factual augmented query
+    try:
+        labour_law_results = search_collection_chunks(
+            query_embedding=law_query_embedding,
+            collection_name=LABOUR_LAW_COLLECTION_NAME,
+            top_k=LABOUR_LAW_TOP_K,
+        )
+        labour_law_results = [
+            chunk for chunk in labour_law_results if chunk["distance"] <= MAX_DISTANCE
+        ]
+    except RuntimeError:
+        raise
+    except Exception as e:
+        logger.exception("Unexpected failure searching the labour_laws collection.")
+        raise RuntimeError(
+            "Unexpected failure searching the labour_laws collection."
+        ) from e
+
+    # Dedup + sort + cap labour-law results
+    labour_law_results = _dedupe_sort_cap(
+        labour_law_results,
+        key_fn=lambda c: (c["metadata"].get("source_pdf", c["filename"]), c["chunk_number"]),
+    )
+
+    if not document_results and not labour_law_results:
+        logger.info("No relevant chunks found for hybrid question: %r", question)
+        return dict(HYBRID_NO_MATCHES_RESPONSE)
+
+    logger.info(
+        "Retrieved %d document chunk(s) and %d labour-law chunk(s) for "
+        "hybrid question: %r",
+        len(document_results), len(labour_law_results), question,
+    )
+
+    # Step 3: build the combined, labeled prompt and generate the answer.
+    prompt = _build_hybrid_prompt(question, document_results, labour_law_results, history=history)
+
+    try:
+        answer = generate_answer(prompt)
+    except RuntimeError:
+        raise
+    except Exception as e:
+        logger.exception("Unexpected failure generating hybrid answer via Gemini.")
+        raise RuntimeError(
+            "Unexpected failure generating hybrid answer via Gemini."
+        ) from e
+
+    # Label each source with its origin, without disturbing any existing
+    # fields, then combine into one list.
+    labeled_sources = (
+        [dict(chunk, source_type="user_document") for chunk in document_results]
+        + [dict(chunk, source_type="labour_law") for chunk in labour_law_results]
+    )
+
+    logger.info("Successfully generated hybrid answer for question: %r", question)
+
+    return {"answer": answer, "sources": labeled_sources}

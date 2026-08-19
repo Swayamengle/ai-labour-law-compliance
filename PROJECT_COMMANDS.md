@@ -1,0 +1,355 @@
+# AI Labour Law Compliance Project Commands
+
+## Start Backend
+
+### 1. Open Terminal
+
+cd backend
+
+### 2. Activate Virtual Environment
+
+Windows PowerShell
+
+.\venv\Scripts\Activate.ps1
+
+Windows CMD
+
+venv\Scripts\activate
+
+### 3. Start FastAPI Server
+
+uvicorn app.main:app --reload
+
+If successful, you should see:
+
+Application startup complete.
+Uvicorn running on http://127.0.0.1:8000
+
+### 4. Open Swagger UI
+
+http://127.0.0.1:8000/docs
+
+## PostgreSQL
+
+Open SQL Shell (psql).
+
+Connect using:
+
+Server: localhost
+Database: postgres
+Port: 5432
+Username: postgres
+Password: <your_password>
+
+## Install a New Package
+
+pip install package_name
+
+Update requirements:
+
+pip freeze > requirements.txt
+
+## Restart Backend
+
+Stop the server:
+
+Ctrl + C
+
+Start again:
+
+uvicorn app.main:app --reload --reload-dir app
+
+## Git Commands
+
+Check repository status:
+
+git status
+
+Add all changes:
+
+git add .
+
+Commit:
+
+git commit -m "Your commit message"
+
+Push:
+
+git push
+
+## Current Tech Stack
+
+- React + TypeScript
+- Tailwind CSS
+- FastAPI
+- PostgreSQL
+- SQLAlchemy
+- Alembic
+- JWT Authentication
+- LangChain
+- ChromaDB
+- PyMuPDF
+- PaddleOCR
+
+## Completed
+
+- Database Setup
+- SQLAlchemy Setup
+- Alembic Migration
+- User Model
+- User Registration
+- Password Hashing
+- JWT Authentication
+- Protected Routes
+
+## Upcoming Modules
+
+1. PDF Upload API
+2. PDF Text Extraction
+3. OCR Fallback
+4. Text Chunking
+5. ChromaDB Integration
+6. Labour Law Knowledge Base
+7. RAG Pipeline
+8. Compliance Engine
+9. AI Report Generation
+10. React Dashboard
+
+---
+
+# Labour Law PDF Ingestion
+
+## Official Labour Law PDFs
+
+Official Indian labour-law PDFs should be downloaded from authoritative government sources such as:
+
+- Ministry of Labour & Employment
+- India Code
+- Other official Government of India sources
+
+Place the PDFs in:
+
+    backend/indian_labour_law_sources/
+
+Example:
+
+    backend/
+    ├── indian_labour_law_sources/
+    │   ├── The Code on Wages, 2019 (No. 29 of 2019).pdf
+    │   └── The Industrial Relations Code, 2020 (No. 35 of 2020).pdf
+    │
+    └── labour_law_registry.json
+
+## Ingest Labour Law PDFs
+
+First activate the virtual environment:
+
+    .\venv\Scripts\Activate.ps1
+
+Then run:
+
+    python scripts\ingest_labour_laws.py
+
+This command scans the labour-law source directory and updates the `labour_laws` ChromaDB collection.
+
+## Adding a New Labour Law PDF
+
+Simply place the new official PDF inside:
+
+    backend/indian_labour_law_sources/
+
+Then run:
+
+    python scripts\ingest_labour_laws.py
+
+The system automatically detects that the PDF is new.
+
+Example:
+
+    Existing PDF → SKIPPED
+    New PDF      → NEW
+
+Only the new PDF will go through extraction, chunking, embedding, and ChromaDB storage.
+
+## Running Ingestion Again
+
+It is safe to run:
+
+    python scripts\ingest_labour_laws.py
+
+again.
+
+If the PDFs have not changed, they will be reported as:
+
+    SKIPPED
+
+The extraction, OCR, chunking, embedding, and ChromaDB storage pipeline will not run again for unchanged PDFs.
+
+## Updating an Existing Labour Law PDF
+
+If an official PDF is replaced or updated, keep the same filename and replace the old PDF inside:
+
+    backend/indian_labour_law_sources/
+
+Then run:
+
+    python scripts\ingest_labour_laws.py
+
+The system calculates the PDF's SHA-256 hash.
+
+If the content has changed, the PDF is reported as:
+
+    UPDATED
+
+The old ChromaDB chunks are removed and the new version is processed and stored.
+
+This prevents stale chunks from an older version of the PDF from remaining in the knowledge base.
+
+## Ingestion Statuses
+
+### NEW
+
+The PDF has not been ingested before.
+
+    NEW
+
+The PDF is extracted, chunked, embedded, and stored in ChromaDB.
+
+### SKIPPED
+
+The PDF was already ingested and its contents have not changed.
+
+    SKIPPED
+
+No extraction, OCR, chunking, embedding, or ChromaDB storage is performed again.
+
+### UPDATED
+
+The PDF already exists in the registry but its SHA-256 hash has changed.
+
+    UPDATED
+
+The new PDF is processed and the old ChromaDB chunks are replaced.
+
+### FAILED
+
+The PDF could not be successfully processed.
+
+    FAILED
+
+The registry is not updated as a successful ingestion, so the PDF can be retried during the next ingestion run.
+
+## Labour Law Registry
+
+The ingestion system maintains:
+
+    backend/labour_law_registry.json
+
+The registry records information about successfully ingested PDFs, including:
+
+- document ID
+- SHA-256 hash
+- ingestion time
+- chunk count
+- page count
+- extraction status
+
+The registry is used to determine whether a PDF should be:
+
+    NEW
+    SKIPPED
+    UPDATED
+
+Do not manually edit the registry unless necessary.
+
+If the registry does not exist, the system treats the run as a first ingestion.
+
+If the registry exists but is corrupted or unreadable, ingestion stops instead of treating all PDFs as new.
+
+## Delete a Labour Law from ChromaDB
+
+A developer-only function is available:
+
+    delete_labour_law(document_id)
+
+This removes:
+
+- all ChromaDB chunks belonging to the document
+- the corresponding registry entry
+
+It only operates on:
+
+    labour_laws
+
+It does NOT delete the physical PDF.
+
+The physical PDF remains inside:
+
+    backend/indian_labour_law_sources/
+
+## Find a Document ID
+
+Open:
+
+    backend/labour_law_registry.json
+
+Example:
+
+    {
+        "The Code on Wages, 2019 (No. 29 of 2019).pdf": {
+            "document_id": 9384001
+        }
+    }
+
+The document ID in this example is:
+
+    9384001
+
+## Delete a Labour Law
+
+Run:
+
+    python -c "from app.services.labour_law_ingest_service import delete_labour_law; print(delete_labour_law(9384001))"
+
+Replace `9384001` with the actual document ID.
+
+The deletion removes the document from ChromaDB and the registry, but does not delete the source PDF.
+
+## Completely Remove a Labour Law
+
+To completely remove a labour-law source:
+
+### 1. Delete it from ChromaDB and the registry
+
+    python -c "from app.services.labour_law_ingest_service import delete_labour_law; print(delete_labour_law(DOCUMENT_ID))"
+
+### 2. Delete the physical PDF
+
+Delete the corresponding PDF from:
+
+    backend/indian_labour_law_sources/
+
+### 3. Verify
+
+Run:
+
+    python scripts\ingest_labour_laws.py
+
+The removed PDF should no longer be detected.
+
+## Important Labour Law Ingestion Rules
+
+- Use official Indian government/legal sources whenever possible.
+- Put labour-law PDFs only inside `indian_labour_law_sources`.
+- Use `python scripts\ingest_labour_laws.py` after adding or replacing PDFs.
+- Do not manually add chunks to ChromaDB.
+- Do not manually create embeddings.
+- Do not manually delete ChromaDB files.
+- Do not manually delete the registry during normal operation.
+- Labour-law data is stored in the `labour_laws` ChromaDB collection.
+- Employment documents use the separate `employment_contracts` collection.
+- Labour-law ingestion and deletion must not modify `employment_contracts`.
+- The physical PDF is never deleted automatically by the ingestion system.
+- Unchanged PDFs are skipped automatically.
+- Changed PDFs are detected using SHA-256.
+- Failed PDFs can be retried by running the ingestion command again.

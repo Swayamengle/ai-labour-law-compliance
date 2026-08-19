@@ -29,52 +29,50 @@ from app.services.labour_law_ingest_service import ingest_all_labour_laws
 def _print_summary(results):
     if not results:
         print(
-            "No labour-law PDFs were ingested "
+            "No labour-law PDFs found "
             "(source directory missing or empty)."
         )
         return
 
-    print(f"\nIngested {len(results)} labour-law PDF(s):\n")
+    new_results = [r for r in results if r.get("status") == "NEW"]
+    skipped_results = [r for r in results if r.get("status") == "SKIPPED"]
+    updated_results = [r for r in results if r.get("status") == "UPDATED"]
+    failed_results = [r for r in results if r.get("status") == "FAILED"]
 
-    print(
-        f"{'Filename':<40}"
-        f"{'Document ID':<15}"
-        f"{'Status':<20}"
-        f"{'Pages':<8}"
-        f"{'Chunks':<8}"
-    )
-    print("-" * 91)
+    print("\nLabour Law Ingestion")
+    print("-" * 40)
+    print(f"\nFound: {len(results)} PDF(s)\n")
 
-    total_pages = 0
-    total_chunks = 0
-    failed = 0
+    for r in skipped_results:
+        print(f"SKIPPED:")
+        print(f"  {r['filename']}")
+        print(f"  Already ingested (unchanged)\n")
 
-    for result in results:
-        filename = result.get("filename", "?")
-        document_id = result.get("document_id", "?")
-        status = result.get("extraction_status", "?")
-        page_count = result.get("page_count", 0)
-        chunk_count = result.get("chunk_count", 0)
+    for r in new_results:
+        print(f"NEW:")
+        print(f"  {r['filename']}")
+        print(f"  Extracted: {r.get('page_count', 0)} page(s)")
+        print(f"  Chunks: {r.get('chunk_count', 0)}")
+        print(f"  Stored: labour_laws\n")
 
-        total_pages += page_count or 0
-        total_chunks += chunk_count or 0
+    for r in updated_results:
+        print(f"UPDATED:")
+        print(f"  {r['filename']}")
+        print(f"  Source content changed")
+        print(f"  Old chunks removed")
+        print(f"  New chunks stored: {r.get('chunk_count', 0)}\n")
 
-        if status != "TEXT_EXTRACTED" or chunk_count == 0:
-            failed += 1
+    for r in failed_results:
+        print(f"FAILED:")
+        print(f"  {r['filename']}")
+        print(f"  {r.get('error', 'unknown error')}\n")
 
-        print(
-            f"{filename:<40}"
-            f"{str(document_id):<15}"
-            f"{status:<20}"
-            f"{page_count:<8}"
-            f"{chunk_count:<8}"
-        )
-
-    print("-" * 91)
-    print(f"Total PDFs processed: {len(results)}")
-    print(f"Total pages:          {total_pages}")
-    print(f"Total chunks:         {total_chunks}")
-    print(f"PDFs with issues:     {failed}")
+    print("-" * 40)
+    print(f"Found:   {len(results)}")
+    print(f"New:     {len(new_results)}")
+    print(f"Skipped: {len(skipped_results)}")
+    print(f"Updated: {len(updated_results)}")
+    print(f"Failed:  {len(failed_results)}")
 
 
 def main() -> int:
@@ -90,6 +88,9 @@ def main() -> int:
     _print_summary(results)
 
     if not results:
+        return 1
+
+    if any(r.get("status") == "FAILED" for r in results):
         return 1
 
     return 0

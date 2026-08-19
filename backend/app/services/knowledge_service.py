@@ -21,7 +21,8 @@ Future milestones (NOT IMPLEMENTED TODAY):
     - retrieve_hybrid_context(...)   -> combined contract + labour-law retrieval
 """
 
-from typing import Any
+from typing import Any, List
+from app.models.message import Message
 
 from app.services.rag_service import answer_question
 
@@ -29,6 +30,7 @@ from app.services.rag_service import answer_question
 def retrieve_contract_context(
     question: str,
     document_id: int,
+    history: List[Message] = None,
 ) -> dict[str, Any]:
     """
     Retrieve a grounded answer from the uploaded-contract knowledge
@@ -39,6 +41,7 @@ def retrieve_contract_context(
         question: The user's natural-language question. Must be a
             non-empty string.
         document_id: ID of the document to search.
+        history: Optional list of previous conversation messages.
 
     Returns:
         The dict returned by rag_service.answer_question, unchanged:
@@ -51,7 +54,7 @@ def retrieve_contract_context(
         ValueError: Propagated unchanged from rag_service.answer_question.
         RuntimeError: Propagated unchanged from rag_service.answer_question.
     """
-    return answer_question(question=question, document_id=document_id)
+    return answer_question(question=question, document_id=document_id, history=history)
 
 
 # TODO(future milestone - Labour Law Knowledge Base):
