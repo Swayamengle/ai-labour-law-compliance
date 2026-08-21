@@ -25,3 +25,14 @@ Thumbs.db
 
 # macOS
 .DS_Store
+
+# Backend generated files
+backend/uploads/
+backend/extracted/
+backend/cleaned/
+backend/chroma_db/
+
+# Playwright test artifacts
+frontend/playwright-report/
+frontend/test-results/
+frontend/test-results-*/
