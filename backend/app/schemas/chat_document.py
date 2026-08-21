@@ -19,6 +19,13 @@ class AttachDocumentRequest(BaseModel):
     document_id: int = Field(..., gt=0)
 
 
+class ChatDocumentNestedDocument(BaseModel):
+    id: int
+    original_filename: str
+    extraction_status: str
+    created_at: datetime
+
+
 class ChatDocumentResponse(BaseModel):
     chat_id: int
     document_id: int
@@ -26,6 +33,7 @@ class ChatDocumentResponse(BaseModel):
     status: ChatDocumentStatus
     attached_at: datetime
     removed_at: Optional[datetime] = None
+    document: ChatDocumentNestedDocument
 
     model_config = ConfigDict(from_attributes=True)
 

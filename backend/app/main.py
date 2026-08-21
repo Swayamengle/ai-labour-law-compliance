@@ -13,10 +13,21 @@ from app.api.search import router as search_router
 from app.auth.dependencies import get_current_user
 from app.models.user import User
 from app.api.rag import router as rag_router
+from app.api.admin import router as admin_router
+
+from fastapi.middleware.cors import CORSMiddleware
 
 app = FastAPI(
     title="AI Labour Law Compliance API",
     version="1.0.0"
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"], # Allow all origins for dev
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
 app.include_router(auth_router)
@@ -26,6 +37,7 @@ app.include_router(message_router)
 app.include_router(documents_router)
 app.include_router(search_router)
 app.include_router(rag_router)
+app.include_router(admin_router)
 
 
 @app.get("/")

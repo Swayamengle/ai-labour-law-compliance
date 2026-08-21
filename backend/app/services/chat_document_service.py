@@ -73,6 +73,12 @@ def _to_response_dict(chat_document: ChatDocument) -> dict:
         "status": chat_document.status,
         "attached_at": chat_document.attached_at,
         "removed_at": chat_document.removed_at,
+        "document": {
+            "id": chat_document.document.id,
+            "original_filename": chat_document.document.original_filename,
+            "extraction_status": chat_document.document.extraction_status,
+            "created_at": chat_document.document.uploaded_at,
+        },
     }
 
 
@@ -116,23 +122,6 @@ def attach_document(
         )
 
     try:
-        # Deactivate any other ACTIVE attachment for this chat.
-        other_active_attachments = (
-            db.query(ChatDocument)
-            .filter(
-                ChatDocument.chat_id == chat.id,
-                ChatDocument.status == ChatDocumentStatus.ACTIVE,
-                ChatDocument.document_id != document.id,
-            )
-            .all()
-        )
-
-        now = datetime.now(timezone.utc)
-
-        for attachment in other_active_attachments:
-            attachment.status = ChatDocumentStatus.REMOVED
-            attachment.removed_at = now
-
         # Reuse an existing row for this (chat, document) pair if one
         # exists, since (chat_id, document_id) is uniquely constrained.
         chat_document = (

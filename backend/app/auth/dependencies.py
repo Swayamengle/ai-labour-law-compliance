@@ -31,7 +31,32 @@ def get_current_user(
     db: Session = Depends(get_db)
 ) -> User:
 
-     # Development mode
+    credentials_exception = HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="Could not validate credentials",
+        headers={"WWW-Authenticate": "Bearer"},
+    )
+
+    if token:
+        try:
+            payload = jwt.decode(
+                token,
+                SECRET_KEY,
+                algorithms=[ALGORITHM]
+            )
+            email = payload.get("sub")
+            if email:
+                user = (
+                    db.query(User)
+                    .filter(User.email == email)
+                    .first()
+                )
+                if user:
+                    return user
+        except JWTError:
+            pass # Fall through to DEV_MODE logic if enabled, or fail below
+
+    # If no token provided, or token was invalid, fallback to DEV_MODE if enabled
     if DEV_MODE:
         user = (
             db.query(User)
@@ -47,34 +72,4 @@ def get_current_user(
 
         return user
 
-    credentials_exception = HTTPException(
-        status_code=status.HTTP_401_UNAUTHORIZED,
-        detail="Could not validate credentials",
-        headers={"WWW-Authenticate": "Bearer"},
-    )
-
-    try:
-        payload = jwt.decode(
-            token,
-            SECRET_KEY,
-            algorithms=[ALGORITHM]
-        )
-
-        email = payload.get("sub")
-
-        if email is None:
-            raise credentials_exception
-
-    except JWTError:
-        raise credentials_exception
-
-    user = (
-        db.query(User)
-        .filter(User.email == email)
-        .first()
-    )
-
-    if user is None:
-        raise credentials_exception
-
-    return user
+    raise credentials_exception

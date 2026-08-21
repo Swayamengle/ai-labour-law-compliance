@@ -42,7 +42,9 @@ class AIResult(TypedDict):
 
     answer: str
     sources: list[dict]
-    mode: Literal["general", "document", "hybrid", "labour_law"]
+    mode: Literal["general", "document", "hybrid", "labour_law", "pdf_export"]
+    # Optional metadata that will be saved in Message.response_metadata
+    response_metadata: Optional[dict]
 
 MAX_HISTORY_MESSAGES = 20
 
@@ -59,6 +61,11 @@ MAX_HISTORY_MESSAGES = 20
 # such as "contract" or "lawyer".
 _COMPLIANCE_SIGNAL_PATTERN = re.compile(
     r"\b(compliant|compliance|comply|illegal|legal|legally|violat|permissible|as per law|under the law)\b",
+    re.IGNORECASE,
+)
+
+_PDF_EXPORT_SIGNAL_PATTERN = re.compile(
+    r"\b(pdf|export|download)\b",
     re.IGNORECASE,
 )
 
@@ -162,6 +169,8 @@ def resolve_answer(
             # - Labour Law Knowledge Base
             # - Hybrid retrieval
     """
+    # (Removed auto-trigger PDF export logic to make it deterministic via UI)
+
     if active_document is None:
         logger.info(
             "General mode selected (question_length=%d).",

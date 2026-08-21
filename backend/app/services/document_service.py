@@ -20,7 +20,7 @@ CLEANED_DIR = Path("cleaned")
 
 # Project-relative upload directory (backend/uploads/)
 UPLOAD_DIR = Path("uploads")
-MAX_FILE_SIZE = 150 * 1024 * 1024  # 10 MB limit
+MAX_FILE_SIZE = 30 * 1024 * 1024  # 30 MB limit
 
 
 def save_upload_file(file: UploadFile, db: Session, user_id: int) -> Document:

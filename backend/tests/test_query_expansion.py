@@ -90,7 +90,7 @@ print("TEST 5")
 print("=" * 50)
 h5 = [
     Message(role=MessageRole.USER, content="My contract allows recovery of overpayments."),
-    Message(role=MessageRole.MODEL, content="Okay, noted.")
+    Message(role=MessageRole.ASSISTANT, content="Okay, noted.")
 ]
 q5 = "Is that legal?"
 exp5 = _rewrite_query(q5, h5)

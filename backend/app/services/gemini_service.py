@@ -18,7 +18,8 @@ It only knows how to send a prompt to Gemini and return the text response.
 
 import logging
 import os
-from typing import Optional
+from typing import Optional, Type, TypeVar
+from pydantic import BaseModel
 
 from google import genai
 from google.genai import types
@@ -106,7 +107,7 @@ def generate_answer(prompt: str) -> str:
             contents=prompt,
             config=types.GenerateContentConfig(
                 temperature=GEMINI_TEMPERATURE,
-                max_output_tokens=256,
+                max_output_tokens=1024,
             ),
         )
     except Exception as e:
@@ -131,3 +132,50 @@ def generate_answer(prompt: str) -> str:
     logger.info("Received Gemini response (length=%d chars).", len(answer_text))
 
     return answer_text
+
+T = TypeVar("T", bound=BaseModel)
+
+def generate_json(prompt: str, schema: Type[T]) -> T:
+    """
+    Generate structured JSON output from Gemini matching the provided Pydantic schema.
+    Uses response_mime_type="application/json" and the response_schema config.
+    """
+    if not isinstance(prompt, str) or not prompt.strip():
+        raise ValueError("prompt must be a non-empty string.")
+    prompt = prompt.strip()
+
+    client = _get_client()
+
+    logger.info("Sending JSON prompt to Gemini (length=%d chars)...", len(prompt))
+    try:
+        response = client.models.generate_content(
+            model=GEMINI_MODEL_NAME,
+            contents=prompt,
+            config=types.GenerateContentConfig(
+                temperature=0.1,  # Lower temperature for strict JSON
+                max_output_tokens=4096,
+                response_mime_type="application/json",
+                response_schema=schema,
+            ),
+        )
+    except Exception as e:
+        logger.exception("Gemini JSON generation request failed.")
+        raise RuntimeError("Failed to generate a JSON response from Gemini.") from e
+
+    try:
+        answer_text = response.text
+    except Exception as e:
+        logger.exception("Gemini response contained no usable text (possibly blocked).")
+        raise RuntimeError("Gemini returned a response with no usable text.") from e
+
+    if not answer_text:
+        logger.error("Gemini returned an empty JSON text.")
+        raise RuntimeError("Gemini returned an empty response.")
+
+    logger.info("Received Gemini JSON response (length=%d chars).", len(answer_text))
+
+    try:
+        return schema.model_validate_json(answer_text)
+    except Exception as e:
+        logger.exception("Failed to parse Gemini JSON output into Pydantic schema: %s", answer_text)
+        raise RuntimeError("Gemini returned malformed or non-compliant JSON.") from e

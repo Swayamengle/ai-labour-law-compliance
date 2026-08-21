@@ -22,10 +22,27 @@ Commit strategy (deliberate, per architecture review):
 """
 
 import logging
+import re
 from datetime import datetime, timezone
 
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
+
+def _clean_chat_title(text: str) -> str:
+    text = text.strip()
+    text = re.sub(r'\s+', ' ', text)
+    prefixes = [
+        r"^can you\b", r"^could you\b", r"^please\b", 
+        r"^tell me\b", r"^i want to know\b", r"^analyze\b"
+    ]
+    for prefix in prefixes:
+        text = re.sub(prefix, "", text, flags=re.IGNORECASE).strip()
+    if not text:
+        return "New Chat"
+    text = text[0].upper() + text[1:]
+    if len(text) > 40:
+        text = text[:37].strip() + "..."
+    return text
 
 from app.models.chat_document import ChatDocument, ChatDocumentStatus
 from app.models.document import Document
@@ -145,6 +162,11 @@ def send_message(
     logger.info(
         "Saved user message id=%s in chat id=%s", user_message.id, chat.id
     )
+    
+    if chat.title is None or chat.title == "New Chat":
+        chat.title = _clean_chat_title(message_text)
+        db.commit()
+        db.refresh(chat)
 
     history = _load_recent_history(db, chat.id, HISTORY_LIMIT)
 
@@ -173,14 +195,18 @@ def send_message(
         ) from e
 
     # --- Commit #2: assistant message + last_message_at together ---
+    metadata = {
+        "mode": result["mode"],
+        "sources": result["sources"],
+    }
+    if result.get("response_metadata"):
+        metadata.update(result["response_metadata"])
+
     assistant_message = Message(
         chat_id=chat.id,
         role=MessageRole.ASSISTANT,
         content=result["answer"],
-        response_metadata={
-            "mode": result["mode"],
-            "sources": result["sources"],
-        },
+        response_metadata=metadata,
     )
     db.add(assistant_message)
 
@@ -216,6 +242,74 @@ def send_message(
         "content": assistant_message.content,
         "mode": result["mode"],
         "sources": result["sources"],
+        "created_at": assistant_message.created_at,
+        "last_message_at": chat.last_message_at,
+    }
+
+
+def generate_compliance_report_for_chat(
+    db: Session,
+    current_user: User,
+    chat_id: int,
+) -> dict:
+    chat = get_chat_for_user(db, current_user, chat_id)
+    active_document = _load_active_document(db, chat.id)
+    
+    if not active_document:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="You need to upload and select a document first before I can generate a compliance report.",
+        )
+
+    # Persist the user's pseudo-message requesting the report
+    user_message = Message(
+        chat_id=chat.id,
+        role=MessageRole.USER,
+        content="Generate Compliance Report",
+    )
+    db.add(user_message)
+    db.commit()
+    db.refresh(user_message)
+    
+    logger.info("Generating explicit compliance report for document_id=%s.", active_document.id)
+    
+    from app.services.compliance_service import generate_compliance_report
+    import asyncio
+    try:
+        findings_obj = asyncio.run(generate_compliance_report(active_document.id))
+        cached_findings = [f.model_dump() for f in findings_obj]
+    except Exception as e:
+        logger.exception("Failed to generate compliance report.")
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="Failed to generate compliance report. Please try again."
+        ) from e
+
+    metadata = {
+        "mode": "pdf_export",
+        "type": "compliance_report",
+        "findings": cached_findings
+    }
+
+    assistant_message = Message(
+        chat_id=chat.id,
+        role=MessageRole.ASSISTANT,
+        content="Your compliance report has been generated and is ready to download.\n\n[Download PDF Report](/api/chats/current/messages/current/pdf)",
+        response_metadata=metadata,
+    )
+    db.add(assistant_message)
+    chat.last_message_at = datetime.now(timezone.utc)
+
+    db.commit()
+    db.refresh(assistant_message)
+    db.refresh(chat)
+
+    return {
+        "message_id": assistant_message.id,
+        "chat_id": chat.id,
+        "content": assistant_message.content,
+        "mode": "pdf_export",
+        "sources": [],
         "created_at": assistant_message.created_at,
         "last_message_at": chat.last_message_at,
     }
