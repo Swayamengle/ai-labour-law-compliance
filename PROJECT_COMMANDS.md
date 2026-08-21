@@ -117,6 +117,97 @@ git push
 
 ---
 
+# Frontend
+
+## Start Frontend
+
+### 1. Open a New Terminal
+
+Keep the backend terminal running.
+
+Open a **new PowerShell / Command Prompt** window.
+
+### 2. Go to the Frontend Directory
+
+    cd frontend
+
+### 3. Install Frontend Dependencies
+
+Run this the first time, or whenever `package.json` changes:
+
+    npm install
+
+### 4. Start the React Development Server
+
+    npm run dev
+
+If successful, you should see something similar to:
+
+    VITE ready
+
+    Local: http://localhost:5173/
+
+### 5. Open the Application
+
+Open:
+
+    http://localhost:5173
+
+The frontend communicates with the FastAPI backend running on:
+
+    http://127.0.0.1:8000
+
+### 6. Stop the Frontend
+
+Press:
+
+    Ctrl + C
+
+---
+
+## Frontend Commands
+
+### Install Dependencies
+
+    cd frontend
+    npm install
+
+### Start Development Server
+
+    npm run dev
+
+### Build Production Version
+
+    npm run build
+
+### Preview Production Build
+
+    npm run preview
+
+### TypeScript Check
+
+    npx tsc --noEmit
+
+### Run Playwright E2E Tests
+
+    npx playwright test
+
+### Run Playwright Smoke Test
+
+    npx playwright test tests/smoke.spec.ts
+
+### Run Full E2E Test
+
+    npx playwright test tests/full_e2e.spec.ts
+
+### Install Playwright Chromium
+
+Only required if the Playwright browser has not been installed:
+
+    npx playwright install chromium
+
+---
+
 # Labour Law PDF Ingestion
 
 ## Official Labour Law PDFs

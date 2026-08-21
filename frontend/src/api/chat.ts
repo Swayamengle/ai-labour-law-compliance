@@ -17,8 +17,13 @@ export const chatApi = {
     return response.data;
   },
   
-  archiveChat: async (chatId: number):Promise<{message: string, chat_id: number}> => {
+  deleteChat: async (chatId: number):Promise<{message: string, chat_id: number}> => {
     const response = await apiClient.delete<{message: string, chat_id: number}>(`/chats/${chatId}`);
+    return response.data;
+  },
+  
+  renameChat: async (chatId: number, title: string):Promise<Chat> => {
+    const response = await apiClient.patch<Chat>(`/chats/${chatId}`, { title });
     return response.data;
   },
   

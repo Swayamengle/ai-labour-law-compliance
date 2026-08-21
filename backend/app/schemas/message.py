@@ -56,3 +56,17 @@ class SendMessageResponse(BaseModel):
     sources: list[CitationResponse] = Field(default_factory=list)
     created_at: datetime
     last_message_at: datetime
+
+
+class ComplianceReportResponse(BaseModel):
+    """
+    Dedicated response schema for the compliance report generation endpoint.
+    Separates the 'pdf_export' mode from standard AI conversation modes.
+    """
+    message_id: int
+    chat_id: int
+    content: str
+    mode: Literal["pdf_export"]
+    sources: list[CitationResponse] = Field(default_factory=list)
+    created_at: datetime
+    last_message_at: datetime

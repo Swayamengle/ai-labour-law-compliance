@@ -23,12 +23,131 @@ UPLOAD_DIR = Path("uploads")
 MAX_FILE_SIZE = 30 * 1024 * 1024  # 30 MB limit
 
 
-def save_upload_file(file: UploadFile, db: Session, user_id: int) -> Document:
+from fastapi import BackgroundTasks
+
+def process_document_background(
+    document_id: int,
+    original_filename: str,
+    destination_path: Path,
+    unique_filename: str,
+    user_id: int,
+):
+    from app.database.session import SessionLocal
+    
+    db = SessionLocal()
+    try:
+        # Fetch document to update status to EXTRACTING_TEXT
+        document = db.query(Document).filter(Document.id == document_id).first()
+        if not document:
+            return
+        
+        document.extraction_status = "EXTRACTING_TEXT"
+        db.commit()
+
+        # Step 1: Extract text
+        print("=" * 80)
+        print("📑 Text Extraction (Background)")
+        print("=" * 80)
+
+        (
+            text_file_path,
+            page_count,
+            extraction_status,
+            digital_pages,
+            ocr_pages,
+            extraction_time,
+        ) = extract_text_from_pdf(
+            pdf_path=destination_path,
+            filename_prefix=unique_filename,
+        )
+        
+        document.text_file_path = text_file_path
+        document.page_count = page_count
+        
+        if extraction_status == "FAILED":
+            document.extraction_status = "FAILED"
+            db.commit()
+            return
+
+        # Keep extraction_status as EXTRACTING_TEXT while we do chunking/embedding
+        db.commit()
+
+        # Step 2: Clean + Chunk extracted text (Preparation for RAG)
+        if extraction_status == "TEXT_EXTRACTED" and text_file_path:
+            try:
+                extracted_file = Path(text_file_path)
+
+                if extracted_file.exists():
+                    with open(extracted_file, "r", encoding="utf-8") as f:
+                        raw_text = f.read()
+
+                    # Clean the extracted text
+                    cleaned_text = raw_text
+
+                    # Save the cleaned version
+                    cleaned_file = CLEANED_DIR / f"{unique_filename}.cleaned.txt"
+
+                    with open(cleaned_file, "w", encoding="utf-8") as f:
+                        f.write(cleaned_text)
+
+                    # Chunk the cleaned text
+                    chunks = chunk_document(cleaned_text)
+
+                    print("=" * 60)
+                    print(f"Document: {original_filename}")
+                    print(f"Chunks created: {len(chunks)}")
+
+                    for index, chunk in enumerate(chunks, start=1):
+                           print(f"Chunk {index} -> {len(chunk)} characters")
+
+                    # Generate embeddings
+                    embeddings = generate_embeddings(chunks)
+
+                    print(f"Embeddings generated: {len(embeddings)}")
+
+                    if embeddings:
+                          print(f"Embedding dimension: {len(embeddings[0])}")
+                    
+                    print("=" * 60)
+                    
+                    # Store chunks + embeddings in ChromaDB using the real document ID
+                    store_result = store_document_chunks(
+                        document_id=document.id,
+                        filename=original_filename,
+                        user_id=user_id,
+                        chunks=chunks,
+                        embeddings=embeddings,
+                    )
+
+                    print(f"Stored {store_result['chunk_count']} chunk(s) in ChromaDB")
+                    
+                    # Mark document as fully ready ONLY after embeddings are stored
+                    document.extraction_status = "TEXT_EXTRACTED"
+                    db.commit()
+
+            except Exception:
+                logger.exception(
+                    "Chunk generation failed for document '%s'",
+                    original_filename,
+                )
+                document.extraction_status = "FAILED"
+                db.commit()
+    except Exception as e:
+        logger.exception(f"Background processing failed for document {document_id}: {e}")
+        try:
+            document = db.query(Document).filter(Document.id == document_id).first()
+            if document:
+                document.extraction_status = "FAILED"
+                db.commit()
+        except:
+            pass
+    finally:
+        db.close()
+
+
+def save_upload_file(background_tasks: BackgroundTasks, file: UploadFile, db: Session, user_id: int) -> Document:
     original_filename = file.filename or "contract.pdf"
     file_ext = os.path.splitext(original_filename)[1].lower()
-
-    chunks = []
-    embeddings = []
 
     # Validate PDF extension and content type
     if file_ext != ".pdf" and file.content_type not in ["application/pdf", "application/x-pdf"]:
@@ -39,7 +158,6 @@ def save_upload_file(file: UploadFile, db: Session, user_id: int) -> Document:
 
     # Ensure upload directory exists
     UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
-
     CLEANED_DIR.mkdir(parents=True, exist_ok=True)
 
     # Generate unique stored filename to prevent collisions
@@ -54,7 +172,7 @@ def save_upload_file(file: UploadFile, db: Session, user_id: int) -> Document:
     if file_size > MAX_FILE_SIZE:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="File size exceeds the 10 MB limit."
+            detail="File size exceeds the 30 MB limit."
         )
 
     if file_size == 0:
@@ -68,11 +186,7 @@ def save_upload_file(file: UploadFile, db: Session, user_id: int) -> Document:
 
     # Store relative path in database
     relative_file_path = str(Path("uploads") / unique_filename)
-
-    # Step 1: Extract text via the page-level PyMuPDF/PaddleOCR strategy.
-    # Each page is classified once and extracted exactly one way, so OCR
-    # (when needed) already happened per-page inside extract_text_from_pdf -
-    # there is no separate whole-document OCR fallback step anymore.
+    
     print("=" * 80)
     print("📄 Upload Started")
     print("=" * 80)
@@ -80,92 +194,31 @@ def save_upload_file(file: UploadFile, db: Session, user_id: int) -> Document:
     print(f"Size : {file_size / (1024 * 1024):.2f} MB")
     print(f"User : {user_id}")
 
-    print()
-    print("=" * 80)
-    print("📑 Text Extraction")
-    print("=" * 80)
-
-    (
-        text_file_path,
-        page_count,
-        extraction_status,
-        digital_pages,
-        ocr_pages,
-        extraction_time,
-    ) = extract_text_from_pdf(
-        pdf_path=destination_path,
-        filename_prefix=unique_filename,
-    )
-
-    # Step 2: Clean + Chunk extracted text (Preparation for RAG)
-    if extraction_status == "TEXT_EXTRACTED" and text_file_path:
-        try:
-            extracted_file = Path(text_file_path)
-
-            if extracted_file.exists():
-                with open(extracted_file, "r", encoding="utf-8") as f:
-                    raw_text = f.read()
-
-                # Clean the extracted text
-                cleaned_text = raw_text
-
-                # Save the cleaned version
-                cleaned_file = CLEANED_DIR / f"{unique_filename}.cleaned.txt"
-
-                with open(cleaned_file, "w", encoding="utf-8") as f:
-                    f.write(cleaned_text)
-
-                # Chunk the cleaned text
-                chunks = chunk_document(cleaned_text)
-
-                print("=" * 60)
-                print(f"Document: {original_filename}")
-                print(f"Chunks created: {len(chunks)}")
-
-                for index, chunk in enumerate(chunks, start=1):
-                       print(f"Chunk {index} -> {len(chunk)} characters")
-
-                # Generate embeddings
-                embeddings = generate_embeddings(chunks)
-
-                print(f"Embeddings generated: {len(embeddings)}")
-
-                if embeddings:
-                      print(f"Embedding dimension: {len(embeddings[0])}")
-                
-                print("=" * 60)
-
-        except Exception:
-            logger.exception(
-                "Chunk generation failed for document '%s'",
-                original_filename,
-            )
+    # Create document record synchronously with PENDING status
     document = Document(
         filename=unique_filename,
         original_filename=original_filename,
         file_path=relative_file_path,
         file_size=file_size,
         content_type=file.content_type or "application/pdf",
-        text_file_path=text_file_path,
-        page_count=page_count,
-        extraction_status=extraction_status,
+        text_file_path=None,
+        page_count=None,
+        extraction_status="PENDING",
         user_id=user_id
     )
 
     db.add(document)
     db.commit()
     db.refresh(document)
-
-    # Store chunks + embeddings in ChromaDB using the real document ID
-    if extraction_status == "TEXT_EXTRACTED" and text_file_path:
-      store_result = store_document_chunks(
+    
+    # Schedule background processing
+    background_tasks.add_task(
+        process_document_background,
         document_id=document.id,
-        filename=original_filename,
-        user_id=user_id,
-        chunks=chunks,
-        embeddings=embeddings,
-      )
+        original_filename=original_filename,
+        destination_path=destination_path,
+        unique_filename=unique_filename,
+        user_id=user_id
+    )
 
-      print(f"Stored {store_result['chunk_count']} chunk(s) in ChromaDB")
-      
     return document

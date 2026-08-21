@@ -20,6 +20,12 @@ class ChatCreate(BaseModel):
     title: Optional[str] = None
 
 
+class ChatUpdate(BaseModel):
+    """Request body for PATCH /chats/{chat_id}."""
+
+    title: Optional[str] = None
+
+
 class MessageResponse(BaseModel):
     id: int
     chat_id: int

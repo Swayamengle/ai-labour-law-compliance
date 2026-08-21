@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, File, UploadFile, status
+from fastapi import APIRouter, Depends, File, UploadFile, status, BackgroundTasks
 from sqlalchemy.orm import Session
 
 from app.auth.dependencies import get_current_user, get_db
@@ -18,6 +18,7 @@ router = APIRouter(
     status_code=status.HTTP_201_CREATED
 )
 def upload_document(
+    background_tasks: BackgroundTasks,
     file: UploadFile = File(...),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
@@ -26,4 +27,4 @@ def upload_document(
     Upload an employment contract (PDF format only).
     Requires Bearer Token Authentication.
     """
-    return save_upload_file(file=file, db=db, user_id=current_user.id)
+    return save_upload_file(background_tasks=background_tasks, file=file, db=db, user_id=current_user.id)

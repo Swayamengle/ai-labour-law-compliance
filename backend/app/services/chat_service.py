@@ -137,11 +137,45 @@ def get_chat_with_messages(
     return get_chat_for_user(db, current_user, chat_id)
 
 
-def archive_chat(db: Session, current_user: User, chat_id: int) -> Chat:
+def update_chat_title(
+    db: Session,
+    current_user: User,
+    chat_id: int,
+    title: str | None,
+) -> Chat:
     """
-    Soft-delete a chat.
+    Update the title of a chat belonging to the authenticated user.
     """
+    chat = get_chat_for_user(db, current_user, chat_id)
 
+    if title is not None:
+        clean_title = title.strip()
+        if clean_title:
+            # Clean and truncate if needed (DB column is 150 chars max, let's play safe)
+            chat.title = clean_title[:150]
+            try:
+                db.commit()
+                db.refresh(chat)
+                logger.info(
+                    "Updated chat id=%s title for user_id=%s",
+                    chat_id,
+                    current_user.id,
+                )
+            except Exception:
+                db.rollback()
+                logger.exception("Failed to update chat id=%s", chat_id)
+                raise HTTPException(
+                    status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                    detail="Failed to update chat.",
+                )
+
+    return chat
+
+
+def delete_chat(db: Session, current_user: User, chat_id: int) -> None:
+    """
+    Hard-delete a chat and its cascade relationships.
+    """
     chat = get_chat_for_user(
         db,
         current_user,
@@ -149,28 +183,24 @@ def archive_chat(db: Session, current_user: User, chat_id: int) -> Chat:
     )
 
     try:
-        chat.is_archived = True
-
+        db.delete(chat)
         db.commit()
-        db.refresh(chat)
 
         logger.info(
-            "Archived chat id=%s for user_id=%s",
-            chat.id,
+            "Deleted chat id=%s for user_id=%s",
+            chat_id,
             current_user.id,
         )
-
-        return chat
 
     except Exception:
         db.rollback()
 
         logger.exception(
-            "Failed to archive chat id=%s",
+            "Failed to delete chat id=%s",
             chat_id,
         )
 
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Failed to archive chat.",
+            detail="Failed to delete chat.",
         )

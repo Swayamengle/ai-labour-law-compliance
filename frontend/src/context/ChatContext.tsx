@@ -12,13 +12,19 @@ interface ChatContextType {
   activeChatDocuments: ChatDocument[];
   isLoadingChats: boolean;
   isLoadingMessages: boolean;
+  newAnalysisToastVisible: boolean;
   setActiveChatId: (id: number | null) => void;
-  createNewChat: (title?: string) => Promise<void>;
+  createNewChat: () => Promise<void>;
+  renameChat: (chatId: number, title: string) => Promise<void>;
   sendMessage: (message: string) => Promise<void>;
   fetchChats: () => Promise<void>;
-  refreshActiveChat: () => Promise<void>;
-  attachDocument: (documentId: number) => Promise<void>;
+  refreshActiveChat: (isPolling?: boolean, overrideChatId?: number) => Promise<void>;
+  attachDocument: (documentId: number, documentName?: string) => Promise<void>;
   detachDocument: (documentId: number) => Promise<void>;
+  deleteChat: (chatId: number) => Promise<void>;
+  composerInputs: Record<string, string>;
+  setComposerInput: (chatId: number | null, text: string) => void;
+  getComposerInput: (chatId: number | null) => string;
 }
 
 const ChatContext = createContext<ChatContextType | undefined>(undefined);
@@ -30,11 +36,12 @@ export const ChatProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [activeChatDocuments, setActiveChatDocuments] = useState<ChatDocument[]>([]);
   const [isLoadingChats, setIsLoadingChats] = useState(false);
   const [isLoadingMessages, setIsLoadingMessages] = useState(false);
-  const [initialLoadDone, setInitialLoadDone] = useState(false);
+  const [newAnalysisToastVisible, setNewAnalysisToastVisible] = useState(false);
+  const [composerInputs, setComposerInputs] = useState<Record<string, string>>({});
   
   const { chatId: urlChatId } = useParams<{ chatId?: string }>();
   const navigate = useNavigate();
-  const creationAttempted = useRef(false);
+  const currentRequestId = useRef(0);
 
   const { isAuthenticated } = useAuth();
 
@@ -45,6 +52,16 @@ export const ChatProvider: React.FC<{ children: React.ReactNode }> = ({ children
       navigate(`/app`);
     }
   }, [navigate]);
+
+  const setComposerInput = useCallback((id: number | null, text: string) => {
+    const key = id === null ? 'new' : id.toString();
+    setComposerInputs(prev => ({ ...prev, [key]: text }));
+  }, []);
+
+  const getComposerInput = useCallback((id: number | null) => {
+    const key = id === null ? 'new' : id.toString();
+    return composerInputs[key] || '';
+  }, [composerInputs]);
 
   useEffect(() => {
     const id = urlChatId ? parseInt(urlChatId, 10) : null;
@@ -57,7 +74,6 @@ export const ChatProvider: React.FC<{ children: React.ReactNode }> = ({ children
     try {
       const data = await chatApi.listChats();
       setChats(data);
-      setInitialLoadDone(true);
     } catch (error) {
       console.error("Failed to list chats", error);
     } finally {
@@ -71,82 +87,118 @@ export const ChatProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setActiveChatIdState(null);
       setActiveChatMessages([]);
       setActiveChatDocuments([]);
-      setInitialLoadDone(false);
     } else {
       fetchChats();
     }
   }, [isAuthenticated, fetchChats]);
 
-  // Auto-create chat if on /app with no chat ID
-  useEffect(() => {
-    if (initialLoadDone && !urlChatId && !creationAttempted.current) {
-      creationAttempted.current = true;
-      // We are on /app with no chat selected. Create a new empty chat.
-      chatApi.createChat().then(newChat => {
-        setChats(prev => [newChat, ...prev]);
-        navigate(`/app/${newChat.id}`, { replace: true });
-      }).catch(err => console.error("Failed to auto-create chat", err));
-    }
-  }, [initialLoadDone, urlChatId, navigate]);
-
-  const refreshActiveChat = useCallback(async () => {
-    if (!activeChatId) {
+  const refreshActiveChat = useCallback(async (isPolling = false, overrideChatId?: number) => {
+    const targetId = overrideChatId || activeChatId;
+    if (!targetId) {
       setActiveChatMessages([]);
       setActiveChatDocuments([]);
+      setIsLoadingMessages(false);
       return;
     }
-    setIsLoadingMessages(true);
+    
+    const reqId = ++currentRequestId.current;
+    
+    if (!isPolling) {
+      setIsLoadingMessages(true);
+    }
+    
     try {
-      const chatDetails = await chatApi.getChat(activeChatId);
+      const chatDetails = await chatApi.getChat(targetId);
+      if (reqId !== currentRequestId.current) return;
       setActiveChatMessages(chatDetails.messages);
       
       try {
-         const docs = await documentApi.getActiveDocumentForChat(activeChatId);
+         const docs = await documentApi.getActiveDocumentForChat(targetId);
+         if (reqId !== currentRequestId.current) return;
          setActiveChatDocuments(docs);
       } catch (docErr) {
+         if (reqId !== currentRequestId.current) return;
          console.warn("Failed to fetch documents for chat", docErr);
          setActiveChatDocuments([]);
       }
     } catch (error) {
-      console.error(`Failed to fetch chat ${activeChatId}`, error);
-      // If we got a 404/403 (unauthorized or deleted), we should clear the URL.
+      if (reqId !== currentRequestId.current) return;
+      console.error(`Failed to fetch chat ${targetId}`, error);
       if ((error as any)?.response?.status === 404 || (error as any)?.response?.status === 403) {
          navigate('/app', { replace: true });
       }
     } finally {
-      setIsLoadingMessages(false);
+      if (reqId === currentRequestId.current && !isPolling) {
+        setIsLoadingMessages(false);
+      }
     }
   }, [activeChatId, navigate]);
 
   useEffect(() => {
-    refreshActiveChat();
-  }, [refreshActiveChat]);
+    // Immediately clear state when active chat changes
+    setActiveChatMessages([]);
+    setActiveChatDocuments([]);
+    currentRequestId.current += 1;
+    refreshActiveChat(false);
+  }, [activeChatId, refreshActiveChat]);
 
-  const createNewChat = async (title?: string) => {
-    if (activeChatId) {
-      const isCurrentChatEmpty = activeChatMessages.length === 0 && activeChatDocuments.length === 0;
-      if (isCurrentChatEmpty && !title) {
-        // Bug 1 Fix: Already inside a completely empty chat, do nothing.
-        return;
-      }
+  const createNewChat = async () => {
+    if (activeChatId === null) {
+      // Already in new analysis
+      setNewAnalysisToastVisible(true);
+      setTimeout(() => setNewAnalysisToastVisible(false), 3000);
+      return;
     }
     
+    setActiveChatId(null);
+    setActiveChatMessages([]);
+    setActiveChatDocuments([]);
+    setIsLoadingMessages(false);
+  };
+
+  const renameChat = async (chatId: number, title: string) => {
+    // Optimistic update
+    setChats(prev => prev.map(c => c.id === chatId ? { ...c, title } : c));
     try {
-      const newChat = await chatApi.createChat(title);
-      setChats([newChat, ...chats]);
-      setActiveChatId(newChat.id);
+      await chatApi.renameChat(chatId, title);
     } catch (error) {
-      console.error("Failed to create chat", error);
+      console.error("Failed to rename chat", error);
+      await fetchChats(); // Revert on failure
     }
   };
 
   const sendMessage = async (message: string) => {
-    if (!activeChatId) return;
-    
-    // Optimistic UI update
+    let targetChatId = activeChatId;
+    let isFirstMessage = false;
+    let isNewChat = false;
+
+    if (!targetChatId) {
+      // Lazy creation
+      try {
+        const newChat = await chatApi.createChat();
+        setChats(prev => [newChat, ...prev]);
+        targetChatId = newChat.id;
+        
+        setComposerInputs(prev => {
+          if (prev['new']) {
+            return { ...prev, [newChat.id.toString()]: prev['new'], 'new': '' };
+          }
+          return prev;
+        });
+        
+        isFirstMessage = true;
+        isNewChat = true;
+      } catch (error) {
+        console.error("Failed to create chat", error);
+        return;
+      }
+    } else {
+      isFirstMessage = activeChatMessages.length === 0;
+    }
+
     const tempMessage: Message = {
       id: Date.now(), // temporary
-      chat_id: activeChatId,
+      chat_id: targetChatId,
       role: 'user',
       content: message,
       created_at: new Date().toISOString(),
@@ -154,20 +206,59 @@ export const ChatProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setActiveChatMessages(prev => [...prev, tempMessage]);
 
     try {
-      await chatApi.sendMessage(activeChatId, message);
-      await refreshActiveChat();
+      await chatApi.sendMessage(targetChatId, message);
+      
+      if (isNewChat) {
+        setActiveChatId(targetChatId);
+      }
+      
+      if (isFirstMessage) {
+        await fetchChats();
+      } 
+      
+      if (!isNewChat) {
+        await refreshActiveChat(false, targetChatId);
+      }
     } catch (error) {
       console.error("Failed to send message", error);
-      // Remove optimistic message on fail
       setActiveChatMessages(prev => prev.filter(m => m.id !== tempMessage.id));
     }
   };
   
-  const attachDocument = async (documentId: number) => {
-      if (!activeChatId) return;
+  const attachDocument = async (documentId: number, documentName?: string) => {
+      let targetChatId = activeChatId;
+      let isNewChat = false;
+      if (!targetChatId) {
+          try {
+              let title: string | undefined = undefined;
+              if (documentName) {
+                // Remove extension
+                title = documentName.replace(/\.[^/.]+$/, "");
+              }
+              const newChat = await chatApi.createChat(title);
+              setChats(prev => [newChat, ...prev]);
+              targetChatId = newChat.id;
+              
+              setComposerInputs(prev => {
+                if (prev['new']) {
+                  return { ...prev, [newChat.id.toString()]: prev['new'], 'new': '' };
+                }
+                return prev;
+              });
+
+              isNewChat = true;
+          } catch(error) {
+              console.error("Failed to create chat", error);
+              return;
+          }
+      }
       try {
-          await documentApi.attachDocumentToChat(activeChatId, documentId);
-          await refreshActiveChat();
+          await documentApi.attachDocumentToChat(targetChatId, documentId);
+          if (isNewChat) {
+              setActiveChatId(targetChatId);
+          } else {
+              await refreshActiveChat(false, targetChatId);
+          }
       } catch(error) {
           console.error("Failed to attach document to chat", error);
       }
@@ -177,11 +268,26 @@ export const ChatProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (!activeChatId) return;
       try {
           await documentApi.detachDocumentFromChat(activeChatId, documentId);
-          await refreshActiveChat();
+          await refreshActiveChat(false, activeChatId);
       } catch(error) {
           console.error("Failed to detach document from chat", error);
       }
   }
+
+  const deleteChat = async (chatId: number) => {
+    try {
+      await chatApi.deleteChat(chatId);
+      
+      setChats(prev => prev.filter(c => c.id !== chatId));
+      
+      if (activeChatId === chatId) {
+        currentRequestId.current += 1;
+        createNewChat();
+      }
+    } catch (error) {
+      console.error("Failed to delete chat", error);
+    }
+  };
 
   const value = {
     chats,
@@ -190,13 +296,19 @@ export const ChatProvider: React.FC<{ children: React.ReactNode }> = ({ children
     activeChatDocuments,
     isLoadingChats,
     isLoadingMessages,
+    newAnalysisToastVisible,
     setActiveChatId,
     createNewChat,
+    renameChat,
     sendMessage,
     fetchChats,
     refreshActiveChat,
     attachDocument,
-    detachDocument
+    detachDocument,
+    deleteChat,
+    composerInputs,
+    setComposerInput,
+    getComposerInput
   };
 
   return <ChatContext.Provider value={value}>{children}</ChatContext.Provider>;

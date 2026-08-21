@@ -110,15 +110,12 @@ def attach_document(
     chat = get_chat_for_user(db, current_user, chat_id)
     document = _get_document_for_user(db, current_user, document_id)
 
-    if document.extraction_status != TEXT_EXTRACTED_STATUS:
+    # Allow attachment of documents that are still processing (e.g. PENDING, EXTRACTING_TEXT)
+    # so they can appear in the UI while processing.
+    if document.extraction_status == "FAILED":
         logger.info(
-            "Document id=%s not ready for attachment (extraction_status=%s).",
+            "Document id=%s failed extraction, but attaching anyway to show failure.",
             document.id,
-            document.extraction_status,
-        )
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=DOCUMENT_NOT_READY,
         )
 
     try:

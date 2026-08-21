@@ -24,7 +24,7 @@ from app.models.chat import Chat
 from app.models.document import Document
 from app.models.chat_document import ChatDocument
 from app.services.chat_service import get_chat_for_user
-from app.schemas.message import SendMessageRequest, SendMessageResponse
+from app.schemas.message import SendMessageRequest, SendMessageResponse, ComplianceReportResponse
 from app.services.conversation_service import send_message
 
 logger = logging.getLogger(__name__)
@@ -46,7 +46,7 @@ def send_message_endpoint(
         payload.message,
     )
 
-@router.post("/compliance-report", response_model=SendMessageResponse, status_code=status.HTTP_201_CREATED)
+@router.post("/compliance-report", response_model=ComplianceReportResponse, status_code=status.HTTP_201_CREATED)
 def generate_compliance_report_endpoint(
     chat_id: int,
     db: Session = Depends(get_db),

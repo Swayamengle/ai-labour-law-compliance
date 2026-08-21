@@ -30,6 +30,13 @@ class User(Base):
 
     reset_tokens = relationship("PasswordResetToken", back_populates="user", cascade="all, delete-orphan")
 
+    settings = relationship(
+        "UserSettings",
+        back_populates="user",
+        uselist=False,
+        cascade="all, delete-orphan"
+    )
+
 
 class PasswordResetToken(Base):
     __tablename__ = "password_reset_tokens"

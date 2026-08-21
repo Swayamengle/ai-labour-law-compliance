@@ -12,10 +12,17 @@ const DocumentPanel: React.FC = () => {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const activeDocs = activeChatDocuments
-    .filter(d => d.status === 'ACTIVE')
+    .filter(d => d.status.toUpperCase() === 'ACTIVE')
     .map(d => d.document);
 
-  const hasReadyDocument = activeDocs.some(d => d.extraction_status === 'TEXT_EXTRACTED');
+  const hasReadyDocument = activeDocs.some(d => d.extraction_status?.toUpperCase() === 'TEXT_EXTRACTED');
+  
+  const hasProcessingDocument = activeDocs.some(
+    d => d.extraction_status?.toUpperCase() === 'PENDING' || 
+         d.extraction_status?.toUpperCase() === 'EXTRACTING_TEXT'
+  );
+
+  const canGenerateCompliance = hasReadyDocument && !hasProcessingDocument;
 
   // Bug 1 Fix: Reset local processing/uploading states when switching chats
   useEffect(() => {
@@ -24,6 +31,19 @@ const DocumentPanel: React.FC = () => {
     setGenerationPhase('');
     setError(null);
   }, [activeChatId]);
+
+  // Polling for document status
+  useEffect(() => {
+    let pollInterval: ReturnType<typeof setInterval>;
+    if (hasProcessingDocument) {
+      pollInterval = setInterval(() => {
+        refreshActiveChat();
+      }, 3000);
+    }
+    return () => {
+      if (pollInterval) clearInterval(pollInterval);
+    };
+  }, [hasProcessingDocument, refreshActiveChat]);
 
   // Simulated progress phases for better UX
   useEffect(() => {
@@ -59,7 +79,7 @@ const DocumentPanel: React.FC = () => {
 
   const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (!file || !activeChatId) return;
+    if (!file) return;
 
     if (file.type !== 'application/pdf') {
       setError('Only PDF files are supported currently.');
@@ -70,7 +90,7 @@ const DocumentPanel: React.FC = () => {
     setError(null);
     try {
       const doc = await documentApi.uploadDocument(file);
-      await attachDocument(doc.id);
+      await attachDocument(doc.id, file.name);
     } catch (err: any) {
       setError(err.response?.data?.detail || 'Failed to upload document.');
     } finally {
@@ -80,34 +100,38 @@ const DocumentPanel: React.FC = () => {
   };
 
   const getStatusIcon = (status?: string) => {
-    switch (status) {
+    switch (status?.toUpperCase()) {
       case 'TEXT_EXTRACTED': return <CheckCircle2 className="w-5 h-5 text-green-500" />;
       case 'EXTRACTING_TEXT':
+      case 'PROCESSING':
+      case 'EXTRACTING':
       case 'PENDING': return <Loader2 className="w-5 h-5 animate-spin text-accent" />;
       case 'FAILED': return <AlertCircle className="w-5 h-5 text-red-500" />;
       default: return <FileText className="w-5 h-5 text-slate-400" />;
     }
   };
 
-  if (!activeChatId) {
-    return (
-      <div className="w-80 border-l border-slate-200 bg-slate-50 p-4 hidden md:flex flex-col">
-        <h3 className="font-semibold text-slate-800 mb-4">Document Context</h3>
-        <div className="flex-1 flex items-center justify-center text-center text-slate-400 text-sm">
-          Select a chat to view or upload documents.
-        </div>
-      </div>
-    );
-  }
+  const getStatusText = (status?: string) => {
+    switch (status?.toUpperCase()) {
+      case 'TEXT_EXTRACTED': return 'Ready';
+      case 'EXTRACTING_TEXT': return 'Extracting text...';
+      case 'PROCESSING': return 'Processing document...';
+      case 'PENDING': return 'Pending...';
+      case 'FAILED': return 'Failed';
+      default: return status ? status.replace('_', ' ').toLowerCase() : 'Unknown';
+    }
+  };
+
+
 
   return (
-    <div className="w-80 border-l border-slate-200 bg-slate-50 p-4 hidden md:flex flex-col h-full overflow-y-auto">
-      <h3 className="font-semibold text-slate-800 mb-6">Document Context</h3>
+    <div className="w-80 border-l border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 p-4 hidden md:flex flex-col h-full overflow-y-auto transition-colors">
+      <h3 className="font-semibold text-slate-800 dark:text-slate-200 mb-6">Document Context</h3>
       
       {/* Upload Dropzone */}
       <div 
         className={`border-2 border-dashed rounded-xl p-6 text-center transition-colors shrink-0 ${
-          isUploading ? 'border-accent bg-blue-50' : 'border-slate-300 hover:border-accent hover:bg-white bg-slate-50'
+          isUploading ? 'border-accent bg-blue-50 dark:bg-blue-900/20' : 'border-slate-300 dark:border-slate-600 hover:border-accent hover:bg-white dark:hover:bg-slate-800 bg-slate-50 dark:bg-slate-800/50'
         }`}
       >
         <input 
@@ -121,24 +145,24 @@ const DocumentPanel: React.FC = () => {
         {isUploading ? (
           <div className="flex flex-col items-center">
             <Loader2 className="w-8 h-8 animate-spin text-accent mb-3" />
-            <span className="text-sm font-medium text-slate-700">Uploading Document...</span>
+            <span className="text-sm font-medium text-slate-700 dark:text-slate-300">Uploading Document...</span>
           </div>
         ) : (
           <div 
             className="flex flex-col items-center cursor-pointer"
             onClick={() => fileInputRef.current?.click()}
           >
-            <div className="w-12 h-12 bg-white rounded-full flex items-center justify-center shadow-sm mb-3">
+            <div className="w-12 h-12 bg-white dark:bg-slate-700 rounded-full flex items-center justify-center shadow-sm mb-3 transition-colors">
               <UploadCloud className="w-6 h-6 text-accent" />
             </div>
-            <span className="text-sm font-medium text-slate-700 mb-1">Click to Upload PDF</span>
-            <span className="text-xs text-slate-500">Employment Contract or Offer Letter</span>
+            <span className="text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Click to Upload PDF</span>
+            <span className="text-xs text-slate-500 dark:text-slate-400">Employment Contract or Offer Letter</span>
           </div>
         )}
       </div>
 
       {error && (
-        <div className="mt-4 p-3 bg-red-50 text-red-600 text-sm rounded-lg border border-red-100 flex items-start gap-2 shrink-0">
+        <div className="mt-4 p-3 bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 text-sm rounded-lg border border-red-100 dark:border-red-900/50 flex items-start gap-2 shrink-0 transition-colors">
           <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
           <span>{error}</span>
         </div>
@@ -146,26 +170,26 @@ const DocumentPanel: React.FC = () => {
 
       {/* Active Documents */}
       <div className="mt-8 flex-1 flex flex-col min-h-0">
-        <h4 className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-3 shrink-0">Attached Documents</h4>
+        <h4 className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-3 shrink-0">Attached Documents</h4>
         
         {activeDocs.length > 0 ? (
           <div className="flex flex-col gap-3 overflow-y-auto pr-1 pb-4">
             {activeDocs.map(doc => (
-              <div key={doc.id} className="bg-white p-3 rounded-lg border border-slate-200 shadow-sm flex items-start gap-3 relative group">
+              <div key={doc.id} className="bg-white dark:bg-slate-800 p-3 rounded-lg border border-slate-200 dark:border-slate-700 shadow-sm flex items-start gap-3 relative group transition-colors">
                 <div className="mt-1 shrink-0">
                   {getStatusIcon(doc.extraction_status)}
                 </div>
                 <div className="flex-1 min-w-0 pr-6">
-                  <p className="text-sm font-medium text-slate-800 truncate" title={doc.original_filename}>
+                  <p className="text-sm font-medium text-slate-800 dark:text-slate-200 truncate" title={doc.original_filename}>
                     {doc.original_filename}
                   </p>
-                  <p className="text-xs text-slate-500 capitalize mt-0.5">
-                    {doc.extraction_status.replace('_', ' ').toLowerCase()}
+                  <p className="text-xs text-slate-500 dark:text-slate-400 capitalize mt-0.5">
+                    {getStatusText(doc.extraction_status)}
                   </p>
                 </div>
                 <button 
                   onClick={() => detachDocument(doc.id)}
-                  className="absolute right-2 top-2 p-1.5 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-md transition-colors opacity-0 group-hover:opacity-100"
+                  className="absolute right-2 top-2 p-1.5 text-slate-400 dark:text-slate-500 hover:text-red-500 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/30 rounded-md transition-colors opacity-0 group-hover:opacity-100"
                   title="Remove document"
                 >
                   <Trash2 className="w-4 h-4" />
@@ -174,17 +198,17 @@ const DocumentPanel: React.FC = () => {
             ))}
           </div>
         ) : (
-          <div className="text-sm text-slate-500 italic mb-4">No documents attached to this chat.</div>
+          <div className="text-sm text-slate-500 dark:text-slate-400 italic mb-4">No documents attached to this chat.</div>
         )}
 
         {/* Generate Compliance Button */}
-        <div className="mt-auto pt-4 border-t border-slate-200 shrink-0">
+        <div className="mt-auto pt-4 border-t border-slate-200 dark:border-slate-700 shrink-0 transition-colors">
           <button
             onClick={handleGenerateCompliance}
-            disabled={isGenerating || !hasReadyDocument}
+            disabled={isGenerating || !canGenerateCompliance}
             className={`w-full py-3 px-4 rounded-lg font-medium flex flex-col items-center justify-center gap-1 transition-all relative overflow-hidden ${
-              !hasReadyDocument
-                ? 'bg-slate-100 text-slate-400 cursor-not-allowed'
+              !canGenerateCompliance
+                ? 'bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500 cursor-not-allowed'
                 : isGenerating
                 ? 'bg-accent text-white cursor-wait'
                 : 'bg-accent hover:bg-accent-hover text-white shadow-sm hover:shadow-md'
@@ -193,13 +217,13 @@ const DocumentPanel: React.FC = () => {
             <div className="flex items-center gap-2">
               {isGenerating ? (
                 <Loader2 className="w-5 h-5 animate-spin" />
-              ) : (activeDocs.length > 0 && !hasReadyDocument) ? (
+              ) : (activeDocs.length > 0 && !canGenerateCompliance) ? (
                 <Loader2 className="w-5 h-5 animate-spin" />
               ) : (
                 <FileText className="w-5 h-5" />
               )}
               <span>
-                {(activeDocs.length > 0 && !hasReadyDocument) ? 'Processing Document...' : 'Generate Compliance Analysis'}
+                {(activeDocs.length > 0 && !canGenerateCompliance) ? 'Processing Document...' : 'Generate Compliance Analysis'}
               </span>
             </div>
             
@@ -216,7 +240,7 @@ const DocumentPanel: React.FC = () => {
             )}
           </button>
           
-          <p className="text-xs text-center text-slate-500 mt-3">
+          <p className="text-xs text-center text-slate-500 dark:text-slate-400 mt-3">
             {activeDocs.length > 0 
               ? 'Analyzes the most recently uploaded contract.' 
               : 'Requires a processed employment contract.'}

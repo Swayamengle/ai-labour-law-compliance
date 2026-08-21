@@ -14,15 +14,17 @@ from app.models.user import User
 from app.schemas.chat import (
     ChatArchiveResponse,
     ChatCreate,
+    ChatUpdate,
     ChatResponse,
     ChatWithMessagesResponse,
 )
 
 from app.services.chat_service import (
-    archive_chat,
+    delete_chat,
     create_chat,
     get_chat_with_messages,
     list_chats,
+    update_chat_title,
 )
 
 router = APIRouter(prefix="/chats", tags=["chats"])
@@ -54,15 +56,25 @@ def get_chat_endpoint(
     return get_chat_with_messages(db, current_user, chat_id)
 
 
-@router.delete("/{chat_id}", response_model=ChatArchiveResponse, status_code=status.HTTP_200_OK)
-def archive_chat_endpoint(
+@router.patch("/{chat_id}", response_model=ChatResponse)
+def update_chat_endpoint(
+    chat_id: int,
+    payload: ChatUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    return update_chat_title(db, current_user, chat_id, payload.title)
+
+
+@router.delete("/{chat_id}", response_model=dict, status_code=status.HTTP_200_OK)
+def delete_chat_endpoint(
     chat_id: int,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    chat = archive_chat(db, current_user, chat_id)
+    delete_chat(db, current_user, chat_id)
 
-    return ChatArchiveResponse(
-        message="Chat archived successfully.",
-        chat_id=chat.id,
-    )
+    return {
+        "message": "Chat deleted successfully.",
+        "chat_id": chat_id,
+    }

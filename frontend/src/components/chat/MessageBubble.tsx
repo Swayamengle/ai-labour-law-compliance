@@ -1,7 +1,7 @@
 import React from 'react';
 import ReactMarkdown from 'react-markdown';
 import { Message } from '../../types';
-import { Scale, User } from 'lucide-react';
+import { User } from 'lucide-react';
 import ComplianceDashboard from '../compliance/ComplianceDashboard';
 
 interface MessageBubbleProps {
@@ -10,33 +10,33 @@ interface MessageBubbleProps {
 
 const MessageBubble: React.FC<MessageBubbleProps> = ({ message }) => {
   const isUser = message.role === 'user';
+  const isAI = message.role === 'assistant';
   
   // Check if this message contains a compliance report in its metadata
   const hasComplianceReport = message.response_metadata && message.response_metadata.type === 'compliance_report';
 
   return (
-    <div className={`py-6 ${isUser ? 'bg-transparent' : 'bg-slate-50 border-y border-slate-100'}`}>
+    <div className={`py-6 ${isAI ? 'bg-slate-50 dark:bg-slate-800 border-y border-slate-100 dark:border-slate-700' : 'bg-white dark:bg-slate-900'} transition-colors`}>
       <div className="max-w-4xl mx-auto px-4 flex gap-4 md:gap-6">
-        {/* Avatar */}
         <div className="flex-shrink-0 mt-1">
-          {isUser ? (
-            <div className="w-8 h-8 bg-blue-100 text-blue-700 rounded-full flex items-center justify-center">
-              <User className="w-5 h-5" />
+          {isAI ? (
+            <div className="w-8 h-8 bg-accent text-white rounded-md flex items-center justify-center shadow-sm">
+              <span className="font-serif font-bold text-sm">§</span>
             </div>
           ) : (
-            <div className="w-8 h-8 bg-accent text-white rounded-md flex items-center justify-center shadow-sm">
-              <Scale className="w-5 h-5" />
+            <div className="w-8 h-8 bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 rounded-full flex items-center justify-center shadow-sm">
+              <User className="w-5 h-5" />
             </div>
           )}
         </div>
 
         {/* Content */}
-        <div className="flex-1 min-w-0">
-          <div className="text-sm font-semibold text-slate-800 mb-1">
+        <div className="flex-1 min-w-0 prose prose-slate dark:prose-invert prose-sm md:prose-base prose-p:leading-relaxed prose-pre:bg-slate-800 dark:prose-pre:bg-slate-900 prose-pre:text-slate-50">
+          <div className="text-sm font-semibold text-slate-800 dark:text-slate-200 mb-1">
             {isUser ? 'You' : 'Legal AI'}
           </div>
           
-          <div className="prose prose-slate prose-sm md:prose-base max-w-none text-slate-700">
+          <div className="prose prose-slate dark:prose-invert prose-sm md:prose-base max-w-none text-slate-700 dark:text-slate-300">
             <ReactMarkdown>{message.content}</ReactMarkdown>
           </div>
 

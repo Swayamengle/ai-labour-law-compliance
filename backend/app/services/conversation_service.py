@@ -40,8 +40,8 @@ def _clean_chat_title(text: str) -> str:
     if not text:
         return "New Chat"
     text = text[0].upper() + text[1:]
-    if len(text) > 40:
-        text = text[:37].strip() + "..."
+    if len(text) > 150:
+        text = text[:150].strip()
     return text
 
 from app.models.chat_document import ChatDocument, ChatDocumentStatus
