@@ -10,6 +10,7 @@ export const AdminKBTab: React.FC = () => {
   // Upload state
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [duplicateAlerts, setDuplicateAlerts] = useState<any[]>([]);
   
   // Ingestion tracking
   const [ingestionStatus, setIngestionStatus] = useState<IngestionStatus | null>(null);
@@ -19,6 +20,7 @@ export const AdminKBTab: React.FC = () => {
   const fetchRegistry = async () => {
     setIsLoading(true);
     setError('');
+    setDuplicateAlerts([]);
     try {
       const data = await adminKbApi.getKnowledgeBase();
       const pdfList = Object.values(data);
@@ -77,16 +79,26 @@ export const AdminKBTab: React.FC = () => {
     if (selectedFiles.length === 0) return;
     
     setError('');
+    setDuplicateAlerts([]);
+    
     try {
       // 1. Upload files
-      await adminKbApi.uploadPDFs(selectedFiles);
+      const uploadRes = await adminKbApi.uploadPDFs(selectedFiles);
       setSelectedFiles([]); // clear selection
       
-      // 2. Trigger ingestion
-      await adminKbApi.startIngestion();
+      const { saved_files, skipped_files } = uploadRes;
       
-      // 3. Start polling
-      pollStatus();
+      if (skipped_files && skipped_files.length > 0) {
+        setDuplicateAlerts(skipped_files);
+      }
+      
+      if (saved_files && saved_files.length > 0) {
+        // 2. Trigger ingestion
+        await adminKbApi.startIngestion();
+        
+        // 3. Start polling
+        pollStatus();
+      }
     } catch (err: any) {
       setError(err.response?.data?.detail || 'Failed to upload and ingest documents.');
     }
@@ -132,6 +144,25 @@ export const AdminKBTab: React.FC = () => {
         <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-4 rounded-lg shadow-sm mb-6 flex items-start gap-3">
           <AlertCircle className="w-5 h-5 flex-shrink-0 mt-0.5" />
           <p>{error}</p>
+        </div>
+      )}
+
+      {duplicateAlerts.length > 0 && (
+        <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 text-blue-800 dark:text-blue-300 px-4 py-4 rounded-lg shadow-sm mb-6 flex flex-col gap-2">
+          <div className="flex items-start gap-3 font-semibold">
+            <CheckCircle2 className="w-5 h-5 flex-shrink-0 mt-0.5 text-blue-600 dark:text-blue-400" />
+            <p>Already Ingested</p>
+          </div>
+          <div className="ml-8 text-sm">
+            <p className="mb-2">This PDF already exists in the Labour Law Knowledge Base and has already been extracted.</p>
+            <ul className="list-disc pl-4 space-y-1">
+              {duplicateAlerts.map((dup, idx) => (
+                <li key={idx}>
+                  <span className="font-mono">{dup.filename}</span> - {dup.chunk_count} chunks ({dup.extraction_status})
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
       )}
 

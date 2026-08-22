@@ -187,6 +187,28 @@ def store_document_chunks(
         if metadata:
             chunk_metadata.update(metadata)
 
+        # Defensive metadata sanitization: ChromaDB requires str, int, float, or bool.
+        for key, value in list(chunk_metadata.items()):
+            if value is None:
+                if key == "year":
+                    fallback = 0
+                elif key in ("chunk_number", "total_chunks", "document_id", "user_id"):
+                    fallback = 0
+                else:
+                    fallback = "unknown"
+                logger.warning(
+                    "Metadata sanitization triggered: field '%s' was None. Applying fallback value: %r", 
+                    key, fallback
+                )
+                chunk_metadata[key] = fallback
+            elif not isinstance(value, (str, int, float, bool)):
+                fallback = str(value)
+                logger.warning(
+                    "Metadata sanitization triggered: field '%s' of type %s is not supported by ChromaDB. Applying fallback value: %r", 
+                    key, type(value).__name__, fallback
+                )
+                chunk_metadata[key] = fallback
+
         metadatas.append(chunk_metadata)
 
     logger.info(

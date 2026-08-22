@@ -188,9 +188,16 @@ def update_chat_title(
     return chat
 
 
+from app.services.document_cleanup_service import delete_document_data
+from app.models.chat_document import ChatDocument
+from app.models.document import Document
+from sqlalchemy import func
+
 def delete_chat(db: Session, current_user: User, chat_id: int) -> None:
     """
     Hard-delete a chat and its cascade relationships.
+    Also removes physical files and ChromaDB vectors for any document
+    that was exclusively attached to this chat.
     """
     chat = get_chat_for_user(
         db,
@@ -199,6 +206,26 @@ def delete_chat(db: Session, current_user: User, chat_id: int) -> None:
     )
 
     try:
+        # 1. Identify documents attached to this chat
+        chat_docs = db.query(ChatDocument).filter(ChatDocument.chat_id == chat_id).all()
+        
+        # 2. Check if they belong exclusively to this chat and delete them if they do
+        for cd in chat_docs:
+            doc_id = cd.document_id
+            # Count how many total chats have this document attached
+            attachment_count = db.query(func.count(ChatDocument.id)).filter(
+                ChatDocument.document_id == doc_id
+            ).scalar()
+            
+            if attachment_count <= 1:
+                # Exclusive to this chat, so we can delete the actual document data
+                doc = db.query(Document).filter(Document.id == doc_id).first()
+                if doc:
+                    delete_document_data(db, doc)
+            else:
+                logger.info(f"Document {doc_id} is shared with other chats, preserving external data.")
+
+        # 3. Delete the chat itself (will cascade to Messages and ChatDocuments)
         db.delete(chat)
         db.commit()
 

@@ -26,7 +26,7 @@ export const adminKbApi = {
     return response.data;
   },
 
-  uploadPDFs: async (files: File[]): Promise<{ message: string; files: string[] }> => {
+  uploadPDFs: async (files: File[]): Promise<{ message: string; saved_files: string[]; skipped_files: any[] }> => {
     const formData = new FormData();
     files.forEach((file) => {
       formData.append('files', file);
