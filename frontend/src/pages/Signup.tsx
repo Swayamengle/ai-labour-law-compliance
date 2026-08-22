@@ -8,6 +8,7 @@ const Signup: React.FC = () => {
   const [fullName, setFullName] = useState('');
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
+  const [dob, setDob] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -22,6 +23,9 @@ const Signup: React.FC = () => {
   if (isAuthenticated) {
     return <Navigate to="/app" replace />;
   }
+
+  const today = new Date();
+  const maxDate = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
 
   const validateForm = () => {
     if (!fullName.trim()) {
@@ -61,6 +65,23 @@ const Signup: React.FC = () => {
       return false;
     }
 
+    if (!dob) {
+      setError('Date of birth is required.');
+      return false;
+    }
+    
+    // Basic age validation (cannot be in the future)
+    if (dob > maxDate) {
+      setError('Date of birth cannot be in the future.');
+      return false;
+    }
+    
+    // Validate minimum year to prevent 1800s, 0001, etc.
+    if (dob < "1900-01-01") {
+      setError('Date of birth cannot be earlier than January 1, 1900.');
+      return false;
+    }
+
     return true;
   };
 
@@ -75,7 +96,7 @@ const Signup: React.FC = () => {
     setIsLoading(true);
 
     try {
-      await authApi.register(fullName.trim(), username, email.trim(), password);
+      await authApi.register(fullName.trim(), username, email.trim(), password, dob);
       
       try {
         const loginResponse = await authApi.login(username, password);
@@ -155,6 +176,7 @@ const Signup: React.FC = () => {
                   name="fullName"
                   type="text"
                   required
+                  maxLength={256}
                   placeholder="Enter your full name"
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
@@ -175,7 +197,10 @@ const Signup: React.FC = () => {
                   required
                   placeholder="Enter your username"
                   value={username}
-                  onChange={(e) => setUsername(e.target.value)}
+                  onChange={(e) => {
+                    const val = e.target.value.replace(/[^A-Za-z0-9_]/g, '');
+                    setUsername(val);
+                  }}
                   className="appearance-none block w-full px-3 py-2 border border-slate-300 rounded-md shadow-sm placeholder-slate-400 focus:outline-none focus:ring-accent focus:border-accent sm:text-sm transition-colors"
                 />
               </div>
@@ -204,6 +229,25 @@ const Signup: React.FC = () => {
             </div>
 
             <div>
+              <label htmlFor="dob" className="block text-sm font-medium text-slate-700">
+                Date of Birth
+              </label>
+              <div className="mt-1">
+                <input
+                  id="dob"
+                  name="dob"
+                  type="date"
+                  required
+                  min="1900-01-01"
+                  max={maxDate}
+                  value={dob}
+                  onChange={(e) => setDob(e.target.value)}
+                  className="appearance-none block w-full px-3 py-2 border border-slate-300 rounded-md shadow-sm placeholder-slate-400 focus:outline-none focus:ring-accent focus:border-accent sm:text-sm uppercase transition-colors"
+                />
+              </div>
+            </div>
+
+            <div>
               <label htmlFor="password" className="block text-sm font-medium text-slate-700">
                 Password
               </label>
@@ -224,7 +268,7 @@ const Signup: React.FC = () => {
                   className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 focus:outline-none"
                   aria-label={showPassword ? "Hide password" : "Show password"}
                 >
-                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  {showPassword ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
                 </button>
               </div>
             </div>
@@ -239,7 +283,7 @@ const Signup: React.FC = () => {
                   name="confirmPassword"
                   type={showConfirmPassword ? "text" : "password"}
                   required
-                  placeholder="Re-enter your password"
+                  placeholder="Confirm your password"
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   className="appearance-none block w-full px-3 py-2 pr-10 border border-slate-300 rounded-md shadow-sm placeholder-slate-400 focus:outline-none focus:ring-accent focus:border-accent sm:text-sm transition-colors"
@@ -250,7 +294,7 @@ const Signup: React.FC = () => {
                   className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 focus:outline-none"
                   aria-label={showConfirmPassword ? "Hide password" : "Show password"}
                 >
-                  {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  {showConfirmPassword ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
                 </button>
               </div>
             </div>

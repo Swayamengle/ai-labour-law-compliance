@@ -163,7 +163,7 @@ def send_message(
         "Saved user message id=%s in chat id=%s", user_message.id, chat.id
     )
     
-    if chat.title is None or chat.title == "New Chat":
+    if chat.title is None or chat.title in ("New Chat", "New Analysis"):
         chat.title = _clean_chat_title(message_text)
         db.commit()
         db.refresh(chat)

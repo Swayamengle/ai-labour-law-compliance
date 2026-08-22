@@ -151,6 +151,22 @@ def attach_document(
             )
             db.add(chat_document)
 
+        # Remove any OTHER active attachment for this chat
+        other_active_attachment = (
+            db.query(ChatDocument)
+            .filter(
+                ChatDocument.chat_id == chat.id,
+                ChatDocument.id != chat_document.id,
+                ChatDocument.status == ChatDocumentStatus.ACTIVE,
+            )
+            .first()
+        )
+
+        if other_active_attachment:
+            other_active_attachment.status = ChatDocumentStatus.REMOVED
+            other_active_attachment.removed_at = datetime.now(timezone.utc)
+
+        chat.last_message_at = datetime.now(timezone.utc)
         db.commit()
         db.refresh(chat_document)
 

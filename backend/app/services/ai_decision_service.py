@@ -30,6 +30,7 @@ from app.prompts.general_assistant import GENERAL_LABOUR_LAW_SYSTEM_PROMPT
 from app.services.gemini_service import generate_answer
 from app.services.knowledge_service import retrieve_contract_context
 from app.services.rag_service import answer_hybrid_question, answer_labour_law_question
+from app.services.domain_guard import is_legal_domain
 
 logger = logging.getLogger(__name__)
 
@@ -170,6 +171,14 @@ def resolve_answer(
             # - Hybrid retrieval
     """
     # (Removed auto-trigger PDF export logic to make it deterministic via UI)
+
+    if not is_legal_domain(question, history):
+        logger.info("Domain Guard blocked request: %s", question)
+        return {
+            "answer": "I'm Legal AI, designed to assist with legal, labour-law, employment, contract, and compliance-related matters. I can't assist with unrelated general-purpose requests.",
+            "sources": [],
+            "mode": "general"
+        }
 
     if active_document is None:
         logger.info(

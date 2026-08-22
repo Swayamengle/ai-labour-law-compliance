@@ -14,6 +14,7 @@ from app.auth.dependencies import get_current_user
 from app.models.user import User
 from app.api.rag import router as rag_router
 from app.api.admin import router as admin_router
+from app.api.admin_kb import router as admin_kb_router
 from app.api.user_settings import router as user_settings_router
 
 from fastapi.middleware.cors import CORSMiddleware
@@ -39,6 +40,7 @@ app.include_router(documents_router)
 app.include_router(search_router)
 app.include_router(rag_router)
 app.include_router(admin_router)
+app.include_router(admin_kb_router)
 app.include_router(user_settings_router)
 
 
@@ -56,5 +58,8 @@ def get_me(
     return {
         "id": current_user.id,
         "full_name": current_user.full_name,
-        "email": current_user.email
+        "email": current_user.email,
+        "username": current_user.username,
+        "role": current_user.role,
+        "dob": current_user.dob
     }

@@ -90,7 +90,7 @@ const DocumentPanel: React.FC = () => {
     setError(null);
     try {
       const doc = await documentApi.uploadDocument(file);
-      await attachDocument(doc.id, file.name);
+      await attachDocument(doc.id);
     } catch (err: any) {
       setError(err.response?.data?.detail || 'Failed to upload document.');
     } finally {

@@ -12,6 +12,7 @@ import logging
 
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
+from sqlalchemy import func
 
 from app.models.chat import Chat
 from app.models.user import User
@@ -28,6 +29,22 @@ def create_chat(db: Session, current_user: User, title: str | None) -> Chat:
     """
 
     clean_title = title.strip() if title and title.strip() else DEFAULT_CHAT_TITLE
+
+    # Idempotent logic for completely fresh "New Analysis" chats
+    if clean_title == "New Analysis":
+        existing_empty_chats = (
+            db.query(Chat)
+            .filter(
+                Chat.user_id == current_user.id,
+                Chat.title == clean_title,
+                Chat.last_message_at.is_(None),
+                Chat.is_archived.is_(False)
+            )
+            .all()
+        )
+        for c in existing_empty_chats:
+            if not c.messages and not c.chat_documents:
+                return c
 
     chat = Chat(
         user_id=current_user.id,
@@ -74,13 +91,12 @@ def list_chats(db: Session, current_user: User) -> list[Chat]:
         .filter(
             Chat.user_id == current_user.id,
             Chat.is_archived.is_(False),
-            )
-            .order_by(
-                Chat.last_message_at.desc().nullslast(),
-                Chat.created_at.desc(),
-            )
-            .all()
         )
+        .order_by(
+            func.coalesce(Chat.last_message_at, Chat.created_at).desc()
+        )
+        .all()
+    )
 
     return chats
 

@@ -79,7 +79,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose }) => {
         <div className="p-6">
           <div className="mb-6">
             <p className="text-sm font-medium text-slate-500 dark:text-slate-400 mb-1">Account</p>
-            <p className="text-base text-slate-800 dark:text-slate-200">{user?.full_name}</p>
+            <p className="text-base text-slate-800 dark:text-slate-200">{user?.username || "Username not set"}</p>
             <p className="text-sm text-slate-500 dark:text-slate-400">{user?.email}</p>
           </div>
 

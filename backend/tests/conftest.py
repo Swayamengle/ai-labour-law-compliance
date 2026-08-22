@@ -102,6 +102,7 @@ def admin_user(db):
         full_name="Admin",
         username="admin_user",
         email="swayam.mengle@gmail.com",
+        role="admin",
         hashed_password=hash_password("password123")
     )
     db.add(user)

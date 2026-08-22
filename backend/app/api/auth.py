@@ -4,6 +4,7 @@ from datetime import datetime, timedelta, timezone
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
+from sqlalchemy import func, or_
 
 from app.auth.dependencies import get_db, get_current_user
 from app.auth.hashing import hash_password, verify_password
@@ -35,7 +36,7 @@ def register_user(
 ):
     existing_user_email = (
         db.query(User)
-        .filter(User.email == user.email)
+        .filter(func.lower(User.email) == user.email.lower())
         .first()
     )
 
@@ -47,7 +48,7 @@ def register_user(
         
     existing_user_username = (
         db.query(User)
-        .filter(User.username == user.username)
+        .filter(func.lower(User.username) == user.username.lower())
         .first()
     )
 
@@ -60,7 +61,8 @@ def register_user(
     new_user = User(
         full_name=user.full_name,
         username=user.username,
-        email=user.email,
+        email=user.email.lower(),
+        dob=user.dob,
         hashed_password=hash_password(user.password)
     )
 
@@ -79,14 +81,12 @@ def login_user(
     form_data: OAuth2PasswordRequestForm = Depends(),
     db: Session = Depends(get_db)
 ):
-    from sqlalchemy import or_
-    
     db_user = (
         db.query(User)
         .filter(
             or_(
-                User.email == form_data.username,
-                User.username == form_data.username
+                func.lower(User.email) == form_data.username.lower(),
+                func.lower(User.username) == form_data.username.lower()
             )
         )
         .first()

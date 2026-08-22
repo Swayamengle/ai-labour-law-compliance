@@ -7,15 +7,42 @@ const ChatInterface: React.FC = () => {
   const { activeChatId, activeChatMessages, isLoadingMessages, sendMessage, getComposerInput, setComposerInput } = useChat();
   const input = getComposerInput(activeChatId);
   const [isSending, setIsSending] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  const scrollToBottom = (force = false, behavior: 'auto' | 'smooth' = 'smooth') => {
+    if (!containerRef.current) return;
+    const { scrollTop, scrollHeight, clientHeight } = containerRef.current;
+    
+    // Auto-scroll if we are within 100px of the bottom, or if forced (like when user sends a message)
+    const isNearBottom = scrollHeight - scrollTop - clientHeight < 100;
+    
+    if (force || isNearBottom) {
+      messagesEndRef.current?.scrollIntoView({ behavior });
+    }
   };
 
+  const lastScrolledChatIdRef = useRef<number | null>(null);
+
   useEffect(() => {
-    scrollToBottom();
-  }, [activeChatMessages]);
+    // Only attempt to scroll when messages are actually present and done loading
+    if (!isLoadingMessages && activeChatMessages.length > 0) {
+      if (lastScrolledChatIdRef.current !== activeChatId) {
+        // First time rendering messages for this newly opened chat
+        // Use setTimeout to ensure React has fully committed the DOM layout heights
+        setTimeout(() => {
+          scrollToBottom(true, 'auto');
+        }, 0);
+        lastScrolledChatIdRef.current = activeChatId;
+      } else {
+        // Normal receiving behavior for new messages (smooth scroll if already near bottom)
+        scrollToBottom(false, 'smooth');
+      }
+    } else if (!isLoadingMessages && activeChatMessages.length === 0) {
+      // Keep track even if we loaded an empty "New Analysis" chat
+      lastScrolledChatIdRef.current = activeChatId;
+    }
+  }, [activeChatMessages, activeChatId, isLoadingMessages]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -25,9 +52,13 @@ const ChatInterface: React.FC = () => {
     setComposerInput(activeChatId, ''); // Clear the composer synchronously
     setIsSending(true);
     
+    // Force scroll to bottom on user send
+    setTimeout(() => scrollToBottom(true), 50);
+    
     await sendMessage(message);
     
     setIsSending(false);
+    setTimeout(() => scrollToBottom(true), 50);
   };
 
 
@@ -40,7 +71,10 @@ const ChatInterface: React.FC = () => {
       </div>
 
       {/* Messages */}
-      <div className="flex-1 overflow-y-auto bg-white dark:bg-slate-900 transition-colors">
+      <div 
+        ref={containerRef}
+        className="flex-1 overflow-y-auto bg-white dark:bg-slate-900 transition-colors"
+      >
         {isLoadingMessages ? (
           <div className="flex justify-center items-center h-full">
             <Loader2 className="w-8 h-8 animate-spin text-slate-400" />

@@ -6,7 +6,26 @@ import { MessageSquarePlus, MessageSquare, Search, Loader2, Settings, MoreVertic
 import SettingsModal from '../settings/SettingsModal';
 
 const Sidebar: React.FC = () => {
-  const { chats, activeChatId, setActiveChatId, createNewChat, isLoadingChats, deleteChat, renameChat, newAnalysisToastVisible } = useChat();
+  const { 
+    chats, 
+    activeChatId, 
+    isLoadingChats, 
+    setActiveChatId, 
+    deleteChat, 
+    renameChat, 
+    createNewChat,
+    activeChatMessages,
+    activeChatDocuments,
+    newAnalysisToastVisible 
+  } = useChat();
+
+  const isChatEmpty = (chat: any) => {
+    if (chat.id === activeChatId) {
+        return activeChatMessages.length === 0 && activeChatDocuments.length === 0;
+    }
+    return !chat.last_message_at && (!chat.title || chat.title === 'New Analysis');
+  };
+
   const { user } = useAuth();
   const [isCreating, setIsCreating] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
@@ -91,7 +110,8 @@ const Sidebar: React.FC = () => {
         <div className="relative">
           <Search className="w-4 h-4 absolute left-3 top-2.5 text-slate-400" />
           <input
-            type="text"
+            type="search"
+            autoComplete="off"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search history..."
@@ -116,16 +136,6 @@ const Sidebar: React.FC = () => {
           </div>
         ) : (
           <>
-            {/* Top-Level Draft Display */}
-            {activeChatId === null && !searchQuery && (
-              <div className="group w-full flex items-center justify-between px-3 py-2.5 rounded-md text-left text-sm transition-colors cursor-pointer relative bg-blue-100 dark:bg-accent/20 text-blue-900 dark:text-blue-100 font-medium">
-                <div className="flex items-center gap-3 flex-1 min-w-0">
-                  <MessageSquare className="w-4 h-4 flex-shrink-0 text-accent" />
-                  <span className="truncate italic">New Analysis</span>
-                </div>
-              </div>
-            )}
-            
             {filteredChats.map((chat) => (
               <div
                 key={chat.id}
@@ -144,6 +154,7 @@ const Sidebar: React.FC = () => {
                   <div className="flex items-center gap-1.5 w-full pr-1" onClick={e => e.stopPropagation()}>
                     <input
                       type="text"
+                      autoComplete="off"
                       value={editTitle}
                       onChange={(e) => setEditTitle(e.target.value)}
                       onKeyDown={(e) => {
@@ -204,17 +215,19 @@ const Sidebar: React.FC = () => {
                     >
                       Rename
                     </button>
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setChatToDelete(chat.id);
-                        setOpenDropdownId(null);
-                      }}
-                      className="w-full text-left px-4 py-2 text-sm text-red-600 dark:text-red-400 hover:bg-slate-100 dark:hover:bg-slate-700/50 flex items-center gap-2"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                      Delete
-                    </button>
+                    {!isChatEmpty(chat) && (
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setChatToDelete(chat.id);
+                          setOpenDropdownId(null);
+                        }}
+                        className="w-full text-left px-4 py-2 text-sm text-red-600 dark:text-red-400 hover:bg-slate-100 dark:hover:bg-slate-700/50 flex items-center gap-2"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                        Delete
+                      </button>
+                    )}
                   </div>
                 )}
               </div>
@@ -228,8 +241,7 @@ const Sidebar: React.FC = () => {
       <div className="p-4 border-t border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 transition-colors">
         <div className="flex items-center justify-between">
           <div className="flex flex-col overflow-hidden">
-            <span className="text-sm font-semibold text-slate-800 dark:text-slate-200 truncate">{user?.full_name}</span>
-            <span className="text-xs text-slate-500 dark:text-slate-400 truncate">{user?.email}</span>
+            <span className="text-sm font-semibold text-slate-800 dark:text-slate-200 truncate">{user?.username || "Username not set"}</span>
             {user?.email === 'swayam.mengle@gmail.com' && (
               <Link to="/admin" className="text-xs text-accent hover:text-accent-hover font-medium mt-1">
                 Admin Dashboard

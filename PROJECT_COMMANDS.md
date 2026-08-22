@@ -30,6 +30,11 @@ Uvicorn running on http://127.0.0.1:8000
 http://127.0.0.1:8000/docs
 
 ## PostgreSQL
+Inside terminal:
+
+psql -U postgres -d legal_ai_db
+
+
 
 Open SQL Shell (psql).
 
@@ -39,7 +44,19 @@ Server: localhost
 Database: postgres
 Port: 5432
 Username: postgres
-Password: <your_password>
+Password: <postgres123>
+
+## Make account admin
+
+UPDATE users
+SET role = 'admin/user'
+WHERE email = 'yourgmail@gmail.com';
+
+To verify it use
+
+SELECT email, username, role
+FROM users
+WHERE email = 'yourgmail@gmail.com';
 
 ## Install a New Package
 
