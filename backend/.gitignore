@@ -36,3 +36,5 @@ backend/chroma_db/
 
 # Logs
 *.log
+
+.env.local

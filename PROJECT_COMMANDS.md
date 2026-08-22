@@ -224,6 +224,220 @@ Only required if the Playwright browser has not been installed:
     npx playwright install chromium
 
 ---
+Legal AI — LAN Hosting Commands
+
+This is for running the Legal AI project on your Windows laptop and allowing a tester on the same Wi-Fi/network to use the frontend. The tester does not need the backend, Python, Node.js, VS Code, or project files.
+
+Current LAN IP:
+192.168.0.144
+
+Backend: port 8000
+Frontend: port 5173
+
+1. Start Backend
+
+Open PowerShell:
+
+cd C:\Users\swaya\OneDrive\Desktop\Legal-ai-project\backend
+.\venv\Scripts\Activate.ps1
+uvicorn app.main:app --host 0.0.0.0 --port 8000
+
+Keep this terminal open.
+
+If PowerShell blocks activation:
+
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+.\venv\Scripts\Activate.ps1
+
+Verify from your laptop:
+
+http://localhost:8000/docs
+
+Verify from the tester's laptop:
+
+http://192.168.0.144:8000/docs
+
+2. Configure Frontend for LAN
+
+Open a second PowerShell:
+
+cd C:\Users\swaya\OneDrive\Desktop\Legal-ai-project\frontend
+
+Create/edit:
+
+.env.local
+
+Put this inside:
+
+VITE_API_URL=http://192.168.0.144:8000
+
+Do not commit .env.local if it contains machine-specific settings. Make sure it is in .gitignore.
+
+3. Start Frontend
+
+cd C:\Users\swaya\OneDrive\Desktop\Legal-ai-project\frontend
+npm run dev -- --host 0.0.0.0
+
+Vite should show a Network URL similar to:
+
+http://192.168.0.144:5173/
+
+Keep this terminal open.
+
+4. URL to Give the Tester
+
+Give them ONLY:
+
+http://192.168.0.144:5173
+
+They open it in their browser.
+
+They do not need to open the backend URL.
+
+5. Windows Firewall
+
+If the tester cannot connect, run PowerShell as Administrator:
+
+New-NetFirewallRule -DisplayName "Legal AI Backend 8000" -Direction Inbound -Protocol TCP -LocalPort 8000 -Action Allow
+
+New-NetFirewallRule -DisplayName "Legal AI Frontend 5173" -Direction Inbound -Protocol TCP -LocalPort 5173 -Action Allow
+
+6. Quick Start — Every Testing Session
+
+Terminal 1
+
+cd C:\Users\swaya\OneDrive\Desktop\Legal-ai-project\backend
+.\venv\Scripts\Activate.ps1
+uvicorn app.main:app --host 0.0.0.0 --port 8000
+
+Terminal 2
+
+cd C:\Users\swaya\OneDrive\Desktop\Legal-ai-project\frontend
+npm run dev -- --host 0.0.0.0
+
+Tester
+
+Open:
+
+http://192.168.0.144:5173
+
+7. If Your IP Changes
+
+Run:
+
+ipconfig
+
+Find the IPv4 Address under:
+
+Wireless LAN adapter Wi-Fi
+
+If it changes, for example to 192.168.0.150, update .env.local:
+
+VITE_API_URL=http://192.168.0.150:8000
+
+Then restart Vite:
+
+CTRL+C
+
+and:
+
+npm run dev -- --host 0.0.0.0
+
+The tester URL also becomes:
+
+http://192.168.0.150:5173
+
+8. Important: Restart Vite After .env.local Changes
+
+Stop Vite:
+
+CTRL+C
+
+Then restart:
+
+npm run dev -- --host 0.0.0.0
+
+Vite environment variables are loaded when the dev server starts.
+
+9. Normal Localhost Development
+
+Your localhost development should remain unchanged because the frontend uses the fallback:
+
+const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+
+For normal local development, remove/rename the LAN .env.local setting if necessary and run:
+
+npm run dev
+
+The frontend will use:
+
+http://localhost:8000
+
+10. If Tester Gets "Backend Not Connected"
+
+Check:
+
+Backend running
+
+uvicorn app.main:app --host 0.0.0.0 --port 8000
+
+Backend reachable from tester
+
+http://192.168.0.144:8000/docs
+
+Frontend running on LAN
+
+npm run dev -- --host 0.0.0.0
+
+.env.local
+
+VITE_API_URL=http://192.168.0.144:8000
+
+Restart frontend after changing .env.local
+
+CTRL+C
+
+npm run dev -- --host 0.0.0.0
+
+Firewall
+
+Get-NetFirewallRule -DisplayName "Legal AI Backend 8000"
+Get-NetFirewallRule -DisplayName "Legal AI Frontend 5173"
+
+If needed, recreate the rules:
+
+New-NetFirewallRule -DisplayName "Legal AI Backend 8000" -Direction Inbound -Protocol TCP -LocalPort 8000 -Action Allow
+New-NetFirewallRule -DisplayName "Legal AI Frontend 5173" -Direction Inbound -Protocol TCP -LocalPort 5173 -Action Allow
+
+11. Stop Hosting
+
+When testing is finished, press:
+
+CTRL+C
+
+in the frontend terminal and backend terminal.
+
+The tester will no longer be able to access the application.
+
+12. Important Limitation
+
+This is LAN hosting, not permanent public hosting.
+
+It works while:
+
+Your laptop is connected to the network.
+
+The tester is on the same network.
+
+The backend is running.
+
+The frontend is running.
+
+Firewall/network rules allow the connection.
+
+It does not provide a permanent public URL.
+
+Do not expose the development backend directly to the public internet. For public deployment, use a proper production deployment with HTTPS and appropriate security configuration.
 
 # Labour Law PDF Ingestion
 

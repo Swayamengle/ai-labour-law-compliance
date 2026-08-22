@@ -36,3 +36,5 @@ backend/chroma_db/
 frontend/playwright-report/
 frontend/test-results/
 frontend/test-results-*/
+
+.env.local

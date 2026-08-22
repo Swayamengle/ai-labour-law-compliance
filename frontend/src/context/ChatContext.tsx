@@ -38,7 +38,7 @@ export const ChatProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [isLoadingMessages, setIsLoadingMessages] = useState(false);
   const [newAnalysisToastVisible, setNewAnalysisToastVisible] = useState(false);
   const [composerInputs, setComposerInputs] = useState<Record<string, string>>({});
-  
+
   const { chatId: urlChatId } = useParams<{ chatId?: string }>();
   const navigate = useNavigate();
   const currentRequestId = useRef(0);
@@ -73,15 +73,24 @@ export const ChatProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setIsLoadingChats(true);
     try {
       const data = await chatApi.listChats();
-      if (data.length === 0 && !urlChatId) {
+      
+      const sortedData = [...data].sort((a, b) => {
+        const isAEmpty = !a.last_message_at && a.title === 'New Analysis';
+        const isBEmpty = !b.last_message_at && b.title === 'New Analysis';
+        if (isAEmpty && !isBEmpty) return -1;
+        if (!isAEmpty && isBEmpty) return 1;
+        return 0; 
+      });
+
+      if (sortedData.length === 0 && !urlChatId) {
         const newChat = await chatApi.createChat("New Analysis");
         setChats([newChat]);
         setActiveChatId(newChat.id);
-      } else if (data.length > 0 && !urlChatId) {
-        setChats(data);
-        setActiveChatId(data[0].id);
+      } else if (sortedData.length > 0 && !urlChatId) {
+        setChats(sortedData);
+        setActiveChatId(sortedData[0].id);
       } else {
-        setChats(data);
+        setChats(sortedData);
       }
     } catch (error) {
       console.error("Failed to list chats", error);
@@ -109,32 +118,32 @@ export const ChatProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setIsLoadingMessages(false);
       return;
     }
-    
+
     const reqId = ++currentRequestId.current;
-    
+
     if (!isPolling) {
       setIsLoadingMessages(true);
     }
-    
+
     try {
       const chatDetails = await chatApi.getChat(targetId);
       if (reqId !== currentRequestId.current) return;
       setActiveChatMessages(chatDetails.messages);
-      
+
       try {
-         const docs = await documentApi.getActiveDocumentForChat(targetId);
-         if (reqId !== currentRequestId.current) return;
-         setActiveChatDocuments(docs);
+        const docs = await documentApi.getActiveDocumentForChat(targetId);
+        if (reqId !== currentRequestId.current) return;
+        setActiveChatDocuments(docs);
       } catch (docErr) {
-         if (reqId !== currentRequestId.current) return;
-         console.warn("Failed to fetch documents for chat", docErr);
-         setActiveChatDocuments([]);
+        if (reqId !== currentRequestId.current) return;
+        console.warn("Failed to fetch documents for chat", docErr);
+        setActiveChatDocuments([]);
       }
     } catch (error) {
       if (reqId !== currentRequestId.current) return;
       console.error(`Failed to fetch chat ${targetId}`, error);
       if ((error as any)?.response?.status === 404 || (error as any)?.response?.status === 403) {
-         navigate('/app', { replace: true });
+        navigate('/app', { replace: true });
       }
     } finally {
       if (reqId === currentRequestId.current && !isPolling) {
@@ -152,13 +161,17 @@ export const ChatProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, [activeChatId, refreshActiveChat]);
 
   const createNewChat = async () => {
-    if (activeChatId && activeChatMessages.length === 0) {
-      // Already in new analysis
-      setNewAnalysisToastVisible(true);
-      setTimeout(() => setNewAnalysisToastVisible(false), 3000);
+    const existingEmpty = chats.find(c => !c.last_message_at && c.title === 'New Analysis');
+    if (existingEmpty) {
+      if (activeChatId === existingEmpty.id) {
+        setNewAnalysisToastVisible(true);
+        setTimeout(() => setNewAnalysisToastVisible(false), 3000);
+      } else {
+        setActiveChatId(existingEmpty.id);
+      }
       return;
     }
-    
+
     try {
       const newChat = await chatApi.createChat("New Analysis");
       setChats(prev => [newChat, ...prev]);
@@ -170,7 +183,19 @@ export const ChatProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const renameChat = async (chatId: number, title: string) => {
     // Optimistic update
-    setChats(prev => prev.map(c => c.id === chatId ? { ...c, title } : c));
+    setChats(prev => {
+      const updated = prev.map(c => c.id === chatId ? { ...c, title } : c);
+      return updated.sort((a, b) => {
+        const isAEmpty = !a.last_message_at && a.title === 'New Analysis';
+        const isBEmpty = !b.last_message_at && b.title === 'New Analysis';
+        if (isAEmpty && !isBEmpty) return -1;
+        if (!isAEmpty && isBEmpty) return 1;
+        
+        const dateA = new Date(a.last_message_at || a.created_at).getTime();
+        const dateB = new Date(b.last_message_at || b.created_at).getTime();
+        return dateB - dateA;
+      });
+    });
     try {
       await chatApi.renameChat(chatId, title);
     } catch (error) {
@@ -181,7 +206,7 @@ export const ChatProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const sendMessage = async (message: string) => {
     if (!activeChatId) return;
-    
+
     const isFirstMessage = activeChatMessages.length === 0;
 
     const tempMessage: Message = {
@@ -193,64 +218,77 @@ export const ChatProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
     setActiveChatMessages(prev => [...prev, tempMessage]);
 
-    // Optimistically move chat to top and update title if first message
+    // Optimistically move chat and update title if first message
     setChats(prev => {
       const chatIndex = prev.findIndex(c => c.id === activeChatId);
       if (chatIndex === -1) return prev;
-      
+
       const updatedChats = [...prev];
       const chatToMove = { ...updatedChats[chatIndex] };
-      
+
       if (isFirstMessage) {
         let cleanTitle = message.trim().replace(/\n/g, " ");
         if (cleanTitle.length > 50) cleanTitle = cleanTitle.substring(0, 47) + "...";
         chatToMove.title = cleanTitle;
       }
-      
+      chatToMove.last_message_at = new Date().toISOString();
+
       updatedChats.splice(chatIndex, 1);
-      return [chatToMove, ...updatedChats];
+      
+      const newChats = [chatToMove, ...updatedChats];
+      
+      return newChats.sort((a, b) => {
+        const isAEmpty = !a.last_message_at && a.title === 'New Analysis';
+        const isBEmpty = !b.last_message_at && b.title === 'New Analysis';
+        if (isAEmpty && !isBEmpty) return -1;
+        if (!isAEmpty && isBEmpty) return 1;
+        
+        const dateA = new Date(a.last_message_at || a.created_at).getTime();
+        const dateB = new Date(b.last_message_at || b.created_at).getTime();
+        return dateB - dateA;
+      });
     });
 
     try {
       await chatApi.sendMessage(activeChatId, message);
-      
+
       if (isFirstMessage) {
         await fetchChats();
-      } 
-      
+      }
+
       await refreshActiveChat(true, activeChatId);
     } catch (error) {
       console.error("Failed to send message", error);
       setActiveChatMessages(prev => prev.filter(m => m.id !== tempMessage.id));
     }
   };
-  
+
   const attachDocument = async (documentId: number) => {
-      if (!activeChatId) return;
-      try {
-          await documentApi.attachDocumentToChat(activeChatId, documentId);
-          await refreshActiveChat(true, activeChatId);
-      } catch(error) {
-          console.error("Failed to attach document", error);
-      }
+    if (!activeChatId) return;
+    try {
+      await documentApi.attachDocumentToChat(activeChatId, documentId);
+      await refreshActiveChat(true, activeChatId);
+    } catch (error) {
+      console.error("Failed to attach document", error);
+    }
   };
 
   const detachDocument = async (documentId: number) => {
-      if (!activeChatId) return;
-      try {
-          await documentApi.detachDocumentFromChat(activeChatId, documentId);
-          await refreshActiveChat(true, activeChatId);
-      } catch(error) {
-          console.error("Failed to detach document from chat", error);
-      }
+    if (!activeChatId) return;
+    try {
+      await documentApi.detachDocumentFromChat(activeChatId, documentId);
+      await refreshActiveChat(true, activeChatId);
+    } catch (error) {
+      console.error("Failed to detach document from chat", error);
+    }
   }
 
   const deleteChat = async (chatId: number) => {
     try {
       await chatApi.deleteChat(chatId);
-      
+
       const newChats = chats.filter(c => c.id !== chatId);
-      
+
       if (newChats.length === 0) {
         currentRequestId.current += 1;
         const newChat = await chatApi.createChat("New Analysis");
