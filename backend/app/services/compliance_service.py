@@ -42,13 +42,11 @@ _STATUTE_FAMILY_BATCHES = [
         "Minimum Wage and Remuneration",
         "Working Hours and Overtime",
         "Leave and Holidays",
-    ],
-    [
         "Maternity Benefits",
         "Gratuity and Provident Fund",
         "Notice Period and Termination",
         "Disciplinary Action and Suspension",
-    ],
+    ]
 ]
 
 _COMPLIANCE_JSON_PROMPT_TEMPLATE = """
@@ -107,6 +105,8 @@ Rules for your analysis:
 7. If the evidence provided is insufficient for a topic, return INSUFFICIENT_EVIDENCE or UNDETERMINED for that topic.
 8. You MUST cite your sources by appending the exact [Citation ID] in brackets at the end of every sentence that relies on it.
 9. NEVER invent a Citation ID. Only use IDs explicitly provided in the context blocks below.
+10. EVERY topic listed below MUST appear in your JSON output. Even when there is no evidence, the topic MUST still be returned.
+11. Never omit a topic. Never merge topics. Never rename topics. Return exactly one finding for every required topic. Use the specified status for lack of sufficient evidence instead of omitting the topic.
 
 APPLICABILITY ASSESSMENT (evaluate this BEFORE the compliance analysis):
 - Determine whether the statutory requirement for each topic actually applies.
@@ -511,31 +511,20 @@ async def generate_compliance_report(document_id: int) -> List[ComplianceFinding
         else:
             logger.info("Queueing batched Gemini call for topics %r", batch_data["topics"])
             
-            async def run_batch_with_fallback(b_data, original_topics_with_chunks):
-                try:
-                    return await asyncio.to_thread(_run_gemini_batch, b_data)
-                except Exception as e:
-                    logger.warning("Batch LLM call failed, falling back to single-topic execution: %s", e)
-                    results = []
-                    for tc in original_topics_with_chunks:
-                        fb_doc = [dict(c) for c in tc["doc_chunks"]]
-                        fb_law = [dict(c) for c in tc["law_chunks"]]
-                        fb_id = 1
-                        for chunk in fb_doc:
-                            chunk['id'] = fb_id
-                            chunk['source_type'] = 'user_document'
-                            chunk['chunk_id'] = str(chunk.get('metadata', {}).get('chunk_id', chunk.get('id', '')))
-                            fb_id += 1
-                        for chunk in fb_law:
-                            chunk['id'] = fb_id
-                            chunk['source_type'] = 'labour_law'
-                            chunk['chunk_id'] = str(chunk.get('metadata', {}).get('chunk_id', chunk.get('id', '')))
-                            fb_id += 1
-                        res = await asyncio.to_thread(_run_gemini_compliance, tc["topic"], fb_doc, fb_law)
-                        results.append(res)
-                    return results
+            async def run_batch_with_retry(b_data, max_retries=3):
+                import asyncio
+                for attempt in range(max_retries):
+                    try:
+                        return await asyncio.to_thread(_run_gemini_batch, b_data)
+                    except Exception as e:
+                        if attempt == max_retries - 1:
+                            logger.error("Batch LLM call failed after %d attempts: %s", max_retries, e)
+                            raise
+                        wait_time = 2 ** attempt
+                        logger.warning("Batch LLM call failed (attempt %d/%d), retrying in %d seconds: %s", attempt + 1, max_retries, wait_time, e)
+                        await asyncio.sleep(wait_time)
 
-            gemini_tasks.append(run_batch_with_fallback(batch_data, batch_topics))
+            gemini_tasks.append(run_batch_with_retry(batch_data))
             
     if gemini_tasks:
         results = await asyncio.gather(*gemini_tasks, return_exceptions=True)

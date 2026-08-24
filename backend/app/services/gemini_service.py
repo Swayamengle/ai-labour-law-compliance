@@ -152,7 +152,7 @@ def generate_json(prompt: str, schema: Type[T]) -> T:
             model=GEMINI_MODEL_NAME,
             contents=prompt,
             config=types.GenerateContentConfig(
-                temperature=0.1,  # Lower temperature for strict JSON
+                temperature=0.0,  # Lower temperature for strict JSON determinism
                 max_output_tokens=4096,
                 response_mime_type="application/json",
                 response_schema=schema,
