@@ -75,6 +75,7 @@ def extract_text_from_pdf(
     pdf_path: Path,
     filename_prefix: str,
     extracted_dir: Path = EXTRACTED_DIR,
+    progress_callback=None,
 ) -> Tuple[str, int, str, int, int, float]:
     """
     Extract text from a PDF using a simple page-level strategy: each page
@@ -134,6 +135,10 @@ def extract_text_from_pdf(
                     "No extractable text found on page %d.",
                     page_number + 1,
                 )
+            
+            if progress_callback:
+                progress = int(((page_number + 1) / page_count) * 100)
+                progress_callback(progress)
             
 
         doc.close()

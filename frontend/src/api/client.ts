@@ -1,6 +1,7 @@
 import axios from 'axios';
 
-const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000'; // Default FastAPI port
+const defaultBaseUrl = typeof window !== 'undefined' ? `http://${window.location.hostname}:8000` : 'http://localhost:8000';
+const BASE_URL = import.meta.env.VITE_API_URL || defaultBaseUrl; // Default FastAPI port
 
 export const apiClient = axios.create({
   baseURL: BASE_URL,

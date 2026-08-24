@@ -126,9 +126,11 @@ export const ChatProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
 
     try {
-      const chatDetails = await chatApi.getChat(targetId);
-      if (reqId !== currentRequestId.current) return;
-      setActiveChatMessages(chatDetails.messages);
+      if (!isPolling) {
+        const chatDetails = await chatApi.getChat(targetId);
+        if (reqId !== currentRequestId.current) return;
+        setActiveChatMessages(chatDetails.messages);
+      }
 
       try {
         const docs = await documentApi.getActiveDocumentForChat(targetId);
@@ -137,7 +139,7 @@ export const ChatProvider: React.FC<{ children: React.ReactNode }> = ({ children
       } catch (docErr) {
         if (reqId !== currentRequestId.current) return;
         console.warn("Failed to fetch documents for chat", docErr);
-        setActiveChatDocuments([]);
+        if (!isPolling) setActiveChatDocuments([]);
       }
     } catch (error) {
       if (reqId !== currentRequestId.current) return;

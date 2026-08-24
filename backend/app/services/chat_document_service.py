@@ -77,6 +77,7 @@ def _to_response_dict(chat_document: ChatDocument) -> dict:
             "id": chat_document.document.id,
             "original_filename": chat_document.document.original_filename,
             "extraction_status": chat_document.document.extraction_status,
+            "extraction_progress": chat_document.document.extraction_progress,
             "created_at": chat_document.document.uploaded_at,
         },
     }

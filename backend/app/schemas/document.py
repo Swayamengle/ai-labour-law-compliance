@@ -13,6 +13,7 @@ class DocumentResponse(BaseModel):
     text_file_path: Optional[str] = None
     page_count: Optional[int] = None
     extraction_status: str
+    extraction_progress: int
     uploaded_at: datetime
     user_id: int
 

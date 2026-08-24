@@ -3,6 +3,19 @@ from dotenv import load_dotenv
 load_dotenv()
 
 from fastapi import Depends, FastAPI
+import logging
+
+class EndpointFilter(logging.Filter):
+    def filter(self, record: logging.LogRecord) -> bool:
+        if record.args and len(record.args) >= 3:
+            req_line = record.args[2]
+            # Filter out polling requests for documents to reduce log spam
+            if isinstance(req_line, str) and "/documents" in req_line:
+                return False
+        return True
+
+# Add filter to uvicorn access logger
+logging.getLogger("uvicorn.access").addFilter(EndpointFilter())
 
 from app.api.auth import router as auth_router
 from app.api.chat import router as chat_router

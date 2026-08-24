@@ -49,6 +49,15 @@ def process_document_background(
         print("📑 Text Extraction (Background)")
         print("=" * 80)
 
+        def update_progress(progress: int):
+            try:
+                # Scale extraction from 0-100% to 0-50% of total pipeline
+                scaled_progress = int(progress * 0.5)
+                document.extraction_progress = scaled_progress
+                db.commit()
+            except Exception:
+                pass
+
         (
             text_file_path,
             page_count,
@@ -59,6 +68,7 @@ def process_document_background(
         ) = extract_text_from_pdf(
             pdf_path=destination_path,
             filename_prefix=unique_filename,
+            progress_callback=update_progress,
         )
         
         document.text_file_path = text_file_path
@@ -91,6 +101,10 @@ def process_document_background(
                         f.write(cleaned_text)
 
                     # Chunk the cleaned text
+                    document.extraction_status = "PROCESSING"
+                    document.extraction_progress = 60
+                    db.commit()
+                    
                     chunks = chunk_document(cleaned_text)
 
                     print("=" * 60)
@@ -101,6 +115,10 @@ def process_document_background(
                            print(f"Chunk {index} -> {len(chunk)} characters")
 
                     # Generate embeddings
+                    document.extraction_status = "GENERATING_EMBEDDINGS"
+                    document.extraction_progress = 80
+                    db.commit()
+                    
                     embeddings = generate_embeddings(chunks)
 
                     print(f"Embeddings generated: {len(embeddings)}")
@@ -111,6 +129,10 @@ def process_document_background(
                     print("=" * 60)
                     
                     # Store chunks + embeddings in ChromaDB using the real document ID
+                    document.extraction_status = "STORING_DOCUMENT"
+                    document.extraction_progress = 95
+                    db.commit()
+                    
                     store_result = store_document_chunks(
                         document_id=document.id,
                         filename=original_filename,
@@ -123,6 +145,7 @@ def process_document_background(
                     
                     # Mark document as fully ready ONLY after embeddings are stored
                     document.extraction_status = "TEXT_EXTRACTED"
+                    document.extraction_progress = 100
                     db.commit()
 
             except Exception:

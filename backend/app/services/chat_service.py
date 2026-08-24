@@ -32,6 +32,8 @@ def create_chat(db: Session, current_user: User, title: str | None) -> Chat:
 
     # Idempotent logic for completely fresh "New Analysis" chats
     if clean_title == "New Analysis":
+        # Lock user to prevent concurrent creation of duplicate chats
+        db.query(User).filter(User.id == current_user.id).with_for_update().first()
         existing_empty_chats = (
             db.query(Chat)
             .filter(

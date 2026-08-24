@@ -20,6 +20,7 @@ class Document(Base):
     text_file_path = Column(String, nullable=True)
     page_count = Column(Integer, nullable=True)
     extraction_status = Column(String, nullable=False, server_default="PENDING")
+    extraction_progress = Column(Integer, nullable=False, server_default="0")
 
     uploaded_at = Column(DateTime(timezone=True), server_default=func.now())
 

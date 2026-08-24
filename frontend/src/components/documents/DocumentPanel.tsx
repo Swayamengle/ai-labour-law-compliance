@@ -4,7 +4,7 @@ import { useChat } from '../../context/ChatContext';
 import { documentApi } from '../../api/document';
 
 const DocumentPanel: React.FC = () => {
-  const { activeChatId, activeChatDocuments, attachDocument, detachDocument, refreshActiveChat } = useChat();
+  const { activeChatId, activeChatDocuments, attachDocument, detachDocument, refreshActiveChat, chats, renameChat } = useChat();
   const [isUploading, setIsUploading] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
   const [generationPhase, setGenerationPhase] = useState<string>('');
@@ -18,8 +18,10 @@ const DocumentPanel: React.FC = () => {
   const hasReadyDocument = activeDocs.some(d => d.extraction_status?.toUpperCase() === 'TEXT_EXTRACTED');
   
   const hasProcessingDocument = activeDocs.some(
-    d => d.extraction_status?.toUpperCase() === 'PENDING' || 
-         d.extraction_status?.toUpperCase() === 'EXTRACTING_TEXT'
+    d => {
+      const status = d.extraction_status?.toUpperCase();
+      return status && ['PENDING', 'EXTRACTING_TEXT', 'PROCESSING', 'GENERATING_EMBEDDINGS', 'STORING_DOCUMENT'].includes(status);
+    }
   );
 
   const canGenerateCompliance = hasReadyDocument && !hasProcessingDocument;
@@ -37,7 +39,7 @@ const DocumentPanel: React.FC = () => {
     let pollInterval: ReturnType<typeof setInterval>;
     if (hasProcessingDocument) {
       pollInterval = setInterval(() => {
-        refreshActiveChat();
+        refreshActiveChat(true);
       }, 3000);
     }
     return () => {
@@ -91,6 +93,14 @@ const DocumentPanel: React.FC = () => {
     try {
       const doc = await documentApi.uploadDocument(file);
       await attachDocument(doc.id);
+      
+      const currentChat = chats.find(c => c.id === activeChatId);
+      if (currentChat && currentChat.title === 'New Analysis') {
+        const title = file.name.replace(/\.pdf$/i, '');
+        if (activeChatId) {
+          await renameChat(activeChatId, title);
+        }
+      }
     } catch (err: any) {
       setError(err.response?.data?.detail || 'Failed to upload document.');
     } finally {
@@ -104,6 +114,8 @@ const DocumentPanel: React.FC = () => {
       case 'TEXT_EXTRACTED': return <CheckCircle2 className="w-5 h-5 text-green-500" />;
       case 'EXTRACTING_TEXT':
       case 'PROCESSING':
+      case 'GENERATING_EMBEDDINGS':
+      case 'STORING_DOCUMENT':
       case 'EXTRACTING':
       case 'PENDING': return <Loader2 className="w-5 h-5 animate-spin text-accent" />;
       case 'FAILED': return <AlertCircle className="w-5 h-5 text-red-500" />;
@@ -116,9 +128,11 @@ const DocumentPanel: React.FC = () => {
       case 'TEXT_EXTRACTED': return 'Ready';
       case 'EXTRACTING_TEXT': return 'Extracting text...';
       case 'PROCESSING': return 'Processing document...';
+      case 'GENERATING_EMBEDDINGS': return 'Generating embeddings...';
+      case 'STORING_DOCUMENT': return 'Storing document...';
       case 'PENDING': return 'Pending...';
       case 'FAILED': return 'Failed';
-      default: return status ? status.replace('_', ' ').toLowerCase() : 'Unknown';
+      default: return status ? status.replace(/_/g, ' ').toLowerCase() : 'Unknown';
     }
   };
 
@@ -183,9 +197,22 @@ const DocumentPanel: React.FC = () => {
                   <p className="text-sm font-medium text-slate-800 dark:text-slate-200 truncate" title={doc.original_filename}>
                     {doc.original_filename}
                   </p>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 capitalize mt-0.5">
-                    {getStatusText(doc.extraction_status)}
-                  </p>
+                  <div className="flex justify-between items-center mt-0.5">
+                    <p className="text-xs text-slate-500 dark:text-slate-400 capitalize">
+                      {getStatusText(doc.extraction_status)}
+                    </p>
+                    {['EXTRACTING_TEXT', 'PROCESSING', 'GENERATING_EMBEDDINGS', 'STORING_DOCUMENT'].includes(doc.extraction_status?.toUpperCase() || '') && doc.extraction_progress !== undefined && (
+                      <span className="text-xs font-medium text-accent">{doc.extraction_progress}%</span>
+                    )}
+                  </div>
+                  {['EXTRACTING_TEXT', 'PROCESSING', 'GENERATING_EMBEDDINGS', 'STORING_DOCUMENT'].includes(doc.extraction_status?.toUpperCase() || '') && doc.extraction_progress !== undefined && (
+                    <div className="w-full bg-slate-200 dark:bg-slate-700 rounded-full h-1.5 mt-1.5 overflow-hidden">
+                      <div 
+                        className="bg-accent h-1.5 rounded-full transition-all duration-300"
+                        style={{ width: `${doc.extraction_progress}%` }}
+                      ></div>
+                    </div>
+                  )}
                 </div>
                 <button 
                   onClick={() => detachDocument(doc.id)}
