@@ -242,7 +242,7 @@ const Sidebar: React.FC = () => {
         <div className="flex items-center justify-between">
           <div className="flex flex-col overflow-hidden">
             <span className="text-sm font-semibold text-slate-800 dark:text-slate-200 truncate">{user?.username || "Username not set"}</span>
-            {user?.email === 'swayam.mengle@gmail.com' && (
+            {user?.role === 'admin' && (
               <Link to="/admin" className="text-xs text-accent hover:text-accent-hover font-medium mt-1">
                 Admin Dashboard
               </Link>

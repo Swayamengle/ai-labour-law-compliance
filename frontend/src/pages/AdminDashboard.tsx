@@ -9,7 +9,7 @@ const AdminDashboard: React.FC = () => {
   const { user } = useAuth();
   const [activeTab, setActiveTab] = useState<'users' | 'knowledge'>('users');
 
-  if (user?.email !== 'swayam.mengle@gmail.com' && user?.role !== 'admin') {
+  if (user?.role !== 'admin') {
     return (
       <div className="min-h-screen flex items-center justify-center bg-red-50 text-red-800">
         <div className="text-center flex flex-col items-center">
