@@ -126,11 +126,9 @@ export const ChatProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
 
     try {
-      if (!isPolling) {
-        const chatDetails = await chatApi.getChat(targetId);
-        if (reqId !== currentRequestId.current) return;
-        setActiveChatMessages(chatDetails.messages);
-      }
+      const chatDetails = await chatApi.getChat(targetId);
+      if (reqId !== currentRequestId.current) return;
+      setActiveChatMessages(chatDetails.messages);
 
       try {
         const docs = await documentApi.getActiveDocumentForChat(targetId);
@@ -252,7 +250,26 @@ export const ChatProvider: React.FC<{ children: React.ReactNode }> = ({ children
     });
 
     try {
-      await chatApi.sendMessage(activeChatId, message);
+      const response = await chatApi.sendMessage(activeChatId, message);
+      
+      const assistantMessage: Message = {
+        id: (response as any).message_id || Date.now() + 1,
+        chat_id: activeChatId,
+        role: 'assistant',
+        content: response.content,
+        created_at: response.created_at,
+        sources: response.sources,
+        response_metadata: {
+            mode: (response as any).mode
+        }
+      };
+
+      setActiveChatMessages(prev => {
+        if (prev.some(m => m.id === assistantMessage.id)) {
+          return prev;
+        }
+        return [...prev, assistantMessage];
+      });
 
       if (isFirstMessage) {
         await fetchChats();

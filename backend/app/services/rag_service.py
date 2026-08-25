@@ -577,7 +577,7 @@ def _dedupe_sort_cap(
         seen.add(key)
         deduped.append(chunk)
 
-    deduped.sort(key=lambda x: x["distance"])
+    deduped.sort(key=lambda x: (x.get("distance", 0.0), key_fn(x)))
     return deduped[:cap]
 
 

@@ -67,6 +67,13 @@ Rules for your analysis:
 8. You MUST cite your sources by appending the exact [Citation ID] in brackets at the end of every sentence that relies on it. (e.g., The deduction is valid [2].)
 9. NEVER invent a Citation ID. Only use IDs explicitly provided in the context blocks.
 
+STRICT DECISION FRAMEWORK:
+1. COMPLIANT: Contract evidence explicitly satisfies the applicable legal requirement.
+2. POTENTIALLY_NON_COMPLIANT: Contract evidence explicitly conflicts with, permits, or appears to violate the requirement.
+3. POTENTIALLY_MISSING: The topic is relevant, but the contract only refers generically to "Company Policy", "applicable law", etc., without explicit contractual detail.
+4. INSUFFICIENT_EVIDENCE: There is not enough relevant contract evidence to make a meaningful determination.
+5. UNDETERMINED: The available evidence is genuinely conflicting or ambiguous.
+
 APPLICABILITY ASSESSMENT (evaluate this BEFORE the compliance analysis, then include in the JSON output):
 - Determine whether the statutory requirement for this topic actually applies to this employment relationship.
 - Base this ONLY on facts explicitly present in the retrieved evidence (document or law contexts).
@@ -107,6 +114,13 @@ Rules for your analysis:
 9. NEVER invent a Citation ID. Only use IDs explicitly provided in the context blocks below.
 10. EVERY topic listed below MUST appear in your JSON output. Even when there is no evidence, the topic MUST still be returned.
 11. Never omit a topic. Never merge topics. Never rename topics. Return exactly one finding for every required topic. Use the specified status for lack of sufficient evidence instead of omitting the topic.
+
+STRICT DECISION FRAMEWORK:
+1. COMPLIANT: Contract evidence explicitly satisfies the applicable legal requirement.
+2. POTENTIALLY_NON_COMPLIANT: Contract evidence explicitly conflicts with, permits, or appears to violate the requirement.
+3. POTENTIALLY_MISSING: The topic is relevant, but the contract only refers generically to "Company Policy", "applicable law", etc., without explicit contractual detail.
+4. INSUFFICIENT_EVIDENCE: There is not enough relevant contract evidence to make a meaningful determination.
+5. UNDETERMINED: The available evidence is genuinely conflicting or ambiguous.
 
 APPLICABILITY ASSESSMENT (evaluate this BEFORE the compliance analysis):
 - Determine whether the statutory requirement for each topic actually applies.
@@ -236,6 +250,13 @@ def _derive_presence_status(
 def _run_gemini_compliance(topic: str, document_results: List[Dict[str, Any]], law_results: List[Dict[str, Any]]) -> ComplianceFinding:
     all_chunks = document_results + law_results
 
+    logger.info(
+        "DEBUG: Topic=%s, DocChunkIDs=%s, LawChunkIDs=%s",
+        topic,
+        [c.get("id") for c in document_results],
+        [c.get("id") for c in law_results],
+    )
+
     prompt = _build_compliance_prompt(topic, document_results, law_results)
 
     try:
@@ -288,6 +309,13 @@ def _run_gemini_compliance(topic: str, document_results: List[Dict[str, Any]], l
 
 
 def _run_gemini_batch(batch_data: Dict[str, Any]) -> List[ComplianceFinding]:
+    logger.info(
+        "BATCH DEBUG: Topics=%s, DocChunkIDs=%s, LawChunkIDs=%s",
+        batch_data["topics"],
+        [c.get("id") for c in batch_data["doc_chunks"]],
+        [c.get("id") for c in batch_data["law_chunks"]],
+    )
+
     prompt = _build_batch_compliance_prompt(batch_data)
     
     try:
