@@ -84,7 +84,7 @@ git status
 
 Add all changes:
 
-git add .
+  
 
 Commit:
 
