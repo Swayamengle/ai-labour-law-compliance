@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { X, Moon, Sun, Settings, Loader2, LogOut, ShieldCheck } from 'lucide-react';
+import { X, Moon, Sun, Settings, Loader2, LogOut } from 'lucide-react';
 import { useSettings } from '../../context/SettingsContext';
 import { useAuth } from '../../context/AuthContext';
 

@@ -10,6 +10,12 @@ import ForgotPassword from './pages/ForgotPassword';
 import ForgotUsername from './pages/ForgotUsername';
 import ResetPassword from './pages/ResetPassword';
 import AdminDashboard from './pages/AdminDashboard';
+import Platform from './pages/Platform';
+import Compliance from './pages/Compliance';
+import Security from './pages/Security';
+import Support from './pages/Support';
+import PrivacyPolicy from './pages/PrivacyPolicy';
+import TermsOfService from './pages/TermsOfService';
 
 const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { isAuthenticated, isLoading } = useAuth();
@@ -51,6 +57,12 @@ const App: React.FC = () => {
           <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route path="/forgot-username" element={<ForgotUsername />} />
           <Route path="/reset-password" element={<ResetPassword />} />
+          <Route path="/platform" element={<Platform />} />
+          <Route path="/compliance" element={<Compliance />} />
+          <Route path="/security" element={<Security />} />
+          <Route path="/support" element={<Support />} />
+          <Route path="/privacy-policy" element={<PrivacyPolicy />} />
+          <Route path="/terms-of-service" element={<TermsOfService />} />
           <Route 
             path="/app" 
             element={
