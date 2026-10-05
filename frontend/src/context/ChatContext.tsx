@@ -23,7 +23,7 @@ interface ChatContextType {
   detachDocument: (documentId: number) => Promise<void>;
   deleteChat: (chatId: number) => Promise<void>;
   composerInputs: Record<string, string>;
-  setComposerInput: (chatId: number | null, text: string) => void;
+  setComposerInput: (chatId: number | null, text: string | ((prev: string) => string)) => void;
   getComposerInput: (chatId: number | null) => string;
 }
 
@@ -53,9 +53,13 @@ export const ChatProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, [navigate]);
 
-  const setComposerInput = useCallback((id: number | null, text: string) => {
+  const setComposerInput = useCallback((id: number | null, textOrUpdater: string | ((prev: string) => string)) => {
     const key = id === null ? 'new' : id.toString();
-    setComposerInputs(prev => ({ ...prev, [key]: text }));
+    setComposerInputs(prev => {
+      const current = prev[key] || '';
+      const nextValue = typeof textOrUpdater === 'function' ? textOrUpdater(current) : textOrUpdater;
+      return { ...prev, [key]: nextValue };
+    });
   }, []);
 
   const getComposerInput = useCallback((id: number | null) => {

@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { useChat } from '../../context/ChatContext';
 import { useAuth } from '../../context/AuthContext';
-import { MessageSquarePlus, MessageSquare, Search, Loader2, Settings, MoreVertical, Trash2, Check } from 'lucide-react';
+import { MessageSquarePlus, MessageSquare, Search, Loader2, Settings, MoreVertical, Trash2, Check, ChevronLeft, ChevronRight, Scale, ShieldCheck } from 'lucide-react';
 import SettingsModal from '../settings/SettingsModal';
 
 const Sidebar: React.FC = () => {
@@ -38,8 +38,16 @@ const Sidebar: React.FC = () => {
   const [editingChatId, setEditingChatId] = useState<number | null>(null);
   const [editTitle, setEditTitle] = useState('');
   const [isRenaming, setIsRenaming] = useState(false);
+  
+  const [isCollapsed, setIsCollapsed] = useState(() => {
+    return localStorage.getItem('sidebar_collapsed') === 'true';
+  });
 
   const dropdownRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    localStorage.setItem('sidebar_collapsed', isCollapsed.toString());
+  }, [isCollapsed]);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -56,6 +64,7 @@ const Sidebar: React.FC = () => {
     setIsCreating(true);
     await createNewChat();
     setIsCreating(false);
+    if (isCollapsed) setIsCollapsed(false);
   };
 
   const confirmDelete = async () => {
@@ -80,206 +89,233 @@ const Sidebar: React.FC = () => {
   });
 
   return (
-    <div className="w-64 border-r border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 flex flex-col h-full transition-colors relative">
+    <div className={`relative ${isCollapsed ? 'w-0 sm:w-16' : 'w-64'} flex-shrink-0 border-r border-border bg-surface flex flex-col h-full transition-all duration-300 z-20`}>
       
-      {/* Toast Notification for Bug 4 */}
-      {newAnalysisToastVisible && (
-        <div className="absolute top-4 left-1/2 -translate-x-1/2 bg-slate-800 dark:bg-slate-700 text-white text-xs px-3 py-1.5 rounded-full shadow-lg z-50 animate-fade-in pointer-events-none whitespace-nowrap">
-          Already in a new analysis.
-        </div>
-      )}
+      {/* Collapse Toggle Button */}
+      <button 
+        onClick={() => setIsCollapsed(!isCollapsed)}
+        className="absolute -right-3.5 top-1/2 -translate-y-1/2 w-7 h-7 bg-surface border border-border rounded-full flex items-center justify-center shadow-sm z-50 text-neutral hover:text-primary hover:bg-canvas transition-colors"
+      >
+        {isCollapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
+      </button>
 
-      {/* Header & New Chat */}
-      <div className="p-4 border-b border-slate-200 dark:border-slate-700">
-        <div className="flex items-center gap-2 text-primary dark:text-white font-bold text-xl mb-4">
-          <span className="text-accent text-2xl">§</span>
-          <span>Legal AI</span>
-        </div>
-        <button
-          onClick={handleNewChat}
-          disabled={isCreating}
-          className="w-full flex items-center justify-center gap-2 bg-primary hover:bg-primary-light text-white px-4 py-2 rounded-md font-medium transition-colors disabled:opacity-50 border border-transparent dark:border-slate-600 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-blue-400 focus:outline-none focus:ring-2 focus:ring-accent"
-        >
-          {isCreating ? <Loader2 className="w-4 h-4 animate-spin" /> : <MessageSquarePlus className="w-4 h-4" />}
-          New Analysis
-        </button>
-      </div>
+      <div className={`flex flex-col h-full w-64 ${isCollapsed ? 'opacity-0 sm:opacity-100 sm:w-16 pointer-events-none sm:pointer-events-auto overflow-hidden' : 'opacity-100'} transition-all duration-300`}>
+        {/* Toast Notification for Bug 4 */}
+        {newAnalysisToastVisible && !isCollapsed && (
+          <div className="absolute top-4 left-1/2 -translate-x-1/2 bg-primary text-surface text-xs px-3 py-1.5 rounded-sm shadow-md z-50 animate-fade-in pointer-events-none whitespace-nowrap">
+            Already in a new analysis.
+          </div>
+        )}
 
-      {/* Search */}
-      <div className="px-4 py-3 border-b border-slate-200 dark:border-slate-700">
-        <div className="relative">
-          <Search className="w-4 h-4 absolute left-3 top-2.5 text-slate-400" />
-          <input
-            type="search"
-            autoComplete="off"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search history..."
-            className="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-md py-2 pl-9 pr-3 text-sm focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent dark:text-slate-200 placeholder-slate-400"
-          />
+        {/* Header & New Chat */}
+        <div className={`p-4 border-b border-border ${isCollapsed ? 'sm:px-2 sm:flex sm:flex-col sm:items-center' : ''}`}>
+          <div className={`flex items-center gap-2 text-primary font-bold text-xl mb-4 ${isCollapsed ? 'sm:justify-center' : ''}`}>
+            <div className="bg-primary text-surface p-1 rounded-sm flex-shrink-0">
+              <Scale className="w-4 h-4" />
+            </div>
+            {!isCollapsed && <span className="tracking-tight">LexJuris</span>}
+          </div>
+          <button
+            onClick={handleNewChat}
+            disabled={isCreating}
+            title={isCollapsed ? "New Analysis" : undefined}
+            className={`flex items-center justify-center gap-2 bg-primary hover:bg-primary-hover text-surface ${isCollapsed ? 'p-2 w-10 h-10 rounded-full' : 'px-4 py-2 w-full rounded-sm'} font-semibold transition-colors disabled:opacity-50 focus:outline-none`}
+          >
+            {isCreating ? <Loader2 className="w-4 h-4 animate-spin" /> : <MessageSquarePlus className="w-4 h-4" />}
+            {!isCollapsed && <span>New Analysis</span>}
+          </button>
         </div>
-      </div>
 
-      {/* Chat List */}
-      <div className="flex-1 overflow-y-auto p-2 space-y-1">
-        {isLoadingChats ? (
-          <div className="flex justify-center p-4">
-            <Loader2 className="w-5 h-5 animate-spin text-slate-400" />
+        {/* Search */}
+        {!isCollapsed && (
+          <div className="px-4 py-3 border-b border-border">
+            <div className="relative">
+              <Search className="w-4 h-4 absolute left-3 top-2.5 text-neutral" />
+              <input
+                type="search"
+                autoComplete="off"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search history..."
+                className="w-full bg-canvas border border-border rounded-sm py-2 pl-9 pr-3 text-sm focus:outline-none focus:border-border-strong text-primary placeholder-neutral transition-colors"
+              />
+            </div>
           </div>
-        ) : chats.length === 0 ? (
-          <div className="text-center text-sm text-slate-500 mt-4 p-4">
-            No previous chats. Start a new analysis.
-          </div>
-        ) : filteredChats.length === 0 ? (
-          <div className="text-center text-sm text-slate-500 mt-4 p-4">
-            No chats found.
-          </div>
-        ) : (
-          <>
-            {filteredChats.map((chat) => (
-              <div
-                key={chat.id}
-                onClick={() => {
-                  if (editingChatId !== chat.id) setActiveChatId(chat.id);
-                }}
-              className={`group w-full flex items-center justify-between px-3 py-2.5 rounded-md text-left text-sm transition-colors cursor-pointer relative ${
-                activeChatId === chat.id
-                  ? 'bg-blue-100 dark:bg-accent/20 text-blue-900 dark:text-blue-100 font-medium'
-                  : 'text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-800'
-              }`}
-            >
-              <div className="flex items-center gap-3 flex-1 min-w-0">
-                <MessageSquare className={`w-4 h-4 flex-shrink-0 ${activeChatId === chat.id ? 'text-accent' : 'text-slate-400'}`} />
-                {editingChatId === chat.id ? (
-                  <div className="flex items-center gap-1.5 w-full pr-1" onClick={e => e.stopPropagation()}>
-                    <input
-                      type="text"
-                      autoComplete="off"
-                      value={editTitle}
-                      onChange={(e) => setEditTitle(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') handleRename();
-                        if (e.key === 'Escape') setEditingChatId(null);
-                      }}
-                      onBlur={() => {
-                        if (editTitle.trim() && editTitle.trim() !== (chat.title || 'New Conversation')) {
-                          handleRename();
-                        } else {
-                          setEditingChatId(null);
-                        }
-                      }}
-                      onFocus={(e) => e.target.select()}
-                      className="flex-1 bg-white dark:bg-slate-800 border-2 border-accent rounded-md px-1.5 py-0.5 text-sm focus:outline-none w-full text-slate-800 dark:text-slate-200"
-                      autoFocus
-                    />
-                    <button 
-                      onMouseDown={(e) => e.preventDefault()}
-                      onClick={handleRename}
-                      disabled={isRenaming}
-                      className="p-1 text-white bg-accent hover:bg-accent-hover rounded-md flex-shrink-0 transition-colors"
-                      title="Save"
-                    >
-                      {isRenaming ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
-                    </button>
-                  </div>
-                ) : (
-                  <span className="truncate">{chat.title || 'New Conversation'}</span>
-                )}
-              </div>
-              
-              <div className="relative">
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setOpenDropdownId(openDropdownId === chat.id ? null : chat.id);
+        )}
+
+        {/* Chat List */}
+        <div className="flex-1 overflow-y-auto p-2 space-y-1">
+          {isLoadingChats ? (
+            <div className="flex justify-center p-4">
+              <Loader2 className="w-5 h-5 animate-spin text-neutral" />
+            </div>
+          ) : chats.length === 0 ? (
+            !isCollapsed && <div className="text-center text-sm text-neutral mt-4 p-4 font-medium">
+              No previous chats. Start a new analysis.
+            </div>
+          ) : filteredChats.length === 0 ? (
+            !isCollapsed && <div className="text-center text-sm text-neutral mt-4 p-4 font-medium">
+              No chats found.
+            </div>
+          ) : (
+            <>
+              {filteredChats.map((chat) => (
+                <div
+                  key={chat.id}
+                  onClick={() => {
+                    if (editingChatId !== chat.id) setActiveChatId(chat.id);
                   }}
-                  className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition-colors rounded-md hover:bg-slate-300 dark:hover:bg-slate-700"
-                  title="Options"
+                  title={isCollapsed ? (chat.title || 'New Conversation') : undefined}
+                  className={`group w-full flex items-center ${isCollapsed ? 'justify-center p-2 mx-auto w-10 h-10' : 'justify-between px-3 py-2.5'} rounded-sm text-left text-sm transition-colors cursor-pointer relative ${
+                    activeChatId === chat.id
+                      ? 'bg-surface-inactive border border-border-strong text-primary font-bold'
+                      : 'text-secondary hover:bg-canvas border border-transparent'
+                  }`}
                 >
-                  <MoreVertical className="w-4 h-4" />
-                </button>
-                
-                {openDropdownId === chat.id && (
-                  <div 
-                    ref={dropdownRef}
-                    className="absolute right-0 top-full mt-1 w-32 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-md shadow-lg z-50 py-1"
-                  >
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setEditTitle(chat.title || 'New Conversation');
-                        setEditingChatId(chat.id);
-                        setOpenDropdownId(null);
-                      }}
-                      className="w-full text-left px-4 py-2 text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700/50"
-                    >
-                      Rename
-                    </button>
-                    {!isChatEmpty(chat) && (
+                  <div className={`flex items-center gap-3 flex-1 min-w-0 ${isCollapsed ? 'justify-center' : ''}`}>
+                    <MessageSquare className={`w-4 h-4 flex-shrink-0 ${activeChatId === chat.id ? 'text-primary' : 'text-neutral'}`} />
+                    {!isCollapsed && (
+                      editingChatId === chat.id ? (
+                        <div className="flex items-center gap-1.5 w-full pr-1" onClick={e => e.stopPropagation()}>
+                          <input
+                            type="text"
+                            autoComplete="off"
+                            value={editTitle}
+                            onChange={(e) => setEditTitle(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') handleRename();
+                              if (e.key === 'Escape') setEditingChatId(null);
+                            }}
+                            onBlur={() => {
+                              if (editTitle.trim() && editTitle.trim() !== (chat.title || 'New Conversation')) {
+                                handleRename();
+                              } else {
+                                setEditingChatId(null);
+                              }
+                            }}
+                            onFocus={(e) => e.target.select()}
+                            className="flex-1 bg-surface border border-primary rounded-sm px-1.5 py-0.5 text-sm focus:outline-none w-full text-primary"
+                            autoFocus
+                          />
+                          <button 
+                            onMouseDown={(e) => e.preventDefault()}
+                            onClick={handleRename}
+                            disabled={isRenaming}
+                            className="p-1 text-surface bg-primary hover:bg-primary-hover rounded-sm flex-shrink-0 transition-colors"
+                            title="Save"
+                          >
+                            {isRenaming ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
+                          </button>
+                        </div>
+                      ) : (
+                        <span className="truncate font-medium">{chat.title || 'New Conversation'}</span>
+                      )
+                    )}
+                  </div>
+                  
+                  {!isCollapsed && (
+                    <div className="relative">
                       <button
                         onClick={(e) => {
                           e.stopPropagation();
-                          setChatToDelete(chat.id);
-                          setOpenDropdownId(null);
+                          setOpenDropdownId(openDropdownId === chat.id ? null : chat.id);
                         }}
-                        className="w-full text-left px-4 py-2 text-sm text-red-600 dark:text-red-400 hover:bg-slate-100 dark:hover:bg-slate-700/50 flex items-center gap-2"
+                        className="p-1 text-neutral hover:text-primary transition-colors rounded-sm hover:bg-border opacity-0 group-hover:opacity-100 focus:opacity-100"
+                        title="Options"
                       >
-                        <Trash2 className="w-4 h-4" />
-                        Delete
+                        <MoreVertical className="w-4 h-4" />
                       </button>
-                    )}
-                  </div>
+                      
+                      {openDropdownId === chat.id && (
+                        <div 
+                          ref={dropdownRef}
+                          className="absolute right-0 top-full mt-1 w-32 bg-surface border border-border rounded-sm shadow-[0px_4px_12px_rgba(18,23,31,0.06)] z-50 py-1"
+                        >
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setEditTitle(chat.title || 'New Conversation');
+                              setEditingChatId(chat.id);
+                              setOpenDropdownId(null);
+                            }}
+                            className="w-full text-left px-4 py-2 text-sm text-primary hover:bg-canvas font-medium"
+                          >
+                            Rename
+                          </button>
+                          {!isChatEmpty(chat) && (
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setChatToDelete(chat.id);
+                                setOpenDropdownId(null);
+                              }}
+                              className="w-full text-left px-4 py-2 text-sm text-[#B91C1C] hover:bg-[#FEF2F2] flex items-center gap-2 font-medium"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                              Delete
+                            </button>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </>
+          )}
+        </div>
+
+        {/* User Profile Footer */}
+        <div className={`p-4 border-t border-border bg-surface transition-colors ${isCollapsed ? 'flex justify-center items-center' : ''}`}>
+          <div className={`flex ${isCollapsed ? 'flex-col gap-4' : 'items-center justify-between'} w-full`}>
+            {!isCollapsed && (
+              <div className="flex flex-col overflow-hidden">
+                <span className="text-sm font-bold text-primary truncate">{user?.username || "Username not set"}</span>
+                {user?.role === 'admin' && (
+                  <Link to="/admin" className="text-xs text-secondary hover:text-primary font-semibold mt-1 transition-colors">
+                    Admin Dashboard
+                  </Link>
                 )}
               </div>
+            )}
+            <div className="flex items-center gap-1">
+              <button
+                onClick={() => setIsSettingsOpen(true)}
+                className="p-2 text-neutral hover:text-primary hover:bg-canvas rounded-sm transition-colors"
+                title="Settings"
+              >
+                <Settings className="w-4 h-4" />
+              </button>
             </div>
-          ))}
-          </>
-        )}
-      </div>
-
-      {/* User Profile Footer */}
-      <div className="p-4 border-t border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 transition-colors">
-        <div className="flex items-center justify-between">
-          <div className="flex flex-col overflow-hidden">
-            <span className="text-sm font-semibold text-slate-800 dark:text-slate-200 truncate">{user?.username || "Username not set"}</span>
-            {user?.role === 'admin' && (
-              <Link to="/admin" className="text-xs text-accent hover:text-accent-hover font-medium mt-1">
-                Admin Dashboard
+            {isCollapsed && user?.role === 'admin' && (
+              <Link to="/admin" title="Admin Dashboard" className="p-2 text-neutral hover:text-primary hover:bg-canvas rounded-sm transition-colors">
+                <ShieldCheck className="w-4 h-4" />
               </Link>
             )}
-          </div>
-          <div className="flex items-center gap-1">
-            <button
-              onClick={() => setIsSettingsOpen(true)}
-              className="p-2 text-slate-400 hover:text-accent hover:bg-blue-50 dark:hover:bg-blue-900/30 rounded-md transition-colors"
-              title="Settings"
-            >
-              <Settings className="w-4 h-4" />
-            </button>
           </div>
         </div>
       </div>
 
       {/* Delete Confirmation Modal */}
       {chatToDelete !== null && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm">
-          <div className="bg-white dark:bg-slate-800 rounded-xl shadow-xl w-full max-w-sm overflow-hidden border border-slate-200 dark:border-slate-700 p-6">
-            <h3 className="text-lg font-bold text-slate-800 dark:text-white mb-2">Delete this chat?</h3>
-            <p className="text-sm text-slate-500 dark:text-slate-300 mb-6">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#12171F]/40 backdrop-blur-sm">
+          <div className="bg-surface rounded-md shadow-xl w-full max-w-sm overflow-hidden border border-border p-6">
+            <h3 className="text-lg font-bold text-primary mb-2">Delete this chat?</h3>
+            <p className="text-sm text-secondary mb-6 leading-relaxed">
               This will permanently delete the chat and its messages/documents. This action cannot be undone.
             </p>
             <div className="flex justify-end gap-3">
               <button
                 onClick={() => setChatToDelete(null)}
                 disabled={isDeleting}
-                className="px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 rounded-lg transition-colors"
+                className="px-4 py-2 text-sm font-semibold text-primary bg-canvas hover:bg-border rounded-sm transition-colors"
               >
                 Cancel
               </button>
               <button
                 onClick={confirmDelete}
                 disabled={isDeleting}
-                className="px-4 py-2 text-sm font-medium text-white bg-red-500 hover:bg-red-600 rounded-lg transition-colors flex items-center gap-2"
+                className="px-4 py-2 text-sm font-semibold text-white bg-[#B91C1C] hover:bg-[#991B1B] rounded-sm transition-colors flex items-center gap-2"
               >
                 {isDeleting && <Loader2 className="w-4 h-4 animate-spin" />}
                 Delete

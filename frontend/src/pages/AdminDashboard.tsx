@@ -11,7 +11,7 @@ const AdminDashboard: React.FC = () => {
 
   if (user?.role !== 'admin') {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-red-50 text-red-800">
+      <div className="min-h-screen flex items-center justify-center bg-[#FEF2F2] text-[#991B1B]">
         <div className="text-center flex flex-col items-center">
           <ShieldAlert className="w-16 h-16 mb-4" />
           <h1 className="text-3xl font-bold mb-2">Access Denied</h1>
@@ -22,33 +22,33 @@ const AdminDashboard: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 font-sans text-slate-800 dark:text-slate-200 transition-colors">
-      <header className="bg-slate-900 text-white shadow-md sticky top-0 z-10">
+    <div className="min-h-screen bg-canvas font-sans text-primary transition-colors">
+      <header className="bg-surface text-primary border-b border-border shadow-sm sticky top-0 z-10 transition-colors">
         <div className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <ShieldAlert className="w-6 h-6 text-red-400" />
+            <ShieldAlert className="w-6 h-6 text-[#EF4444]" />
             <h1 className="font-bold text-xl tracking-wide">Admin Dashboard</h1>
           </div>
           <div className="flex items-center gap-4">
-            <span className="text-slate-400 text-sm hidden sm:inline-block">Logged in as {user.username || user.email}</span>
-            <Link to="/app" className="bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-1.5 rounded-md text-sm transition-colors flex items-center gap-2">
+            <span className="text-neutral text-sm hidden sm:inline-block">Logged in as {user.username || user.email}</span>
+            <Link to="/app" className="bg-surface-inactive hover:bg-border text-primary px-3 py-1.5 rounded-sm text-sm font-bold transition-colors flex items-center gap-2 border border-border">
               <Home className="w-4 h-4" /> Back to App
             </Link>
           </div>
         </div>
       </header>
 
-      <div className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col md:flex-row gap-4">
+      <div className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col md:flex-row gap-6">
         
         {/* Sidebar Tabs */}
-        <div className="w-full md:w-48 flex-shrink-0">
-          <div className="bg-white dark:bg-slate-900 rounded-lg shadow-sm border border-slate-200 dark:border-slate-800 overflow-hidden">
+        <div className="w-full md:w-56 flex-shrink-0">
+          <div className="bg-surface rounded-sm shadow-sm border border-border overflow-hidden transition-colors">
             <button
               onClick={() => setActiveTab('users')}
-              className={`w-full flex items-center gap-3 px-4 py-3 text-sm font-medium transition-colors ${
+              className={`w-full flex items-center gap-3 px-4 py-3 text-sm font-bold transition-colors ${
                 activeTab === 'users'
-                  ? 'bg-accent/10 text-accent border-l-4 border-accent'
-                  : 'text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 border-l-4 border-transparent'
+                  ? 'bg-canvas text-primary border-l-4 border-primary'
+                  : 'text-secondary hover:bg-surface-inactive border-l-4 border-transparent'
               }`}
             >
               <Users className="w-5 h-5" />
@@ -56,10 +56,10 @@ const AdminDashboard: React.FC = () => {
             </button>
             <button
               onClick={() => setActiveTab('knowledge')}
-              className={`w-full flex items-center gap-3 px-4 py-3 text-sm font-medium transition-colors ${
+              className={`w-full flex items-center gap-3 px-4 py-3 text-sm font-bold transition-colors ${
                 activeTab === 'knowledge'
-                  ? 'bg-accent/10 text-accent border-l-4 border-accent'
-                  : 'text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 border-l-4 border-transparent'
+                  ? 'bg-canvas text-primary border-l-4 border-primary'
+                  : 'text-secondary hover:bg-surface-inactive border-l-4 border-transparent'
               }`}
             >
               <BookOpen className="w-5 h-5" />

@@ -2,15 +2,57 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --color-primary: #0f172a; /* Slate 900 */
-  --color-primary-light: #1e293b; /* Slate 800 */
-  --color-accent: #3b82f6; /* Blue 500 */
-  --color-accent-hover: #2563eb; /* Blue 600 */
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-secondary: var(--secondary);
+  --color-neutral: var(--neutral);
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-surface-inactive: var(--surface-inactive);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-light: var(--accent-light);
+}
+
+@layer base {
+  :root {
+    --primary: #0F172A; /* Deep Navy */
+    --primary-hover: #1E293B; 
+    --secondary: #334155; /* Slate */
+    --neutral: #64748B;
+    --canvas: #FAFAFA; /* Warm off-white */
+    --surface: #FFFFFF;
+    --surface-inactive: #F1F5F9; /* Light blue-gray */
+    --border: #E2E8F0;
+    --border-strong: #CBD5E1;
+    --accent: #0F766E; /* Muted Teal */
+    --accent-hover: #0D9488;
+    --accent-light: #F0FDFA;
+  }
+
+  .dark {
+    --primary: #F8FAFC; 
+    --primary-hover: #F1F5F9;
+    --secondary: #CBD5E1;
+    --neutral: #94A3B8;
+    --canvas: #0B1120; /* Deep Midnight Navy */
+    --surface: #0F172A; 
+    --surface-inactive: #1E293B;
+    --border: #334155;
+    --border-strong: #475569;
+    --accent: #14B8A6; /* Teal */
+    --accent-hover: #2DD4BF;
+    --accent-light: #134E4A;
+  }
 }
 
 /* Custom base styles */
 body {
-  @apply bg-gray-50 text-slate-800 antialiased dark:bg-slate-900 dark:text-slate-200 transition-colors duration-200;
+  background-color: var(--canvas);
+  color: var(--primary);
+  @apply antialiased transition-colors duration-200;
 }
 
 /* Scrollbar Styling */

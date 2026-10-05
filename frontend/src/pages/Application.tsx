@@ -6,7 +6,7 @@ import DocumentPanel from '../components/documents/DocumentPanel';
 
 const ApplicationContent: React.FC = () => {
   return (
-    <div className="flex h-screen bg-white dark:bg-slate-900 overflow-hidden text-slate-800 dark:text-slate-200 font-sans transition-colors">
+    <div className="flex h-[100dvh] w-full bg-canvas overflow-hidden text-primary font-sans transition-colors">
       <Sidebar />
       <ChatInterface />
       <DocumentPanel />

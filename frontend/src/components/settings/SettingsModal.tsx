@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { X, Moon, Sun, Settings, Loader2, LogOut } from 'lucide-react';
+import { X, Moon, Sun, Settings, Loader2, LogOut, ShieldCheck } from 'lucide-react';
 import { useSettings } from '../../context/SettingsContext';
 import { useAuth } from '../../context/AuthContext';
 
@@ -29,16 +29,16 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose }) => {
 
   if (showLogoutConfirm) {
     return (
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm">
-        <div className="bg-white dark:bg-slate-800 rounded-xl shadow-xl w-full max-w-sm overflow-hidden border border-slate-200 dark:border-slate-700 p-6">
-          <h3 className="text-lg font-bold text-slate-800 dark:text-white mb-2">Logout?</h3>
-          <p className="text-sm text-slate-500 dark:text-slate-300 mb-6">
-            Are you sure you want to log out?
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#12171F]/40 backdrop-blur-sm">
+        <div className="bg-surface rounded-md shadow-lg w-full max-w-sm overflow-hidden border border-border p-6">
+          <h3 className="text-lg font-bold text-primary mb-2">Logout?</h3>
+          <p className="text-sm text-secondary mb-6">
+            Are you sure you want to log out of your session?
           </p>
           <div className="flex justify-end gap-3">
             <button
               onClick={() => setShowLogoutConfirm(false)}
-              className="px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 rounded-lg transition-colors"
+              className="px-4 py-2 text-sm font-bold text-primary bg-canvas hover:bg-border rounded-sm transition-colors"
             >
               Cancel
             </button>
@@ -47,7 +47,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose }) => {
                 setShowLogoutConfirm(false);
                 logout();
               }}
-              className="px-4 py-2 text-sm font-medium text-white bg-red-500 hover:bg-red-600 rounded-lg transition-colors flex items-center gap-2"
+              className="px-4 py-2 text-sm font-bold text-white bg-[#B91C1C] hover:bg-[#991B1B] rounded-sm transition-colors flex items-center gap-2"
             >
               Logout
             </button>
@@ -58,82 +58,94 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose }) => {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm">
-      <div className="bg-white dark:bg-slate-800 rounded-xl shadow-xl w-full max-w-md overflow-hidden transform transition-all border border-slate-200 dark:border-slate-700">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#12171F]/40 backdrop-blur-sm">
+      <div className="bg-surface rounded-md shadow-lg w-full max-w-md overflow-hidden transform transition-all border border-border">
         
         {/* Header */}
-        <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-700 flex justify-between items-center bg-slate-50 dark:bg-slate-900">
+        <div className="px-6 py-4 border-b border-border flex justify-between items-center bg-canvas">
           <div className="flex items-center gap-2">
-            <Settings className="w-5 h-5 text-accent dark:text-blue-400" />
-            <h2 className="text-lg font-semibold text-slate-800 dark:text-white">Account Settings</h2>
+            <Settings className="w-5 h-5 text-primary" />
+            <h2 className="text-lg font-bold text-primary">Settings</h2>
           </div>
           <button 
             onClick={handleClose}
-            className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors"
+            className="text-neutral hover:text-primary transition-colors p-1"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Content */}
-        <div className="p-6">
-          <div className="mb-6">
-            <p className="text-sm font-medium text-slate-500 dark:text-slate-400 mb-1">Account</p>
-            <p className="text-base text-slate-800 dark:text-slate-200">{user?.username || "Username not set"}</p>
-            <p className="text-sm text-slate-500 dark:text-slate-400">{user?.email}</p>
+        <div className="p-6 overflow-y-auto max-h-[80vh]">
+          {/* Account Section */}
+          <div className="mb-8">
+            <h3 className="text-xs font-bold text-neutral uppercase tracking-widest mb-4">Account</h3>
+            <div className="flex items-center justify-between p-4 bg-canvas rounded-sm border border-border-strong">
+              <div>
+                <p className="text-sm font-bold text-primary">{user?.username || "Username not set"}</p>
+                <p className="text-xs font-medium text-secondary mt-1">{user?.email}</p>
+              </div>
+              <div className="bg-surface-inactive px-2 py-1 rounded-sm text-xs font-bold text-secondary uppercase border border-border">
+                {user?.role}
+              </div>
+            </div>
           </div>
 
-          <div className="space-y-4">
-            <h3 className="text-sm font-medium text-slate-500 dark:text-slate-400 mb-3 uppercase tracking-wider">Preferences</h3>
-            
-            <div className="flex items-center justify-between p-4 bg-slate-50 dark:bg-slate-700/50 rounded-lg border border-slate-200 dark:border-slate-600">
+          {/* Theme Section */}
+          <div className="mb-8">
+            <h3 className="text-xs font-bold text-neutral uppercase tracking-widest mb-4">Appearance</h3>
+            <div className="flex items-center justify-between p-4 bg-canvas rounded-sm border border-border-strong">
               <div className="flex items-center gap-3">
-                <div className={`p-2 rounded-lg ${settings?.dark_mode ? 'bg-indigo-500/20 text-indigo-400' : 'bg-amber-100 text-amber-600'}`}>
+                <div className={`p-2 rounded-sm ${settings?.dark_mode ? 'bg-[#1E1B4B] text-[#818CF8]' : 'bg-[#FFFBEB] text-[#B45309]'}`}>
                   {settings?.dark_mode ? <Moon className="w-5 h-5" /> : <Sun className="w-5 h-5" />}
                 </div>
                 <div>
-                  <p className="font-medium text-slate-800 dark:text-slate-200">Dark Mode</p>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                  <p className="font-bold text-primary text-sm">Dark Mode</p>
+                  <p className="text-xs font-medium text-secondary">
                     Switch between light and dark themes
                   </p>
                 </div>
               </div>
 
               {isLoading ? (
-                <Loader2 className="w-5 h-5 animate-spin text-slate-400" />
+                <Loader2 className="w-5 h-5 animate-spin text-neutral" />
               ) : (
                 <button
                   onClick={handleToggle}
                   disabled={isToggling}
-                  className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2 ${
-                    settings?.dark_mode ? 'bg-accent' : 'bg-slate-300 dark:bg-slate-600'
+                  className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none ${
+                    settings?.dark_mode ? 'bg-accent' : 'bg-border-strong'
                   }`}
                 >
                   <span
-                    className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                    className={`inline-block h-4 w-4 transform rounded-full bg-surface transition-transform ${
                       settings?.dark_mode ? 'translate-x-6' : 'translate-x-1'
                     }`}
                   />
                 </button>
               )}
             </div>
-            
-            <h3 className="text-sm font-medium text-slate-500 dark:text-slate-400 mb-3 mt-6 uppercase tracking-wider">Session</h3>
+          </div>
+
+
+          {/* Session Section */}
+          <div>
+            <h3 className="text-xs font-bold text-neutral uppercase tracking-widest mb-4">Session</h3>
             <button
               onClick={() => setShowLogoutConfirm(true)}
-              className="w-full flex items-center justify-center gap-2 p-3 text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20 hover:bg-red-100 dark:hover:bg-red-900/40 rounded-lg border border-red-100 dark:border-red-900/50 transition-colors font-medium"
+              className="w-full flex items-center justify-center gap-2 p-3 text-[#B91C1C] dark:text-[#EF4444] bg-[#FEF2F2] dark:bg-[#7F1D1D]/20 hover:bg-[#FEE2E2] rounded-sm border border-[#FCA5A5] dark:border-[#7F1D1D] transition-colors font-bold text-sm"
             >
-              <LogOut className="w-5 h-5" />
+              <LogOut className="w-4 h-4" />
               Log Out
             </button>
           </div>
         </div>
 
         {/* Footer */}
-        <div className="px-6 py-4 border-t border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 flex justify-end">
+        <div className="px-6 py-4 border-t border-border bg-canvas flex justify-end">
           <button
             onClick={handleClose}
-            className="px-4 py-2 bg-slate-200 hover:bg-slate-300 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-800 dark:text-white rounded-lg transition-colors font-medium text-sm"
+            className="px-6 py-2 bg-primary hover:bg-[#0A0D11] text-surface rounded-sm transition-colors font-bold text-sm shadow-sm"
           >
             Done
           </button>
