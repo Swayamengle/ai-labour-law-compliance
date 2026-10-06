@@ -58,9 +58,12 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({ message }) => {
     }
   }, [message.content, isTyping, setTypingMessageId]);
 
+  const isCancelledRef = useRef(false);
+
   useEffect(() => {
     // Cleanup speech synthesis when unmounting
     return () => {
+      isCancelledRef.current = true;
       if (isSpeaking && 'speechSynthesis' in window) {
         window.speechSynthesis.cancel();
       }
@@ -74,49 +77,122 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({ message }) => {
     }
 
     if (isSpeaking) {
+      isCancelledRef.current = true;
       window.speechSynthesis.cancel();
       setIsSpeaking(false);
     } else {
+      isCancelledRef.current = false;
       window.speechSynthesis.cancel();
       
       const locale = getVoiceLocale();
       let voices = window.speechSynthesis.getVoices();
       
-      // Preferred order:
-      // 1. Exact locale match (e.g. mr-IN)
-      // 2. Same-language match (e.g. mr-*)
       let selectedVoice = voices.find(v => v.lang === locale) || 
                           voices.find(v => v.lang.startsWith(locale.split('-')[0]));
       
-      // 3 & 4. Hindi fallback voice if exact voice is missing
       if (!selectedVoice && voices.length > 0) {
         selectedVoice = voices.find(v => v.lang === 'hi-IN') || 
                         voices.find(v => v.lang.startsWith('hi-'));
       }
       
-      // If we still don't have a voice and voices array is populated, report failure
       if (!selectedVoice && voices.length > 0) {
         alert(t("voice.ttsNoVoice"));
         return;
       }
 
-      const utterance = new SpeechSynthesisUtterance(message.content);
-      
-      if (selectedVoice) {
-        utterance.voice = selectedVoice;
-        // Use the actual voice's language object so the browser accepts it, 
-        // avoiding "pretending" it's a native voice.
-        utterance.lang = selectedVoice.lang;
-      } else {
-        // As a last resort if voices haven't loaded yet
-        utterance.lang = locale;
+      // Clean Markdown for speech
+      let cleanText = message.content
+        .replace(/```[\s\S]*?```/g, '') // code blocks
+        .replace(/`([^`]+)`/g, '$1') // inline code
+        .replace(/(\*\*|__)(.*?)\1/g, '$2') // bold
+        .replace(/(\*|_)(.*?)\1/g, '$2') // italic
+        .replace(/#+\s/g, '') // headers
+        .replace(/\[([^\]]+)\]\([^\)]+\)/g, '$1') // links -> just text
+        .replace(/(https?:\/\/[^\s]+)/g, ''); // raw urls
+
+      // Safe client-side text chunking
+      const paragraphs = cleanText.split(/\n+/);
+      const chunks: string[] = [];
+      const MAX_LENGTH = 200; // conservative size
+
+      for (const p of paragraphs) {
+        if (!p.trim()) continue;
+        const sentences = p.split(/([.!?।|]+)/);
+        let currentChunk = "";
+
+        for (let i = 0; i < sentences.length; i += 2) {
+          const sentence = sentences[i] + (sentences[i+1] || "");
+          const trimmed = sentence.trim();
+          if (!trimmed) continue;
+
+          if (currentChunk.length + trimmed.length < MAX_LENGTH) {
+            currentChunk += (currentChunk ? " " : "") + trimmed;
+          } else {
+            if (currentChunk) chunks.push(currentChunk);
+            // If the single sentence is still too large, split by commas
+            if (trimmed.length >= MAX_LENGTH) {
+              const subparts = trimmed.split(/([,;:]+)/);
+              let subChunk = "";
+              for (let j = 0; j < subparts.length; j += 2) {
+                const sub = subparts[j] + (subparts[j+1] || "");
+                const subTrimmed = sub.trim();
+                if (!subTrimmed) continue;
+                
+                if (subChunk.length + subTrimmed.length < MAX_LENGTH) {
+                  subChunk += (subChunk ? " " : "") + subTrimmed;
+                } else {
+                  if (subChunk) chunks.push(subChunk);
+                  subChunk = subTrimmed;
+                }
+              }
+              if (subChunk) chunks.push(subChunk);
+              currentChunk = "";
+            } else {
+              currentChunk = trimmed;
+            }
+          }
+        }
+        if (currentChunk) chunks.push(currentChunk);
       }
 
-      utterance.onend = () => setIsSpeaking(false);
-      utterance.onerror = () => setIsSpeaking(false);
+      if (chunks.length === 0) return;
 
       setIsSpeaking(true);
-      window.speechSynthesis.speak(utterance);
+      let chunkIndex = 0;
+
+      const speakNextChunk = () => {
+        if (isCancelledRef.current) return;
+        if (chunkIndex >= chunks.length) {
+          setIsSpeaking(false);
+          return;
+        }
+
+        const utterance = new SpeechSynthesisUtterance(chunks[chunkIndex]);
+        
+        if (selectedVoice) {
+          utterance.voice = selectedVoice;
+          utterance.lang = selectedVoice.lang;
+        } else {
+          utterance.lang = locale;
+        }
+
+        utterance.onend = () => {
+          if (isCancelledRef.current) return;
+          chunkIndex++;
+          // Minimal safe scheduling delay to prevent browser queue instability
+          setTimeout(speakNextChunk, 20);
+        };
+
+        utterance.onerror = (e) => {
+          if (isCancelledRef.current) return;
+          console.error("Speech synthesis chunk error:", e);
+          setIsSpeaking(false);
+        };
+
+        window.speechSynthesis.speak(utterance);
+      };
+
+      speakNextChunk();
     }
   };
 

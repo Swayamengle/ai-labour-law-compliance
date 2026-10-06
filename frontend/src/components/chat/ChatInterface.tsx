@@ -46,50 +46,13 @@ const ChatInterface: React.FC = () => {
   }, [activeChatMessages, activeChatId, isLoadingMessages]);
 
   useEffect(() => {
-    if (SpeechRecognition) {
-      recognitionRef.current = new SpeechRecognition();
-      recognitionRef.current.continuous = true;
-      recognitionRef.current.interimResults = true;
-
-      recognitionRef.current.onresult = (event: any) => {
-        let finalSegment = '';
-        let interimSegment = '';
-        
-        for (let i = 0; i < event.results.length; ++i) {
-          const transcript = event.results[i][0].transcript;
-          if (event.results[i].isFinal) {
-            finalSegment += transcript + ' ';
-          } else {
-            interimSegment += transcript;
-          }
-        }
-        
-        const currentSnapshot = transcriptSnapshotRef.current;
-        const space = currentSnapshot && !currentSnapshot.endsWith(' ') && (finalSegment || interimSegment) ? ' ' : '';
-        setComposerInput(activeChatId, currentSnapshot + space + finalSegment + interimSegment);
-      };
-
-      recognitionRef.current.onend = () => {
-        setIsListening(false);
-      };
-
-      recognitionRef.current.onerror = (event: any) => {
-        console.error("Speech recognition error", event.error);
-        if (event.error === 'not-allowed') {
-          alert(t("voice.micDenied"));
-        } else if (event.error !== 'aborted') {
-          alert(t("voice.micError"));
-        }
-        setIsListening(false);
-      }
-    }
-
     return () => {
       if (recognitionRef.current) {
-        recognitionRef.current.stop();
+        recognitionRef.current.abort();
+        recognitionRef.current = null;
       }
     };
-  }, [activeChatId, setComposerInput, t]); // Adding t is technically needed due to closures, but practically it's stable
+  }, []);
 
   const toggleListening = () => {
     if (!SpeechRecognition) {
@@ -98,20 +61,75 @@ const ChatInterface: React.FC = () => {
     }
 
     if (isListening) {
-      recognitionRef.current?.stop();
+      // USER STOPPED
+      if (recognitionRef.current) {
+        recognitionRef.current.stop();
+        recognitionRef.current = null;
+      }
       setIsListening(false);
     } else {
+      // START NEW SESSION
       try {
         if (recognitionRef.current) {
-          // Snapshot the current input right before we start listening
-          transcriptSnapshotRef.current = getComposerInput(activeChatId);
-          recognitionRef.current.lang = getVoiceLocale();
-          recognitionRef.current.start();
-          setIsListening(true);
+          recognitionRef.current.abort();
         }
+
+        const recognition = new SpeechRecognition();
+        recognition.continuous = true;
+        recognition.interimResults = true;
+        recognition.lang = getVoiceLocale();
+
+        // Snapshot the current input right before we start listening
+        transcriptSnapshotRef.current = getComposerInput(activeChatId);
+
+        recognition.onresult = (event: any) => {
+          let finalSegment = '';
+          let interimSegment = '';
+          
+          for (let i = 0; i < event.results.length; ++i) {
+            const transcript = event.results[i][0].transcript;
+            if (event.results[i].isFinal) {
+              finalSegment += transcript + ' ';
+            } else {
+              interimSegment += transcript;
+            }
+          }
+          
+          const currentSnapshot = transcriptSnapshotRef.current;
+          const space = currentSnapshot && !currentSnapshot.endsWith(' ') && (finalSegment || interimSegment) ? ' ' : '';
+          setComposerInput(activeChatId, currentSnapshot + space + finalSegment + interimSegment);
+        };
+
+        recognition.onend = () => {
+          // NATURAL END
+          if (recognitionRef.current === recognition) {
+            setIsListening(false);
+            recognitionRef.current = null;
+          }
+        };
+
+        recognition.onerror = (event: any) => {
+          console.error("Speech recognition error", event.error);
+          if (event.error === 'not-allowed') {
+            alert(t("voice.micDenied"));
+          } else if (event.error !== 'aborted') {
+            alert(t("voice.micError"));
+          }
+          if (recognitionRef.current === recognition) {
+            setIsListening(false);
+            recognitionRef.current = null;
+          }
+        };
+
+        recognitionRef.current = recognition;
+        recognition.start();
+        setIsListening(true);
       } catch (err) {
         console.error(err);
-        recognitionRef.current?.stop();
+        if (recognitionRef.current) {
+          recognitionRef.current.abort();
+          recognitionRef.current = null;
+        }
         setIsListening(false);
       }
     }
