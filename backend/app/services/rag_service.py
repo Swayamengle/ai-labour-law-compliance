@@ -23,6 +23,33 @@ import logging
 from typing import Any, Dict, List, Optional
 
 from app.models.message import Message, MessageRole
+
+def append_language_instruction(prompt: str, preferred_language: str) -> str:
+    if not preferred_language or preferred_language == "en":
+        return prompt
+        
+    instructions = {
+        "hi": "Hindi",
+        "mr": "Marathi",
+        "gu": "Gujarati",
+        "bn": "Bengali",
+        "ta": "Tamil",
+        "te": "Telugu",
+        "kn": "Kannada",
+        "ml": "Malayalam",
+        "pa": "Punjabi"
+    }
+    lang_name = instructions.get(preferred_language)
+    if not lang_name:
+        return prompt
+        
+    instruction = (
+        f"\n\nIMPORTANT LANGUAGE INSTRUCTION:\n"
+        f"Respond to the user in {lang_name}. "
+        f"Preserve official Indian legislation names, Act names, section numbers, "
+        f"and important legal terminology accurately. Explain the meaning naturally in {lang_name}."
+    )
+    return prompt + instruction
 from app.services.gemini_service import generate_answer
 from app.services.query_service import generate_query_embedding
 from app.services.vector_store_service import search_collection_chunks, search_similar_chunks
@@ -194,7 +221,7 @@ def _build_prompt(question: str, chunks: List[Dict[str, Any]], history: Optional
     return _PROMPT_TEMPLATE.format(context=context, question=question, history_block=history_block)
 
 
-def answer_question(question: str, document_id: int, history: Optional[List[Message]] = None) -> Dict[str, Any]:
+def answer_question(question: str, document_id: int, history: Optional[List[Message]] = None, preferred_language: str = "en") -> Dict[str, Any]:
     """
     Answer a user's question using the full RAG pipeline: embed the
     question, retrieve the most relevant contract chunks, and generate a
@@ -301,6 +328,7 @@ def answer_question(question: str, document_id: int, history: Optional[List[Mess
 
     # Step 3: build the prompt and generate the answer.
     prompt = _build_prompt(question, search_results, history=history)
+    prompt = append_language_instruction(prompt, preferred_language)
 
     try:
         answer = generate_answer(prompt)
@@ -348,7 +376,7 @@ def _build_labour_law_prompt(question: str, chunks: List[Dict[str, Any]]) -> str
     return _LABOUR_LAW_PROMPT_TEMPLATE.format(context=context, question=question)
 
 
-def answer_labour_law_question(question: str) -> Dict[str, Any]:
+def answer_labour_law_question(question: str, preferred_language: str = "en") -> Dict[str, Any]:
     """
     Answer a general Indian labour-law question using ONLY the
     developer-owned `labour_laws` ChromaDB collection - independent of
@@ -474,6 +502,7 @@ def answer_labour_law_question(question: str) -> Dict[str, Any]:
 
     # Step 3: build the prompt and generate the answer.
     prompt = _build_labour_law_prompt(question, search_results)
+    prompt = append_language_instruction(prompt, preferred_language)
 
     try:
         answer = generate_answer(prompt)
@@ -690,7 +719,7 @@ def _build_labour_law_query(question: str, contract_results: List[Dict[str, Any]
     return f"{question} Contract facts: {facts}"
 
 
-def answer_hybrid_question(question: str, document_id: int, history: Optional[List[Message]] = None) -> Dict[str, Any]:
+def answer_hybrid_question(question: str, document_id: int, history: Optional[List[Message]] = None, preferred_language: str = "en") -> Dict[str, Any]:
     """
     Answer a compliance/legal-comparison question by retrieving from
     BOTH the user's active document (employment_contracts, scoped to
@@ -849,6 +878,7 @@ def answer_hybrid_question(question: str, document_id: int, history: Optional[Li
 
     # Step 3: build the combined, labeled prompt and generate the answer.
     prompt = _build_hybrid_prompt(question, document_results, labour_law_results, history=history)
+    prompt = append_language_instruction(prompt, preferred_language)
 
     try:
         answer = generate_answer(prompt)

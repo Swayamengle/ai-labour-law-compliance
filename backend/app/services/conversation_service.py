@@ -178,10 +178,16 @@ def send_message(
     active_document = _load_active_document(db, chat.id)
 
     try:
+        preferred_language = current_user.settings.preferred_language if current_user.settings else "en"
+    except Exception:
+        preferred_language = "en"
+        
+    try:
         result = ai_decision_service.resolve_answer(
             question=message_text,
             history=history,
             active_document=active_document,
+            preferred_language=preferred_language,
         )
     except Exception as e:
         logger.exception(

@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useChat } from '../../context/ChatContext';
+import { useTranslation } from '../../hooks/useTranslation';
 import MessageBubble from './MessageBubble';
 import { Send, Loader2, Mic, MicOff } from 'lucide-react';
 
@@ -8,19 +9,21 @@ const SpeechRecognition = (window as any).SpeechRecognition || (window as any).w
 
 const ChatInterface: React.FC = () => {
   const { activeChatId, activeChatMessages, isLoadingMessages, sendMessage, getComposerInput, setComposerInput } = useChat();
+  const { t, getVoiceLocale } = useTranslation();
   const input = getComposerInput(activeChatId);
   const [isSending, setIsSending] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
-  
+
   // Voice to text state
   const [isListening, setIsListening] = useState(false);
   const recognitionRef = useRef<any>(null);
+  const transcriptSnapshotRef = useRef<string>('');
 
   const scrollToBottom = (force = false, behavior: 'auto' | 'smooth' = 'smooth') => {
     if (!containerRef.current) return;
     const { scrollTop, scrollHeight, clientHeight } = containerRef.current;
-    
+
     const isNearBottom = scrollHeight - scrollTop - clientHeight < 100;
     if (force || isNearBottom) {
       messagesEndRef.current?.scrollIntoView({ behavior });
@@ -49,49 +52,67 @@ const ChatInterface: React.FC = () => {
       recognitionRef.current.interimResults = true;
 
       recognitionRef.current.onresult = (event: any) => {
-        let finalTranscript = '';
-        for (let i = event.resultIndex; i < event.results.length; ++i) {
+        let finalSegment = '';
+        let interimSegment = '';
+        
+        for (let i = 0; i < event.results.length; ++i) {
+          const transcript = event.results[i][0].transcript;
           if (event.results[i].isFinal) {
-            finalTranscript += event.results[i][0].transcript + ' ';
+            finalSegment += transcript + ' ';
+          } else {
+            interimSegment += transcript;
           }
         }
-        if (finalTranscript) {
-          setComposerInput(activeChatId, (prev: string) => prev + finalTranscript);
-        }
+        
+        const currentSnapshot = transcriptSnapshotRef.current;
+        const space = currentSnapshot && !currentSnapshot.endsWith(' ') && (finalSegment || interimSegment) ? ' ' : '';
+        setComposerInput(activeChatId, currentSnapshot + space + finalSegment + interimSegment);
       };
 
       recognitionRef.current.onend = () => {
         setIsListening(false);
       };
-      
+
       recognitionRef.current.onerror = (event: any) => {
         console.error("Speech recognition error", event.error);
+        if (event.error === 'not-allowed') {
+          alert(t("voice.micDenied"));
+        } else if (event.error !== 'aborted') {
+          alert(t("voice.micError"));
+        }
         setIsListening(false);
       }
     }
-    
+
     return () => {
       if (recognitionRef.current) {
         recognitionRef.current.stop();
       }
     };
-  }, [activeChatId, setComposerInput]);
+  }, [activeChatId, setComposerInput, t]); // Adding t is technically needed due to closures, but practically it's stable
 
   const toggleListening = () => {
     if (!SpeechRecognition) {
-      alert("Speech recognition is not supported in this browser.");
+      alert(t("voice.unsupported"));
       return;
     }
-    
+
     if (isListening) {
       recognitionRef.current?.stop();
       setIsListening(false);
     } else {
       try {
-        recognitionRef.current?.start();
-        setIsListening(true);
+        if (recognitionRef.current) {
+          // Snapshot the current input right before we start listening
+          transcriptSnapshotRef.current = getComposerInput(activeChatId);
+          recognitionRef.current.lang = getVoiceLocale();
+          recognitionRef.current.start();
+          setIsListening(true);
+        }
       } catch (err) {
         console.error(err);
+        recognitionRef.current?.stop();
+        setIsListening(false);
       }
     }
   };
@@ -108,11 +129,11 @@ const ChatInterface: React.FC = () => {
     const message = input.trim();
     setComposerInput(activeChatId, ''); // Clear the composer synchronously
     setIsSending(true);
-    
+
     setTimeout(() => scrollToBottom(true), 50);
-    
+
     await sendMessage(message);
-    
+
     setIsSending(false);
     setTimeout(() => scrollToBottom(true), 50);
   };
@@ -125,7 +146,7 @@ const ChatInterface: React.FC = () => {
       </div>
 
       {/* Messages */}
-      <div 
+      <div
         ref={containerRef}
         className="flex-1 overflow-y-auto bg-canvas transition-colors min-h-0"
       >
@@ -136,7 +157,7 @@ const ChatInterface: React.FC = () => {
         ) : activeChatMessages.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-full text-secondary p-8 text-center space-y-4">
             <p className="max-w-md font-bold">
-              Start by uploading an employment contract from the panel on the right, or ask a general legal question.
+              {t("chat.empty")}
             </p>
           </div>
         ) : (
@@ -144,20 +165,6 @@ const ChatInterface: React.FC = () => {
             {activeChatMessages.map((msg) => (
               <MessageBubble key={msg.id} message={msg} />
             ))}
-            {isSending && (
-              <div className="py-6 bg-surface border-y border-border transition-colors">
-                <div className="max-w-4xl mx-auto px-4 flex gap-4 md:gap-6">
-                   <div className="flex-shrink-0 mt-1">
-                      <div className="w-8 h-8 bg-primary text-surface rounded-sm flex items-center justify-center shadow-sm">
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                      </div>
-                   </div>
-                   <div className="flex-1 min-w-0 flex items-center">
-                      <span className="text-secondary text-sm font-bold animate-pulse">Analyzing...</span>
-                   </div>
-                </div>
-              </div>
-            )}
             <div ref={messagesEndRef} />
           </div>
         )}
@@ -170,7 +177,7 @@ const ChatInterface: React.FC = () => {
             <textarea
               value={input}
               onChange={(e) => setComposerInput(activeChatId, e.target.value)}
-              placeholder="Ask about compliance or request a PDF report..."
+              placeholder={t("chat.placeholder")}
               className="w-full max-h-32 min-h-[56px] py-3.5 pl-4 pr-24 resize-none focus:outline-none bg-transparent text-primary placeholder-neutral font-bold"
               rows={1}
               onKeyDown={(e) => {
@@ -184,16 +191,15 @@ const ChatInterface: React.FC = () => {
               <button
                 type="button"
                 onClick={toggleListening}
-                className={`p-2 rounded-sm transition-colors ${
-                  isListening 
-                    ? 'bg-[#FEF2F2] dark:bg-[#7F1D1D]/20 text-[#B91C1C] dark:text-[#F87171]' 
+                className={`p-2 rounded-sm transition-colors ${isListening
+                    ? 'bg-[#FEF2F2] dark:bg-[#7F1D1D]/20 text-[#B91C1C] dark:text-[#F87171]'
                     : 'bg-surface text-secondary hover:text-primary'
-                }`}
+                  }`}
                 title={isListening ? "Stop Listening" : "Voice Input"}
               >
                 {isListening ? <MicOff className="w-5 h-5 animate-pulse" /> : <Mic className="w-5 h-5" />}
               </button>
-              
+
               <button
                 type="submit"
                 disabled={!input.trim() || isSending}

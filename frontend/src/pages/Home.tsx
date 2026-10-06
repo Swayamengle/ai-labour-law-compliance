@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { useSettings } from '../context/SettingsContext';
+import { useTranslation } from '../hooks/useTranslation';
 import PublicFooter from '../components/public/PublicFooter';
 import { 
   Scale, 
@@ -17,7 +19,8 @@ import {
   Building2,
   Gavel,
   Cpu,
-  Database
+  Database,
+  Globe
 } from 'lucide-react';
 
 // Scroll reveal hook for ONE-TIME animations
@@ -74,14 +77,15 @@ const SlideIn: React.FC<{ children: React.ReactNode; direction?: 'left' | 'right
 
 // Interactive Carousel for Capabilities
 const ProcessingCarousel = () => {
+  const { t } = useTranslation();
   const [activeState, setActiveState] = useState(0);
   const states = [
-    { label: "Document Uploaded", color: "bg-[#334155]", text: "text-white", icon: FileText, border: "border-[#475569]" },
-    { label: "Extracting Text", color: "bg-accent/20", text: "text-accent", icon: FileSearch, border: "border-accent/50" },
-    { label: "Retrieving Legal Context", color: "bg-[#2563EB]/20", text: "text-[#60A5FA]", icon: Database, border: "border-[#2563EB]/50" },
-    { label: "Analyzing Clauses", color: "bg-[#8B5CF6]/20", text: "text-[#A78BFA]", icon: Cpu, border: "border-[#8B5CF6]/50" },
-    { label: "Risk Identified", color: "bg-[#E11D48]/20", text: "text-[#FB7185]", icon: AlertTriangle, border: "border-[#E11D48]/50" },
-    { label: "Recommendation Ready", color: "bg-[#10B981]/20", text: "text-[#34D399]", icon: ShieldCheck, border: "border-[#10B981]/50" }
+    { label: t("pipeline.docUploaded"), color: "bg-[#334155]", text: "text-white", icon: FileText, border: "border-[#475569]" },
+    { label: t("pipeline.extracting"), color: "bg-accent/20", text: "text-accent", icon: FileSearch, border: "border-accent/50" },
+    { label: t("pipeline.retrieving"), color: "bg-[#2563EB]/20", text: "text-[#60A5FA]", icon: Database, border: "border-[#2563EB]/50" },
+    { label: t("pipeline.analyzing"), color: "bg-[#8B5CF6]/20", text: "text-[#A78BFA]", icon: Cpu, border: "border-[#8B5CF6]/50" },
+    { label: t("pipeline.risk"), color: "bg-[#E11D48]/20", text: "text-[#FB7185]", icon: AlertTriangle, border: "border-[#E11D48]/50" },
+    { label: t("pipeline.recommendation"), color: "bg-[#10B981]/20", text: "text-[#34D399]", icon: ShieldCheck, border: "border-[#10B981]/50" }
   ];
 
   useEffect(() => {
@@ -93,7 +97,7 @@ const ProcessingCarousel = () => {
 
   return (
     <div className="bg-[#0B1120] border border-[#334155] rounded-md h-full relative overflow-hidden flex flex-col p-6 shadow-inner">
-      <h3 className="text-sm font-bold text-[#94A3B8] uppercase tracking-widest mb-6 shrink-0">Analysis Pipeline</h3>
+      <h3 className="text-sm font-bold text-[#94A3B8] uppercase tracking-widest mb-6 shrink-0">{t("pipeline.title")}</h3>
       
       <div className="flex-1 flex flex-col justify-center gap-4 relative z-10">
         {states.map((st, idx) => {
@@ -130,6 +134,7 @@ const ProcessingCarousel = () => {
 
 // Animated Workflow Pipeline
 const WorkflowPipeline = () => {
+  const { t } = useTranslation();
   const { ref, inView } = useInView(0.5);
   const [activeStep, setActiveStep] = useState(-1);
   
@@ -145,11 +150,11 @@ const WorkflowPipeline = () => {
   }, [inView, activeStep]);
 
   const steps = [
-    { num: "01", title: "UPLOAD", desc: "Upload an employment contract or related PDF document." },
-    { num: "02", title: "PROCESS", desc: "The system extracts and processes the document text." },
-    { num: "03", title: "RETRIEVE", desc: "Relevant legal context is retrieved via our RAG pipeline." },
-    { num: "04", title: "ANALYZE", desc: "AI analyzes the contract using the retrieved context." },
-    { num: "05", title: "UNDERSTAND", desc: "Receive an explainable compliance analysis report." }
+    { num: "01", title: t("step.upload"), desc: t("step.uploadDesc") },
+    { num: "02", title: t("step.process"), desc: t("step.processDesc") },
+    { num: "03", title: t("step.retrieve"), desc: t("step.retrieveDesc") },
+    { num: "04", title: t("step.analyze"), desc: t("step.analyzeDesc") },
+    { num: "05", title: t("step.understand"), desc: t("step.understandDesc") }
   ];
 
   return (
@@ -191,7 +196,9 @@ const WorkflowPipeline = () => {
 };
 
 const Home: React.FC = () => {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user } = useAuth();
+  const { settings, changeLanguage, guestLanguage } = useSettings();
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -243,10 +250,30 @@ const Home: React.FC = () => {
           <nav className="hidden md:flex items-center gap-8 text-sm font-bold text-[#94A3B8]">
             {['why', 'how-it-works', 'capabilities', 'users'].map((id) => (
               <a key={id} href={`#${id}`} className="hover:text-white transition-colors relative group">
-                {id.replace(/-/g, ' ').replace(/\b\w/g, l => l.toUpperCase())}
+                {t(`nav.${id.replace(/-([a-z])/g, (g) => g[1].toUpperCase())}`)}
                 <span className="absolute -bottom-1.5 left-0 w-0 h-0.5 bg-accent transition-all duration-300 group-hover:w-full"></span>
               </a>
             ))}
+            <div className="relative flex items-center gap-1 group">
+              <Globe className="w-4 h-4 text-[#94A3B8]" />
+              <select
+                value={user ? settings?.preferred_language || 'en' : guestLanguage}
+                onChange={(e) => changeLanguage(e.target.value)}
+                className="bg-transparent text-[#94A3B8] hover:text-white transition-colors cursor-pointer outline-none appearance-none font-bold"
+                style={{ WebkitAppearance: 'none', MozAppearance: 'none' }}
+              >
+                <option value="en" className="bg-[#0F172A]">English</option>
+                <option value="hi" className="bg-[#0F172A]">हिन्दी</option>
+                <option value="mr" className="bg-[#0F172A]">मराठी</option>
+                <option value="gu" className="bg-[#0F172A]">ગુજરાતી</option>
+                <option value="bn" className="bg-[#0F172A]">বাংলা</option>
+                <option value="ta" className="bg-[#0F172A]">தமிழ்</option>
+                <option value="te" className="bg-[#0F172A]">తెలుగు</option>
+                <option value="kn" className="bg-[#0F172A]">ಕನ್ನಡ</option>
+                <option value="ml" className="bg-[#0F172A]">മലയാളം</option>
+                <option value="pa" className="bg-[#0F172A]">ਪੰਜਾਬੀ</option>
+              </select>
+            </div>
           </nav>
 
           <div className="hidden md:flex items-center gap-4">
@@ -255,13 +282,13 @@ const Home: React.FC = () => {
                 onClick={() => navigate('/app')}
                 className="bg-accent hover:bg-accent-hover text-white px-5 py-2 rounded-sm text-sm font-bold transition-colors shadow-sm"
               >
-                Go to Workspace
+                {t("nav.goToWorkspace")}
               </button>
             ) : (
               <>
-                <Link to="/login" className="text-[#94A3B8] hover:text-white font-bold text-sm transition-colors">Sign In</Link>
+                <Link to="/login" className="text-[#94A3B8] hover:text-white font-bold text-sm transition-colors">{t("nav.signIn")}</Link>
                 <Link to="/signup" className="bg-accent hover:bg-accent-hover text-white px-5 py-2 rounded-sm text-sm font-bold transition-colors shadow-[0_4px_14px_0_rgba(20,184,166,0.39)]">
-                  Register
+                  {t("nav.register")}
                 </Link>
               </>
             )}
@@ -277,16 +304,36 @@ const Home: React.FC = () => {
           <div className="px-4 space-y-4">
             {['why', 'how-it-works', 'capabilities', 'users'].map((id) => (
               <a key={id} href={`#${id}`} className="block text-[#94A3B8] hover:text-white font-bold" onClick={() => setMobileMenuOpen(false)}>
-                {id.replace(/-/g, ' ').replace(/\b\w/g, l => l.toUpperCase())}
+                {t(`nav.${id.replace(/-([a-z])/g, (g) => g[1].toUpperCase())}`)}
               </a>
             ))}
             <div className="pt-4 border-t border-[#1E293B] flex flex-col gap-3">
+              <div className="flex items-center justify-between py-2 border-b border-[#1E293B] mb-2">
+                <span className="text-white font-bold flex items-center gap-2"><Globe className="w-4 h-4 text-[#94A3B8]" /> {t("nav.language")}</span>
+                <select
+                  value={user ? settings?.preferred_language || 'en' : guestLanguage}
+                  onChange={(e) => changeLanguage(e.target.value)}
+                  className="bg-transparent text-accent cursor-pointer outline-none font-bold text-right"
+                  style={{ WebkitAppearance: 'none', MozAppearance: 'none' }}
+                >
+                  <option value="en" className="bg-[#0F172A]">English</option>
+                  <option value="hi" className="bg-[#0F172A]">हिन्दी</option>
+                  <option value="mr" className="bg-[#0F172A]">मराठी</option>
+                  <option value="gu" className="bg-[#0F172A]">ગુજરાતી</option>
+                  <option value="bn" className="bg-[#0F172A]">বাংলা</option>
+                  <option value="ta" className="bg-[#0F172A]">தமிழ்</option>
+                  <option value="te" className="bg-[#0F172A]">తెలుగు</option>
+                  <option value="kn" className="bg-[#0F172A]">ಕನ್ನಡ</option>
+                  <option value="ml" className="bg-[#0F172A]">മലയാളം</option>
+                  <option value="pa" className="bg-[#0F172A]">ਪੰਜਾਬੀ</option>
+                </select>
+              </div>
               {isAuthenticated ? (
-                <button onClick={() => navigate('/app')} className="bg-accent text-white py-2 rounded-sm font-bold w-full">Go to Workspace</button>
+                <button onClick={() => navigate('/app')} className="bg-accent text-white py-2 rounded-sm font-bold w-full">{t("nav.goToWorkspace")}</button>
               ) : (
                 <>
-                  <Link to="/login" className="text-center text-white font-bold py-2 border border-[#334155] rounded-sm w-full">Sign In</Link>
-                  <Link to="/signup" className="bg-accent text-white text-center py-2 rounded-sm font-bold w-full">Register</Link>
+                  <Link to="/login" className="text-center text-white font-bold py-2 border border-[#334155] rounded-sm w-full">{t("nav.signIn")}</Link>
+                  <Link to="/signup" className="bg-accent text-white text-center py-2 rounded-sm font-bold w-full">{t("nav.register")}</Link>
                 </>
               )}
             </div>
@@ -309,21 +356,21 @@ const Home: React.FC = () => {
               </div>
               
               <h1 className="text-4xl md:text-5xl lg:text-6xl font-extrabold tracking-tight text-white leading-[1.15] mb-6">
-                AI-Powered <span className="text-transparent bg-clip-text bg-gradient-to-r from-accent to-[#2DD4BF]">Labour Law</span> Compliance
+                {t("hero.title1")} <span className="text-transparent bg-clip-text bg-gradient-to-r from-accent to-[#2DD4BF]">{t("hero.title2")}</span> {t("hero.title3")}
               </h1>
               <p className="text-lg text-[#94A3B8] mb-10 max-w-xl leading-relaxed font-medium">
-                Analyze employment contracts. Detect potential compliance risks. Get explainable recommendations backed by an official Indian Labour Law knowledge base.
+                {t("hero.desc")}
               </p>
               
               <div className="flex flex-wrap gap-4">
                 {isAuthenticated ? (
                   <button onClick={() => navigate('/app')} className="bg-accent hover:bg-accent-hover text-white px-8 py-3.5 rounded-sm font-bold flex items-center gap-2 transition-colors shadow-[0_0_20px_rgba(20,184,166,0.3)] group">
-                    Go to Workspace <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
+                    {t("hero.goToWorkspace")} <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
                   </button>
                 ) : (
                   <>
                     <button onClick={() => navigate('/signup')} className="bg-accent hover:bg-accent-hover text-white px-8 py-3.5 rounded-sm font-bold flex items-center gap-2 transition-colors shadow-[0_0_20px_rgba(20,184,166,0.3)] group">
-                      Get Started <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
+                      {t("hero.getStarted")} <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
                     </button>
                     <button onClick={() => navigate('/login')} className="bg-[#1E293B] hover:bg-[#334155] border border-[#475569] text-white px-8 py-3.5 rounded-sm font-bold transition-colors">
                       Sign In

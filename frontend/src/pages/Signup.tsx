@@ -3,7 +3,10 @@ import { Link, useNavigate, Navigate } from 'react-router-dom';
 import { Scale, Loader2, Eye, EyeOff, AlertCircle, Home, Check } from 'lucide-react';
 import { authApi } from '../api/auth';
 import { useAuth } from '../context/AuthContext';
-const PageLayout = ({ children, isTerms = false }: { children: React.ReactNode, isTerms?: boolean }) => (
+import { useTranslation } from '../hooks/useTranslation';
+const PageLayout = ({ children, isTerms = false }: { children: React.ReactNode, isTerms?: boolean }) => {
+  const { t } = useTranslation();
+  return (
   <div className="min-h-screen bg-[#0F172A] flex flex-col justify-center py-12 sm:px-6 lg:px-8 font-sans text-white relative selection:bg-accent/30 overflow-hidden">
     {/* Subtle Background Pattern & Glow */}
     <div className="absolute inset-0 opacity-[0.02] bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAiIGhlaWdodD0iMjAiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGNpcmNsZSBjeD0iMiIgY3k9IjIiIHI9IjIiIGZpbGw9IiNmZmYiLz48L3N2Zz4=')] pointer-events-none"></div>
@@ -49,11 +52,11 @@ const PageLayout = ({ children, isTerms = false }: { children: React.ReactNode, 
       
       {!isTerms && (
         <>
-          <h2 className="text-center text-3xl font-bold tracking-tight text-white mb-2">Create your account</h2>
+          <h2 className="text-center text-3xl font-bold tracking-tight text-white mb-2">{t("auth.createAccount")}</h2>
           <p className="mt-2 text-center text-sm font-medium text-[#94A3B8] mb-8">
             Already have an account?{' '}
             <Link to="/login" className="font-bold text-white hover:text-accent transition-colors underline underline-offset-4">
-              Log In
+              {t("auth.login")}
             </Link>
           </p>
         </>
@@ -63,7 +66,9 @@ const PageLayout = ({ children, isTerms = false }: { children: React.ReactNode, 
     </div>
   </div>
 );
+}
 const Signup: React.FC = () => {
+  const { t } = useTranslation();
   const [fullName, setFullName] = useState('');
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
@@ -287,7 +292,7 @@ const Signup: React.FC = () => {
           )}
           
           <div>
-            <label htmlFor="register-fullName" className="block text-sm font-bold text-white">Full Name</label>
+            <label htmlFor="register-fullName" className="block text-sm font-bold text-white">{t("auth.fullName")}</label>
             <div className="mt-1">
               <input
                 id="register-fullName"
@@ -296,7 +301,7 @@ const Signup: React.FC = () => {
                 autoComplete="name"
                 required
                 maxLength={256}
-                placeholder="Enter your full name"
+                placeholder={t("auth.fullName")}
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 className="appearance-none block w-full px-3 py-2.5 border border-[#475569] rounded-sm shadow-sm bg-[#0F172A] text-white placeholder-[#64748B] focus:outline-none focus:ring-1 focus:ring-accent focus:border-accent sm:text-sm transition-colors"
@@ -305,7 +310,7 @@ const Signup: React.FC = () => {
           </div>
 
           <div>
-            <label htmlFor="register-username" className="block text-sm font-bold text-white">Username</label>
+            <label htmlFor="register-username" className="block text-sm font-bold text-white">{t("auth.username")}</label>
             <div className="mt-1">
               <input
                 id="register-username"
@@ -313,7 +318,7 @@ const Signup: React.FC = () => {
                 type="text"
                 autoComplete="username"
                 required
-                placeholder="Enter your username"
+                placeholder={t("auth.username")}
                 value={username}
                 onChange={(e) => {
                   const val = e.target.value.replace(/[^A-Za-z0-9_]/g, '');
@@ -328,7 +333,7 @@ const Signup: React.FC = () => {
           </div>
 
           <div>
-            <label htmlFor="register-email" className="block text-sm font-bold text-white">Email address</label>
+            <label htmlFor="register-email" className="block text-sm font-bold text-white">{t("auth.email")}</label>
             <div className="mt-1">
               <input
                 id="register-email"
@@ -336,7 +341,7 @@ const Signup: React.FC = () => {
                 type="email"
                 autoComplete="email"
                 required
-                placeholder="Enter your email"
+                placeholder={t("auth.email")}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 className="appearance-none block w-full px-3 py-2.5 border border-[#475569] rounded-sm shadow-sm bg-[#0F172A] text-white placeholder-[#64748B] focus:outline-none focus:ring-1 focus:ring-accent focus:border-accent sm:text-sm transition-colors"
@@ -363,7 +368,7 @@ const Signup: React.FC = () => {
           </div>
 
           <div>
-            <label htmlFor="register-password" className="block text-sm font-bold text-white">Password</label>
+            <label htmlFor="register-password" className="block text-sm font-bold text-white">{t("auth.password")}</label>
             <div className="mt-1 relative">
               <input
                 id="register-password"
@@ -371,7 +376,7 @@ const Signup: React.FC = () => {
                 type={showPassword ? "text" : "password"}
                 autoComplete="new-password"
                 required
-                placeholder="Enter your password"
+                placeholder={t("auth.password")}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 className="appearance-none block w-full px-3 py-2.5 pr-10 border border-[#475569] rounded-sm shadow-sm bg-[#0F172A] text-white placeholder-[#64748B] focus:outline-none focus:ring-1 focus:ring-accent focus:border-accent sm:text-sm transition-colors"
@@ -388,7 +393,7 @@ const Signup: React.FC = () => {
           </div>
 
           <div>
-            <label htmlFor="register-confirmPassword" className="block text-sm font-bold text-white">Confirm Password</label>
+            <label htmlFor="register-confirmPassword" className="block text-sm font-bold text-white">{t("auth.confirmPassword")}</label>
             <div className="mt-1 relative">
               <input
                 id="register-confirmPassword"
@@ -396,7 +401,7 @@ const Signup: React.FC = () => {
                 type={showConfirmPassword ? "text" : "password"}
                 autoComplete="new-password"
                 required
-                placeholder="Confirm your password"
+                placeholder={t("auth.confirmPassword")}
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 className="appearance-none block w-full px-3 py-2.5 pr-10 border border-[#475569] rounded-sm shadow-sm bg-[#0F172A] text-white placeholder-[#64748B] focus:outline-none focus:ring-1 focus:ring-accent focus:border-accent sm:text-sm transition-colors"
@@ -419,7 +424,7 @@ const Signup: React.FC = () => {
               className="w-full flex justify-center items-center gap-2 py-3 px-4 border border-transparent rounded-sm shadow-[0_0_15px_rgba(20,184,166,0.2)] text-sm font-bold text-white bg-accent hover:bg-accent-hover focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-accent focus:ring-offset-[#0F172A] disabled:opacity-50 disabled:cursor-not-allowed transition-all"
             >
               {isLoading && <Loader2 className="w-4 h-4 animate-spin" />}
-              {isLoading ? 'Creating account...' : 'Create Account'}
+              {isLoading ? t("auth.createAccount") + '...' : t("auth.createAccount")}
             </button>
           </div>
         </form>

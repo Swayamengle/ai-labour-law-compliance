@@ -46,6 +46,8 @@ export interface Message {
   response_metadata?: any;
   sources?: Citation[];
   created_at: string;
+  isGenerating?: boolean;
+  isTyping?: boolean;
 }
 
 export interface Chat {

@@ -3,6 +3,7 @@ import { Link, useNavigate, Navigate } from 'react-router-dom';
 import { Scale, Loader2, Eye, EyeOff, AlertCircle, Home } from 'lucide-react';
 import { authApi } from '../api/auth';
 import { useAuth } from '../context/AuthContext';
+import { useTranslation } from '../hooks/useTranslation';
 
 const Login: React.FC = () => {
   const [username, setUsername] = useState('');
@@ -11,6 +12,7 @@ const Login: React.FC = () => {
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const { login, isAuthenticated } = useAuth();
+  const { t } = useTranslation();
   const navigate = useNavigate();
 
   // Redirect if already logged in
@@ -23,7 +25,7 @@ const Login: React.FC = () => {
     setError('');
 
     if (!username.trim() || !password) {
-      setError('Please enter both username and password.');
+      setError(t('auth.requiredField') + ' - Username & Password');
       return;
     }
 
@@ -36,11 +38,11 @@ const Login: React.FC = () => {
     } catch (err: any) {
       const status = err.response?.status;
       if (status === 401 || status === 404) {
-        setError('Invalid username or password.');
+        setError(t('auth.loginFailed'));
       } else if (!err.response) {
-        setError('Unable to connect to the server. Make sure the backend is running.');
+        setError(t('auth.somethingWentWrong'));
       } else {
-        setError('An error occurred during login. Please try again.');
+        setError(t('auth.somethingWentWrong'));
       }
     } finally {
       setIsLoading(false);
@@ -96,9 +98,9 @@ const Login: React.FC = () => {
           Welcome back
         </h2>
         <p className="mt-2 text-center text-sm font-medium text-[#94A3B8]">
-          Don't have an account?{' '}
+          {t("auth.createAccount")}{' '}
           <Link to="/signup" className="font-bold text-white hover:text-accent transition-colors underline underline-offset-4">
-            Register here
+            {t("auth.register")}
           </Link>
         </p>
       </div>
@@ -115,7 +117,7 @@ const Login: React.FC = () => {
             
             <div>
               <label htmlFor="username" className="block text-sm font-bold text-white">
-                Username
+                {t("auth.username")}
               </label>
               <div className="mt-1">
                 <input
@@ -124,7 +126,7 @@ const Login: React.FC = () => {
                   type="text"
                   autoComplete="username"
                   required
-                  placeholder="Enter your username"
+                  placeholder={t("auth.username")}
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
                   className="appearance-none block w-full px-3 py-2.5 border border-[#475569] rounded-sm shadow-sm bg-[#0F172A] text-white placeholder-[#64748B] focus:outline-none focus:ring-1 focus:ring-accent focus:border-accent sm:text-sm transition-colors"
@@ -135,11 +137,11 @@ const Login: React.FC = () => {
             <div>
               <div className="flex items-center justify-between">
                 <label htmlFor="password" className="block text-sm font-bold text-white">
-                  Password
+                  {t("auth.password")}
                 </label>
                 <div className="text-sm">
                   <Link to="/forgot-password" className="font-bold text-[#94A3B8] hover:text-white transition-colors">
-                    Forgot your password?
+                    {t("auth.forgotPassword")}
                   </Link>
                 </div>
               </div>
@@ -150,7 +152,7 @@ const Login: React.FC = () => {
                   type={showPassword ? "text" : "password"}
                   autoComplete="current-password"
                   required
-                  placeholder="Enter your password"
+                  placeholder={t("auth.password")}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   className="appearance-none block w-full px-3 py-2.5 pr-10 border border-[#475569] rounded-sm shadow-sm bg-[#0F172A] text-white placeholder-[#64748B] focus:outline-none focus:ring-1 focus:ring-accent focus:border-accent sm:text-sm transition-colors"
@@ -184,7 +186,7 @@ const Login: React.FC = () => {
                 className="w-full flex justify-center items-center gap-2 py-3 px-4 border border-transparent rounded-sm shadow-[0_0_15px_rgba(20,184,166,0.2)] text-sm font-bold text-white bg-accent hover:bg-accent-hover focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-accent focus:ring-offset-[#0F172A] disabled:opacity-50 disabled:cursor-not-allowed transition-all"
               >
                 {isLoading && <Loader2 className="w-4 h-4 animate-spin" />}
-                {isLoading ? 'Signing in...' : 'Sign In'}
+                {isLoading ? t("auth.signIn") + '...' : t("auth.signIn")}
               </button>
             </div>
           </form>

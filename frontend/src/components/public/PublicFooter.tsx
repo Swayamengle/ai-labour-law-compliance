@@ -1,8 +1,11 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Scale } from 'lucide-react';
+import { useTranslation } from '../../hooks/useTranslation';
 
 const PublicFooter: React.FC = () => {
+  const { t } = useTranslation();
+
   return (
     <footer className="bg-[#050811] py-16 border-t border-[#1E293B] z-10 relative mt-auto">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -15,10 +18,10 @@ const PublicFooter: React.FC = () => {
           </Link>
           
           <div className="flex flex-wrap gap-8 text-sm font-bold text-[#64748B]">
-            <Link to="/platform" className="hover:text-accent transition-colors">Platform</Link>
-            <Link to="/compliance" className="hover:text-accent transition-colors">Compliance</Link>
-            <Link to="/security" className="hover:text-accent transition-colors">Security</Link>
-            <Link to="/support" className="hover:text-accent transition-colors">Support</Link>
+            <Link to="/platform" className="hover:text-accent transition-colors">{t("footer.platform")}</Link>
+            <Link to="/compliance" className="hover:text-accent transition-colors">{t("footer.compliance")}</Link>
+            <Link to="/security" className="hover:text-accent transition-colors">{t("footer.security")}</Link>
+            <Link to="/support" className="hover:text-accent transition-colors">{t("footer.support")}</Link>
           </div>
         </div>
         
@@ -29,8 +32,8 @@ const PublicFooter: React.FC = () => {
           <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 pt-4">
             <p>&copy; {new Date().getFullYear()} LexJuris Compliance Platform. All rights reserved.</p>
             <div className="flex gap-6">
-              <Link to="/privacy-policy" className="hover:text-white transition-colors font-bold">Privacy Policy</Link>
-              <Link to="/terms-of-service" className="hover:text-white transition-colors font-bold">Terms of Service</Link>
+              <Link to="/privacy-policy" className="hover:text-white transition-colors font-bold">{t("footer.privacyPolicy")}</Link>
+              <Link to="/terms-of-service" className="hover:text-white transition-colors font-bold">{t("footer.termsOfService")}</Link>
             </div>
           </div>
         </div>

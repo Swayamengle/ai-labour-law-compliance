@@ -2,8 +2,10 @@ import React, { useState, useRef, useEffect } from 'react';
 import { UploadCloud, FileText, Loader2, CheckCircle2, AlertCircle, Trash2 } from 'lucide-react';
 import { useChat } from '../../context/ChatContext';
 import { documentApi } from '../../api/document';
+import { useTranslation } from '../../hooks/useTranslation';
 
 const DocumentPanel: React.FC = () => {
+  const { t } = useTranslation();
   const { activeChatId, activeChatDocuments, attachDocument, detachDocument, refreshActiveChat, chats, renameChat } = useChat();
   const [isUploading, setIsUploading] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
@@ -140,7 +142,7 @@ const DocumentPanel: React.FC = () => {
 
   return (
     <div className="w-80 border-l border-border bg-surface p-4 hidden md:flex flex-col h-full overflow-y-auto transition-colors shadow-sm">
-      <h3 className="font-bold text-primary mb-6">Document Context</h3>
+      <h3 className="font-bold text-primary mb-6">{t("doc.documents")}</h3>
       
       {/* Upload Dropzone */}
       <div 
@@ -159,7 +161,7 @@ const DocumentPanel: React.FC = () => {
         {isUploading ? (
           <div className="flex flex-col items-center">
             <Loader2 className="w-8 h-8 animate-spin text-primary mb-3" />
-            <span className="text-sm font-bold text-primary">Uploading Document...</span>
+            <span className="text-sm font-bold text-primary">{t("chat.uploading")}</span>
           </div>
         ) : (
           <div 
@@ -169,8 +171,8 @@ const DocumentPanel: React.FC = () => {
             <div className="w-12 h-12 bg-surface rounded-full flex items-center justify-center shadow-sm mb-3 border border-border transition-colors">
               <UploadCloud className="w-6 h-6 text-primary" />
             </div>
-            <span className="text-sm font-bold text-primary mb-1">Click to Upload PDF</span>
-            <span className="text-xs font-medium text-secondary">Employment Contract or Offer Letter</span>
+            <span className="text-sm font-bold text-primary mb-1">{t("doc.uploadPdf")}</span>
+            <span className="text-xs font-medium text-secondary">{t("doc.dragAndDrop")}</span>
           </div>
         )}
       </div>
@@ -184,7 +186,7 @@ const DocumentPanel: React.FC = () => {
 
       {/* Active Documents */}
       <div className="mt-8 flex-1 flex flex-col min-h-0">
-        <h4 className="text-xs font-bold text-neutral uppercase tracking-widest mb-4 shrink-0">Attached Documents</h4>
+        <h4 className="text-xs font-bold text-neutral uppercase tracking-widest mb-4 shrink-0">{t("doc.documents")}</h4>
         
         {activeDocs.length > 0 ? (
           <div className="flex flex-col gap-3 overflow-y-auto pr-1 pb-4">
@@ -225,7 +227,7 @@ const DocumentPanel: React.FC = () => {
             ))}
           </div>
         ) : (
-          <div className="text-sm text-secondary font-medium italic mb-4">No documents attached to this chat.</div>
+          <div className="text-sm text-secondary font-medium italic mb-4">{t("doc.noDocuments")}</div>
         )}
 
         {/* Generate Compliance Button */}
@@ -250,7 +252,7 @@ const DocumentPanel: React.FC = () => {
                 <FileText className="w-5 h-5 text-surface" />
               )}
               <span>
-                {(activeDocs.length > 0 && !canGenerateCompliance) ? 'Processing Document...' : 'Generate Compliance Analysis'}
+                {(activeDocs.length > 0 && !canGenerateCompliance) ? t("doc.processing") : t("compliance.generateReport")}
               </span>
             </div>
             

@@ -4,6 +4,7 @@ import TopicCard from './TopicCard';
 import { ShieldCheck, Download, Loader2, AlertTriangle } from 'lucide-react';
 import { chatApi } from '../../api/chat';
 import { useChat } from '../../context/ChatContext';
+import { useTranslation } from '../../hooks/useTranslation';
 
 interface ComplianceDashboardProps {
   findings: ComplianceFinding[];
@@ -12,6 +13,7 @@ interface ComplianceDashboardProps {
 
 const ComplianceDashboard: React.FC<ComplianceDashboardProps> = ({ findings, messageId }) => {
   const { activeChatId } = useChat();
+  const { t } = useTranslation();
   const [isDownloading, setIsDownloading] = useState(false);
 
   const handleDownload = async () => {
@@ -47,7 +49,7 @@ const ComplianceDashboard: React.FC<ComplianceDashboardProps> = ({ findings, mes
         <div>
           <h3 className="text-lg font-bold text-primary flex items-center gap-2">
             <ShieldCheck className="w-5 h-5 text-primary" />
-            Compliance Analysis Report
+            {t("compliance.title")}
           </h3>
           <p className="text-sm text-secondary mt-1 font-medium">
             Found {nonCompliantCount} potential issues across {totalFindings} evaluated topics.
@@ -60,7 +62,7 @@ const ComplianceDashboard: React.FC<ComplianceDashboardProps> = ({ findings, mes
             className="flex items-center gap-2 bg-surface border border-border-strong hover:bg-canvas text-primary px-4 py-2 rounded-sm font-bold text-sm transition-colors shadow-sm disabled:opacity-50"
           >
             {isDownloading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
-            Download PDF Report
+            {t("compliance.viewReport")}
           </button>
         </div>
       </div>

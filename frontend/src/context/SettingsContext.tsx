@@ -5,7 +5,10 @@ import { useAuth } from './AuthContext';
 interface SettingsContextType {
   settings: UserSettings | null;
   toggleDarkMode: () => Promise<void>;
+  changeLanguage: (lang: string) => Promise<void>;
   isLoading: boolean;
+  guestLanguage: string;
+  setGuestLanguage: (lang: string) => void;
 }
 
 const SettingsContext = createContext<SettingsContextType | undefined>(undefined);
@@ -14,6 +17,14 @@ export const SettingsProvider: React.FC<{ children: ReactNode }> = ({ children }
   const { user } = useAuth();
   const [settings, setSettings] = useState<UserSettings | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [guestLanguage, setGuestLanguageState] = useState<string>(() => {
+    return localStorage.getItem('guest_preferred_language') || 'en';
+  });
+
+  const setGuestLanguage = (lang: string) => {
+    setGuestLanguageState(lang);
+    localStorage.setItem('guest_preferred_language', lang);
+  };
 
   // Apply dark mode class to html element
   useEffect(() => {
@@ -29,6 +40,8 @@ export const SettingsProvider: React.FC<{ children: ReactNode }> = ({ children }
       // Fetch settings on login
       userSettingsApi.getSettings()
         .then(data => {
+          // If they had a guest language and it differs, we could sync it up.
+          // For simplicity, we just use their db settings.
           setSettings(data);
           setIsLoading(false);
         })
@@ -60,8 +73,29 @@ export const SettingsProvider: React.FC<{ children: ReactNode }> = ({ children }
     }
   };
 
+  const changeLanguage = async (lang: string) => {
+    if (!user) {
+      setGuestLanguage(lang);
+      return;
+    }
+    
+    if (!settings) return;
+
+    // Optimistic update
+    const previousState = settings.preferred_language;
+    setSettings({ ...settings, preferred_language: lang });
+
+    try {
+      await userSettingsApi.updateSettings({ preferred_language: lang });
+    } catch (err) {
+      console.error("Failed to update language", err);
+      // Rollback
+      setSettings({ ...settings, preferred_language: previousState });
+    }
+  };
+
   return (
-    <SettingsContext.Provider value={{ settings, toggleDarkMode, isLoading }}>
+    <SettingsContext.Provider value={{ settings, toggleDarkMode, changeLanguage, isLoading, guestLanguage, setGuestLanguage }}>
       {children}
     </SettingsContext.Provider>
   );

@@ -25,6 +25,8 @@ interface ChatContextType {
   composerInputs: Record<string, string>;
   setComposerInput: (chatId: number | null, text: string | ((prev: string) => string)) => void;
   getComposerInput: (chatId: number | null) => string;
+  typingMessageId: number | string | null;
+  setTypingMessageId: (id: number | string | null) => void;
 }
 
 const ChatContext = createContext<ChatContextType | undefined>(undefined);
@@ -38,6 +40,7 @@ export const ChatProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [isLoadingMessages, setIsLoadingMessages] = useState(false);
   const [newAnalysisToastVisible, setNewAnalysisToastVisible] = useState(false);
   const [composerInputs, setComposerInputs] = useState<Record<string, string>>({});
+  const [typingMessageId, setTypingMessageId] = useState<number | string | null>(null);
 
   const { chatId: urlChatId } = useParams<{ chatId?: string }>();
   const navigate = useNavigate();
@@ -77,13 +80,13 @@ export const ChatProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setIsLoadingChats(true);
     try {
       const data = await chatApi.listChats();
-      
+
       const sortedData = [...data].sort((a, b) => {
         const isAEmpty = !a.last_message_at && a.title === 'New Analysis';
         const isBEmpty = !b.last_message_at && b.title === 'New Analysis';
         if (isAEmpty && !isBEmpty) return -1;
         if (!isAEmpty && isBEmpty) return 1;
-        return 0; 
+        return 0;
       });
 
       if (sortedData.length === 0 && !urlChatId) {
@@ -133,6 +136,13 @@ export const ChatProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const chatDetails = await chatApi.getChat(targetId);
       if (reqId !== currentRequestId.current) return;
       setActiveChatMessages(chatDetails.messages);
+      
+      setTypingMessageId(prevId => {
+        if (prevId && !chatDetails.messages.some((m: Message) => m.id === prevId)) {
+          return null;
+        }
+        return prevId;
+      });
 
       try {
         const docs = await documentApi.getActiveDocumentForChat(targetId);
@@ -194,7 +204,7 @@ export const ChatProvider: React.FC<{ children: React.ReactNode }> = ({ children
         const isBEmpty = !b.last_message_at && b.title === 'New Analysis';
         if (isAEmpty && !isBEmpty) return -1;
         if (!isAEmpty && isBEmpty) return 1;
-        
+
         const dateA = new Date(a.last_message_at || a.created_at).getTime();
         const dateB = new Date(b.last_message_at || b.created_at).getTime();
         return dateB - dateA;
@@ -213,14 +223,22 @@ export const ChatProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     const isFirstMessage = activeChatMessages.length === 0;
 
-    const tempMessage: Message = {
+    const tempUserMessage: Message = {
       id: Date.now(), // temporary
       chat_id: activeChatId,
       role: 'user',
       content: message,
       created_at: new Date().toISOString(),
     };
-    setActiveChatMessages(prev => [...prev, tempMessage]);
+    const tempAssistantMessage: Message = {
+      id: Date.now() + 1, // temporary
+      chat_id: activeChatId,
+      role: 'assistant',
+      content: '', // empty initially
+      created_at: new Date().toISOString(),
+      isGenerating: true,
+    };
+    setActiveChatMessages(prev => [...prev, tempUserMessage, tempAssistantMessage]);
 
     // Optimistically move chat and update title if first message
     setChats(prev => {
@@ -238,15 +256,15 @@ export const ChatProvider: React.FC<{ children: React.ReactNode }> = ({ children
       chatToMove.last_message_at = new Date().toISOString();
 
       updatedChats.splice(chatIndex, 1);
-      
+
       const newChats = [chatToMove, ...updatedChats];
-      
+
       return newChats.sort((a, b) => {
         const isAEmpty = !a.last_message_at && a.title === 'New Analysis';
         const isBEmpty = !b.last_message_at && b.title === 'New Analysis';
         if (isAEmpty && !isBEmpty) return -1;
         if (!isAEmpty && isBEmpty) return 1;
-        
+
         const dateA = new Date(a.last_message_at || a.created_at).getTime();
         const dateB = new Date(b.last_message_at || b.created_at).getTime();
         return dateB - dateA;
@@ -255,7 +273,7 @@ export const ChatProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     try {
       const response = await chatApi.sendMessage(activeChatId, message);
-      
+
       const assistantMessage: Message = {
         id: (response as any).message_id || Date.now() + 1,
         chat_id: activeChatId,
@@ -264,15 +282,18 @@ export const ChatProvider: React.FC<{ children: React.ReactNode }> = ({ children
         created_at: response.created_at,
         sources: response.sources,
         response_metadata: {
-            mode: (response as any).mode
+          mode: (response as any).mode
         }
       };
 
+      setTypingMessageId(assistantMessage.id);
+
       setActiveChatMessages(prev => {
-        if (prev.some(m => m.id === assistantMessage.id)) {
-          return prev;
+        const filtered = prev.filter(m => m.id !== tempAssistantMessage.id);
+        if (filtered.some(m => m.id === assistantMessage.id)) {
+          return filtered;
         }
-        return [...prev, assistantMessage];
+        return [...filtered, assistantMessage];
       });
 
       if (isFirstMessage) {
@@ -282,7 +303,7 @@ export const ChatProvider: React.FC<{ children: React.ReactNode }> = ({ children
       await refreshActiveChat(true, activeChatId);
     } catch (error) {
       console.error("Failed to send message", error);
-      setActiveChatMessages(prev => prev.filter(m => m.id !== tempMessage.id));
+      setActiveChatMessages(prev => prev.filter(m => m.id !== tempUserMessage.id && m.id !== tempAssistantMessage.id));
     }
   };
 
@@ -348,7 +369,9 @@ export const ChatProvider: React.FC<{ children: React.ReactNode }> = ({ children
     deleteChat,
     composerInputs,
     setComposerInput,
-    getComposerInput
+    getComposerInput,
+    typingMessageId,
+    setTypingMessageId
   };
 
   return <ChatContext.Provider value={value}>{children}</ChatContext.Provider>;

@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { X, Moon, Sun, Settings, Loader2, LogOut } from 'lucide-react';
+import { X, Moon, Sun, Settings, Loader2, LogOut, Globe } from 'lucide-react';
 import { useSettings } from '../../context/SettingsContext';
 import { useAuth } from '../../context/AuthContext';
+import { useTranslation } from '../../hooks/useTranslation';
 
 interface SettingsModalProps {
   isOpen: boolean;
@@ -9,8 +10,9 @@ interface SettingsModalProps {
 }
 
 const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose }) => {
-  const { settings, toggleDarkMode, isLoading } = useSettings();
+  const { settings, toggleDarkMode, changeLanguage, isLoading, guestLanguage } = useSettings();
   const { user, logout } = useAuth();
+  const { t } = useTranslation();
   const [isToggling, setIsToggling] = useState(false);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
 
@@ -31,16 +33,16 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose }) => {
     return (
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#12171F]/40 backdrop-blur-sm">
         <div className="bg-surface rounded-md shadow-lg w-full max-w-sm overflow-hidden border border-border p-6">
-          <h3 className="text-lg font-bold text-primary mb-2">Logout?</h3>
+          <h3 className="text-lg font-bold text-primary mb-2">{t("settings.logout")}?</h3>
           <p className="text-sm text-secondary mb-6">
-            Are you sure you want to log out of your session?
+            {t("settings.logoutConfirm")}
           </p>
           <div className="flex justify-end gap-3">
             <button
               onClick={() => setShowLogoutConfirm(false)}
               className="px-4 py-2 text-sm font-bold text-primary bg-canvas hover:bg-border rounded-sm transition-colors"
             >
-              Cancel
+              {t("settings.cancel")}
             </button>
             <button
               onClick={() => {
@@ -49,7 +51,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose }) => {
               }}
               className="px-4 py-2 text-sm font-bold text-white bg-[#B91C1C] hover:bg-[#991B1B] rounded-sm transition-colors flex items-center gap-2"
             >
-              Logout
+              {t("settings.logout")}
             </button>
           </div>
         </div>
@@ -65,7 +67,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose }) => {
         <div className="px-6 py-4 border-b border-border flex justify-between items-center bg-canvas">
           <div className="flex items-center gap-2">
             <Settings className="w-5 h-5 text-primary" />
-            <h2 className="text-lg font-bold text-primary">Settings</h2>
+            <h2 className="text-lg font-bold text-primary">{t("settings.title")}</h2>
           </div>
           <button 
             onClick={handleClose}
@@ -79,7 +81,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose }) => {
         <div className="p-6 overflow-y-auto max-h-[80vh]">
           {/* Account Section */}
           <div className="mb-8">
-            <h3 className="text-xs font-bold text-neutral uppercase tracking-widest mb-4">Account</h3>
+            <h3 className="text-xs font-bold text-neutral uppercase tracking-widest mb-4">{t("settings.account")}</h3>
             <div className="flex items-center justify-between p-4 bg-canvas rounded-sm border border-border-strong">
               <div>
                 <p className="text-sm font-bold text-primary">{user?.username || "Username not set"}</p>
@@ -93,16 +95,16 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose }) => {
 
           {/* Theme Section */}
           <div className="mb-8">
-            <h3 className="text-xs font-bold text-neutral uppercase tracking-widest mb-4">Appearance</h3>
+            <h3 className="text-xs font-bold text-neutral uppercase tracking-widest mb-4">{t("settings.appearance")}</h3>
             <div className="flex items-center justify-between p-4 bg-canvas rounded-sm border border-border-strong">
               <div className="flex items-center gap-3">
                 <div className={`p-2 rounded-sm ${settings?.dark_mode ? 'bg-[#1E1B4B] text-[#818CF8]' : 'bg-[#FFFBEB] text-[#B45309]'}`}>
                   {settings?.dark_mode ? <Moon className="w-5 h-5" /> : <Sun className="w-5 h-5" />}
                 </div>
                 <div>
-                  <p className="font-bold text-primary text-sm">Dark Mode</p>
+                  <p className="font-bold text-primary text-sm">{settings?.dark_mode ? t("settings.darkMode") : t("settings.lightMode")}</p>
                   <p className="text-xs font-medium text-secondary">
-                    Switch between light and dark themes
+                    {t("settings.switchTheme")}
                   </p>
                 </div>
               </div>
@@ -127,16 +129,51 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose }) => {
             </div>
           </div>
 
+          {/* Language Section */}
+          <div className="mb-8">
+            <h3 className="text-xs font-bold text-neutral uppercase tracking-widest mb-4">{t("settings.preferences")}</h3>
+            <div className="flex items-center justify-between p-4 bg-canvas rounded-sm border border-border-strong">
+              <div className="flex items-center gap-3">
+                <div className="p-2 rounded-sm bg-surface-inactive text-primary">
+                  <Globe className="w-5 h-5" />
+                </div>
+                <div>
+                  <p className="font-bold text-primary text-sm">{t("settings.language")}</p>
+                  <p className="text-xs font-medium text-secondary">
+                    {t("settings.chooseLanguage")}
+                  </p>
+                </div>
+              </div>
+
+              <select
+                value={user ? settings?.preferred_language || 'en' : guestLanguage}
+                onChange={(e) => changeLanguage(e.target.value)}
+                disabled={isLoading}
+                className="bg-surface border border-border rounded-sm text-sm font-medium text-primary px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-accent"
+              >
+                <option value="en">English</option>
+                <option value="hi">हिन्दी</option>
+                <option value="mr">मराठी</option>
+                <option value="gu">ગુજરાતી</option>
+                <option value="bn">বাংলা</option>
+                <option value="ta">தமிழ்</option>
+                <option value="te">తెలుగు</option>
+                <option value="kn">ಕನ್ನಡ</option>
+                <option value="ml">മലയാളം</option>
+                <option value="pa">ਪੰਜਾਬੀ</option>
+              </select>
+            </div>
+          </div>
+
 
           {/* Session Section */}
           <div>
-            <h3 className="text-xs font-bold text-neutral uppercase tracking-widest mb-4">Session</h3>
             <button
               onClick={() => setShowLogoutConfirm(true)}
               className="w-full flex items-center justify-center gap-2 p-3 text-[#B91C1C] dark:text-[#EF4444] bg-[#FEF2F2] dark:bg-[#7F1D1D]/20 hover:bg-[#FEE2E2] rounded-sm border border-[#FCA5A5] dark:border-[#7F1D1D] transition-colors font-bold text-sm"
             >
               <LogOut className="w-4 h-4" />
-              Log Out
+              {t("settings.logout")}
             </button>
           </div>
         </div>
@@ -147,7 +184,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose }) => {
             onClick={handleClose}
             className="px-6 py-2 bg-primary hover:bg-[#0A0D11] text-surface rounded-sm transition-colors font-bold text-sm shadow-sm"
           >
-            Done
+            {t("settings.done")}
           </button>
         </div>
       </div>

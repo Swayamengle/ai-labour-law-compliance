@@ -41,7 +41,10 @@ def update_user_settings(db: Session, current_user: User, payload: UserSettingsU
     settings = get_user_settings(db, current_user)
     
     try:
-        settings.dark_mode = payload.dark_mode
+        if payload.dark_mode is not None:
+            settings.dark_mode = payload.dark_mode
+        if payload.preferred_language is not None:
+            settings.preferred_language = payload.preferred_language
         db.commit()
         db.refresh(settings)
         

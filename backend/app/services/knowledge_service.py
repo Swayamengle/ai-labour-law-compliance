@@ -31,6 +31,7 @@ def retrieve_contract_context(
     question: str,
     document_id: int,
     history: List[Message] = None,
+    preferred_language: str = "en",
 ) -> dict[str, Any]:
     """
     Retrieve a grounded answer from the uploaded-contract knowledge
@@ -54,7 +55,7 @@ def retrieve_contract_context(
         ValueError: Propagated unchanged from rag_service.answer_question.
         RuntimeError: Propagated unchanged from rag_service.answer_question.
     """
-    return answer_question(question=question, document_id=document_id, history=history)
+    return answer_question(question=question, document_id=document_id, history=history, preferred_language=preferred_language)
 
 
 # TODO(future milestone - Labour Law Knowledge Base):

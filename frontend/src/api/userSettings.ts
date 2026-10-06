@@ -2,6 +2,7 @@ import { apiClient } from './client';
 
 export interface UserSettings {
   dark_mode: boolean;
+  preferred_language: string;
 }
 
 export const userSettingsApi = {
@@ -10,7 +11,7 @@ export const userSettingsApi = {
     return response.data;
   },
   
-  updateSettings: async (settings: { dark_mode: boolean }): Promise<UserSettings> => {
+  updateSettings: async (settings: Partial<UserSettings>): Promise<UserSettings> => {
     const response = await apiClient.patch<UserSettings>('/users/me/settings', settings);
     return response.data;
   }

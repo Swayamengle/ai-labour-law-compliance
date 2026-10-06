@@ -4,6 +4,7 @@ import { useChat } from '../../context/ChatContext';
 import { useAuth } from '../../context/AuthContext';
 import { MessageSquarePlus, MessageSquare, Search, Loader2, Settings, MoreVertical, Trash2, Check, ChevronLeft, ChevronRight, Scale, ShieldCheck } from 'lucide-react';
 import SettingsModal from '../settings/SettingsModal';
+import { useTranslation } from '../../hooks/useTranslation';
 
 const Sidebar: React.FC = () => {
   const {
@@ -27,6 +28,7 @@ const Sidebar: React.FC = () => {
   };
 
   const { user } = useAuth();
+  const { t } = useTranslation();
   const [isCreating, setIsCreating] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -118,11 +120,11 @@ const Sidebar: React.FC = () => {
           <button
             onClick={handleNewChat}
             disabled={isCreating}
-            title={isCollapsed ? "New Analysis" : undefined}
+            title={isCollapsed ? t("chat.newChat") : undefined}
             className={`flex items-center justify-center gap-2 bg-primary hover:bg-primary-hover text-surface ${isCollapsed ? 'p-2 w-10 h-10 rounded-full' : 'px-4 py-2 w-full rounded-sm'} font-semibold transition-colors disabled:opacity-50 focus:outline-none`}
           >
             {isCreating ? <Loader2 className="w-4 h-4 animate-spin" /> : <MessageSquarePlus className="w-4 h-4" />}
-            {!isCollapsed && <span>New Analysis</span>}
+            {!isCollapsed && <span>{t("chat.newChat")}</span>}
           </button>
         </div>
 
@@ -136,7 +138,7 @@ const Sidebar: React.FC = () => {
                 autoComplete="off"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search history..."
+                placeholder={t("chat.search")}
                 className="w-full bg-canvas border border-border rounded-sm py-2 pl-9 pr-3 text-sm focus:outline-none focus:border-border-strong text-primary placeholder-neutral transition-colors"
               />
             </div>
@@ -239,7 +241,7 @@ const Sidebar: React.FC = () => {
                             }}
                             className="w-full text-left px-4 py-2 text-sm text-primary hover:bg-canvas font-medium"
                           >
-                            Rename
+                            {t("chat.rename")}
                           </button>
                           {!isChatEmpty(chat) && (
                             <button
@@ -251,7 +253,7 @@ const Sidebar: React.FC = () => {
                               className="w-full text-left px-4 py-2 text-sm text-[#B91C1C] hover:bg-[#FEF2F2] flex items-center gap-2 font-medium"
                             >
                               <Trash2 className="w-4 h-4" />
-                              Delete
+                              {t("chat.delete")}
                             </button>
                           )}
                         </div>
@@ -272,7 +274,7 @@ const Sidebar: React.FC = () => {
                 <span className="text-sm font-bold text-primary truncate">{user?.username || "Username not set"}</span>
                 {user?.role === 'admin' && (
                   <Link to="/admin" className="text-xs text-secondary hover:text-primary font-semibold mt-1 transition-colors">
-                    Admin Dashboard
+                    {t("admin.dashboard")}
                   </Link>
                 )}
               </div>
@@ -309,7 +311,7 @@ const Sidebar: React.FC = () => {
                 disabled={isDeleting}
                 className="px-4 py-2 text-sm font-semibold text-primary bg-canvas hover:bg-border rounded-sm transition-colors"
               >
-                Cancel
+                {t("settings.cancel")}
               </button>
               <button
                 onClick={confirmDelete}
@@ -317,7 +319,7 @@ const Sidebar: React.FC = () => {
                 className="px-4 py-2 text-sm font-semibold text-white bg-[#B91C1C] hover:bg-[#991B1B] rounded-sm transition-colors flex items-center gap-2"
               >
                 {isDeleting && <Loader2 className="w-4 h-4 animate-spin" />}
-                Delete
+                {t("chat.delete")}
               </button>
             </div>
           </div>

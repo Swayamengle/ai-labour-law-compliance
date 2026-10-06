@@ -140,6 +140,7 @@ def resolve_answer(
     question: str,
     history: List[Message],
     active_document: Optional[Document],
+    preferred_language: str = "en",
 ) -> AIResult:
     """
     Decide how to answer `question` and return the result.
@@ -186,6 +187,9 @@ def resolve_answer(
             len(question),
         )
         prompt = _build_general_prompt(question, history)
+        
+        from app.services.rag_service import append_language_instruction
+        prompt = append_language_instruction(prompt, preferred_language)
 
         try:
             answer = generate_answer(prompt)
@@ -223,7 +227,7 @@ def resolve_answer(
     if selected_mode == "labour_law":
         try:
             logger.info("Labour law mode selected. Checking labour-law knowledge base...")
-            ll_result = answer_labour_law_question(question)
+            ll_result = answer_labour_law_question(question, preferred_language=preferred_language)
             if ll_result["answer"] is not None:
                 return {
                     "answer": ll_result["answer"],
@@ -250,6 +254,7 @@ def resolve_answer(
                 question=question,
                 document_id=active_document.id,
                 history=history,
+                preferred_language=preferred_language,
             )
         except Exception as e:
             logger.exception(
@@ -278,6 +283,7 @@ def resolve_answer(
                 question=question,
                 document_id=active_document.id,
                 history=history,
+                preferred_language=preferred_language,
             )
         except Exception as e:
             logger.exception(
@@ -295,6 +301,9 @@ def resolve_answer(
     else:
         logger.info("General mode selected (fallback for unrelated question).")
         prompt = _build_general_prompt(question, history)
+
+        from app.services.rag_service import append_language_instruction
+        prompt = append_language_instruction(prompt, preferred_language)
 
         try:
             answer = generate_answer(prompt)
