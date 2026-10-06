@@ -6,22 +6,22 @@ import { MessageSquarePlus, MessageSquare, Search, Loader2, Settings, MoreVertic
 import SettingsModal from '../settings/SettingsModal';
 
 const Sidebar: React.FC = () => {
-  const { 
-    chats, 
-    activeChatId, 
-    isLoadingChats, 
-    setActiveChatId, 
-    deleteChat, 
-    renameChat, 
+  const {
+    chats,
+    activeChatId,
+    isLoadingChats,
+    setActiveChatId,
+    deleteChat,
+    renameChat,
     createNewChat,
     activeChatMessages,
     activeChatDocuments,
-    newAnalysisToastVisible 
+    newAnalysisToastVisible
   } = useChat();
 
   const isChatEmpty = (chat: any) => {
     if (chat.id === activeChatId) {
-        return activeChatMessages.length === 0 && activeChatDocuments.length === 0;
+      return activeChatMessages.length === 0 && activeChatDocuments.length === 0;
     }
     return !chat.last_message_at && (!chat.title || chat.title === 'New Analysis');
   };
@@ -30,15 +30,15 @@ const Sidebar: React.FC = () => {
   const [isCreating, setIsCreating] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-  
+
   const [openDropdownId, setOpenDropdownId] = useState<number | null>(null);
   const [chatToDelete, setChatToDelete] = useState<number | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
-  
+
   const [editingChatId, setEditingChatId] = useState<number | null>(null);
   const [editTitle, setEditTitle] = useState('');
   const [isRenaming, setIsRenaming] = useState(false);
-  
+
   const [isCollapsed, setIsCollapsed] = useState(() => {
     return localStorage.getItem('sidebar_collapsed') === 'true';
   });
@@ -90,9 +90,9 @@ const Sidebar: React.FC = () => {
 
   return (
     <div className={`relative ${isCollapsed ? 'w-0 sm:w-16' : 'w-64'} flex-shrink-0 border-r border-border bg-surface flex flex-col h-full transition-all duration-300 z-20`}>
-      
+
       {/* Collapse Toggle Button */}
-      <button 
+      <button
         onClick={() => setIsCollapsed(!isCollapsed)}
         className="absolute -right-3.5 top-1/2 -translate-y-1/2 w-7 h-7 bg-surface border border-border rounded-full flex items-center justify-center shadow-sm z-50 text-neutral hover:text-primary hover:bg-canvas transition-colors"
       >
@@ -166,11 +166,10 @@ const Sidebar: React.FC = () => {
                     if (editingChatId !== chat.id) setActiveChatId(chat.id);
                   }}
                   title={isCollapsed ? (chat.title || 'New Conversation') : undefined}
-                  className={`group w-full flex items-center ${isCollapsed ? 'justify-center p-2 mx-auto w-10 h-10' : 'justify-between px-3 py-2.5'} rounded-sm text-left text-sm transition-colors cursor-pointer relative ${
-                    activeChatId === chat.id
-                      ? 'bg-surface-inactive border border-border-strong text-primary font-bold'
-                      : 'text-secondary hover:bg-canvas border border-transparent'
-                  }`}
+                  className={`group w-full flex items-center ${isCollapsed ? 'justify-center p-2 mx-auto w-10 h-10' : 'justify-between px-3 py-2.5'} rounded-sm text-left text-sm transition-colors cursor-pointer relative ${activeChatId === chat.id
+                    ? 'bg-surface-inactive border border-border-strong text-primary font-bold'
+                    : 'text-secondary hover:bg-canvas border border-transparent'
+                    }`}
                 >
                   <div className={`flex items-center gap-3 flex-1 min-w-0 ${isCollapsed ? 'justify-center' : ''}`}>
                     <MessageSquare className={`w-4 h-4 flex-shrink-0 ${activeChatId === chat.id ? 'text-primary' : 'text-neutral'}`} />
@@ -197,7 +196,7 @@ const Sidebar: React.FC = () => {
                             className="flex-1 bg-surface border border-primary rounded-sm px-1.5 py-0.5 text-sm focus:outline-none w-full text-primary"
                             autoFocus
                           />
-                          <button 
+                          <button
                             onMouseDown={(e) => e.preventDefault()}
                             onClick={handleRename}
                             disabled={isRenaming}
@@ -212,7 +211,7 @@ const Sidebar: React.FC = () => {
                       )
                     )}
                   </div>
-                  
+
                   {!isCollapsed && (
                     <div className="relative">
                       <button
@@ -225,9 +224,9 @@ const Sidebar: React.FC = () => {
                       >
                         <MoreVertical className="w-4 h-4" />
                       </button>
-                      
+
                       {openDropdownId === chat.id && (
-                        <div 
+                        <div
                           ref={dropdownRef}
                           className="absolute right-0 top-full mt-1 w-32 bg-surface border border-border rounded-sm shadow-[0px_4px_12px_rgba(18,23,31,0.06)] z-50 py-1"
                         >

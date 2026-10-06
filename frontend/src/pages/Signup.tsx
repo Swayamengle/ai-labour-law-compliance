@@ -278,7 +278,7 @@ const Signup: React.FC = () => {
   return (
     <PageLayout>
       <div className="bg-[#1E293B] py-8 px-4 shadow-2xl sm:rounded-md sm:px-10 border border-[#334155]">
-        <form className="space-y-5" onSubmit={handleSubmit} noValidate>
+        <form className="space-y-5" onSubmit={handleSubmit} noValidate autoComplete="off">
           {error && (
             <div className="bg-[#7F1D1D]/30 border border-[#7F1D1D] text-[#FCA5A5] px-4 py-3 rounded-sm text-sm flex items-start gap-2 animate-in slide-in-from-top-2">
               <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />
@@ -287,12 +287,13 @@ const Signup: React.FC = () => {
           )}
           
           <div>
-            <label htmlFor="fullName" className="block text-sm font-bold text-white">Full Name</label>
+            <label htmlFor="register-fullName" className="block text-sm font-bold text-white">Full Name</label>
             <div className="mt-1">
               <input
-                id="fullName"
-                name="fullName"
+                id="register-fullName"
+                name="register-fullName"
                 type="text"
+                autoComplete="name"
                 required
                 maxLength={256}
                 placeholder="Enter your full name"
@@ -304,12 +305,13 @@ const Signup: React.FC = () => {
           </div>
 
           <div>
-            <label htmlFor="username" className="block text-sm font-bold text-white">Username</label>
+            <label htmlFor="register-username" className="block text-sm font-bold text-white">Username</label>
             <div className="mt-1">
               <input
-                id="username"
-                name="username"
+                id="register-username"
+                name="register-username"
                 type="text"
+                autoComplete="username"
                 required
                 placeholder="Enter your username"
                 value={username}
@@ -326,11 +328,11 @@ const Signup: React.FC = () => {
           </div>
 
           <div>
-            <label htmlFor="email" className="block text-sm font-bold text-white">Email address</label>
+            <label htmlFor="register-email" className="block text-sm font-bold text-white">Email address</label>
             <div className="mt-1">
               <input
-                id="email"
-                name="email"
+                id="register-email"
+                name="register-email"
                 type="email"
                 autoComplete="email"
                 required
@@ -343,12 +345,13 @@ const Signup: React.FC = () => {
           </div>
 
           <div>
-            <label htmlFor="dob" className="block text-sm font-bold text-white">Date of Birth</label>
+            <label htmlFor="register-dob" className="block text-sm font-bold text-white">Date of Birth</label>
             <div className="mt-1">
               <input
-                id="dob"
-                name="dob"
+                id="register-dob"
+                name="register-dob"
                 type="date"
+                autoComplete="bday"
                 required
                 min="1900-01-01"
                 max={maxDate}
@@ -360,12 +363,13 @@ const Signup: React.FC = () => {
           </div>
 
           <div>
-            <label htmlFor="password" className="block text-sm font-bold text-white">Password</label>
+            <label htmlFor="register-password" className="block text-sm font-bold text-white">Password</label>
             <div className="mt-1 relative">
               <input
-                id="password"
-                name="password"
+                id="register-password"
+                name="register-password"
                 type={showPassword ? "text" : "password"}
+                autoComplete="new-password"
                 required
                 placeholder="Enter your password"
                 value={password}
@@ -384,12 +388,13 @@ const Signup: React.FC = () => {
           </div>
 
           <div>
-            <label htmlFor="confirmPassword" className="block text-sm font-bold text-white">Confirm Password</label>
+            <label htmlFor="register-confirmPassword" className="block text-sm font-bold text-white">Confirm Password</label>
             <div className="mt-1 relative">
               <input
-                id="confirmPassword"
-                name="confirmPassword"
+                id="register-confirmPassword"
+                name="register-confirmPassword"
                 type={showConfirmPassword ? "text" : "password"}
+                autoComplete="new-password"
                 required
                 placeholder="Confirm your password"
                 value={confirmPassword}
