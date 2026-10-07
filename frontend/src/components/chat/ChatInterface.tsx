@@ -2,23 +2,128 @@ import React, { useState, useRef, useEffect } from 'react';
 import { useChat } from '../../context/ChatContext';
 import { useTranslation } from '../../hooks/useTranslation';
 import MessageBubble from './MessageBubble';
-import { Send, Loader2, Mic, MicOff } from 'lucide-react';
+import { Send, Loader2, Mic, MicOff, Paperclip, X, FileText } from 'lucide-react';
+import ChatSuggestions from './ChatSuggestions';
+import { documentApi } from '../../api/document';
 
 // Access browser SpeechRecognition API
 const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
 
 const ChatInterface: React.FC = () => {
-  const { activeChatId, activeChatMessages, isLoadingMessages, sendMessage, getComposerInput, setComposerInput } = useChat();
+  const { 
+    activeChatId, activeChatMessages, isLoadingMessages, sendMessage, 
+    getComposerInput, setComposerInput, chats, attachDocument, 
+    renameChat, activeChatDocuments, refreshActiveChat
+  } = useChat();
   const { t, getVoiceLocale } = useTranslation();
   const input = getComposerInput(activeChatId);
   const [isSending, setIsSending] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const [imageAttachments, setImageAttachments] = useState<File[]>([]);
+  const [stagedPdfs, setStagedPdfs] = useState<File[]>([]);
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [lastReportedDocId, setLastReportedDocId] = useState<number | null>(null);
+
+  useEffect(() => {
+    setImageAttachments([]);
+    setStagedPdfs([]);
+    setIsGenerating(false);
+    setLastReportedDocId(null);
+  }, [activeChatId]);
+
+  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    if (!files.length) return;
+
+    for (const file of files) {
+      if (file.type === 'application/pdf') {
+        setStagedPdfs(prev => [...prev, file]);
+      } else if (file.type.startsWith('image/')) {
+        setImageAttachments(prev => [...prev, file]);
+      }
+    }
+    
+    if (fileInputRef.current) fileInputRef.current.value = '';
+  };
+
+  const removeImage = (index: number) => {
+    setImageAttachments(prev => prev.filter((_, i) => i !== index));
+  };
+  
+  const removeStagedPdf = (index: number) => {
+    setStagedPdfs(prev => prev.filter((_, i) => i !== index));
+  };
+
+
+  const handlePaste = (e: React.ClipboardEvent) => {
+    const items = Array.from(e.clipboardData.items);
+    let hasImage = false;
+    const pastedImages: File[] = [];
+    
+    for (const item of items) {
+      if (item.type.startsWith('image/')) {
+        const file = item.getAsFile();
+        if (file) {
+          pastedImages.push(file);
+          hasImage = true;
+        }
+      }
+    }
+    
+    if (hasImage) {
+      setImageAttachments(prev => [...prev, ...pastedImages]);
+    }
+  };
 
   // Voice to text state
   const [isListening, setIsListening] = useState(false);
   const recognitionRef = useRef<any>(null);
   const transcriptSnapshotRef = useRef<string>('');
+
+  const handleGenerateCompliance = async () => {
+    if (!activeChatId) return;
+    setIsGenerating(true);
+    try {
+      const { chatApi } = await import('../../api/chat');
+      await chatApi.generateComplianceReport(activeChatId);
+      await refreshActiveChat(true); // Force refresh
+      
+      const docs = activeChatDocuments.filter(d => d.status.toUpperCase() === 'ACTIVE').map(d => d.document);
+      if (docs.length > 0) {
+        setLastReportedDocId(docs[docs.length - 1].id);
+      }
+    } catch (err: any) {
+      console.error(err);
+      alert(err.response?.data?.detail || 'Failed to generate compliance report.');
+    } finally {
+      setIsGenerating(false);
+    }
+  };
+
+  const activeDocs = activeChatDocuments.filter(d => d.status.toUpperCase() === 'ACTIVE').map(d => d.document);
+  const hasReadyDocument = activeDocs.some(d => d.extraction_status?.toUpperCase() === 'TEXT_EXTRACTED');
+  const hasProcessingDocument = activeDocs.some(d => {
+    const status = d.extraction_status?.toUpperCase();
+    return status && ['PENDING', 'EXTRACTING_TEXT', 'PROCESSING', 'GENERATING_EMBEDDINGS', 'STORING_DOCUMENT'].includes(status);
+  });
+  const hasComplianceReportInChat = activeChatMessages.some(msg => !!msg.response_metadata?.findings);
+  const canGenerateCompliance = hasReadyDocument && !hasProcessingDocument && !hasComplianceReportInChat;
+
+  // Poll for document progress specifically for mobile UI if it's processing
+  useEffect(() => {
+    let pollInterval: ReturnType<typeof setInterval>;
+    if (hasProcessingDocument) {
+      pollInterval = setInterval(() => {
+        refreshActiveChat(true);
+      }, 3000);
+    }
+    return () => {
+      if (pollInterval) clearInterval(pollInterval);
+    };
+  }, [hasProcessingDocument, refreshActiveChat]);
 
   const scrollToBottom = (force = false, behavior: 'auto' | 'smooth' = 'smooth') => {
     if (!containerRef.current) return;
@@ -137,7 +242,7 @@ const ChatInterface: React.FC = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!input.trim() || isSending) return;
+    if ((!input.trim() && imageAttachments.length === 0 && stagedPdfs.length === 0) || isSending) return;
 
     if (isListening) {
       recognitionRef.current?.stop();
@@ -146,11 +251,35 @@ const ChatInterface: React.FC = () => {
 
     const message = input.trim();
     setComposerInput(activeChatId, ''); // Clear the composer synchronously
+    
+    const pdfsToUpload = [...stagedPdfs];
+    setStagedPdfs([]); // Clear the staged PDFs
+    setImageAttachments([]); // Clear the image attachments for future pipeline
     setIsSending(true);
 
     setTimeout(() => scrollToBottom(true), 50);
 
-    await sendMessage(message);
+    for (const file of pdfsToUpload) {
+      try {
+        const doc = await documentApi.uploadDocument(file);
+        if (activeChatId) {
+          await attachDocument(doc.id);
+          const currentChat = chats.find(c => c.id === activeChatId);
+          if (currentChat && currentChat.title === 'New Analysis') {
+            const title = file.name.replace(/\.pdf$/i, '');
+            await renameChat(activeChatId, title);
+          }
+        }
+      } catch(err) {
+        console.error("PDF upload failed", err);
+        alert(t("doc.uploadError") || "PDF upload failed");
+        setStagedPdfs(prev => [...prev, file]); // Restore failed pdf to staged state
+      }
+    }
+
+    if (message) {
+      await sendMessage(message);
+    }
 
     setIsSending(false);
     setTimeout(() => scrollToBottom(true), 50);
@@ -173,10 +302,14 @@ const ChatInterface: React.FC = () => {
             <Loader2 className="w-8 h-8 animate-spin text-neutral" />
           </div>
         ) : activeChatMessages.length === 0 ? (
-          <div className="flex flex-col items-center justify-center h-full text-secondary p-8 text-center space-y-4">
-            <p className="max-w-md font-bold">
-              {t("chat.empty")}
-            </p>
+          <div className="flex flex-col items-center justify-center h-full text-secondary p-4 md:p-8 text-center space-y-4 overflow-y-auto min-h-0">
+            <div className="flex flex-col items-center justify-center max-w-3xl w-full mx-auto my-auto py-8">
+              <ChatSuggestions 
+                onSuggestionClick={(text) => {
+                  setComposerInput(activeChatId, text);
+                }}
+              />
+            </div>
           </div>
         ) : (
           <div className="pb-8">
@@ -188,43 +321,134 @@ const ChatInterface: React.FC = () => {
         )}
       </div>
 
+      {/* Mobile Document Status (visible only on small screens) */}
+      {activeDocs.length > 0 && lastReportedDocId !== activeDocs[activeDocs.length - 1].id && !hasComplianceReportInChat && (
+        <div className="md:hidden bg-surface border-t border-border p-3 shrink-0 flex flex-col gap-2 shadow-sm relative z-10">
+          {activeDocs.map(doc => {
+            const isProcessing = ['EXTRACTING_TEXT', 'PROCESSING', 'GENERATING_EMBEDDINGS', 'STORING_DOCUMENT'].includes(doc.extraction_status?.toUpperCase() || '');
+            const isComplete = doc.extraction_status?.toUpperCase() === 'TEXT_EXTRACTED';
+            const isLastDoc = doc.id === activeDocs[activeDocs.length - 1].id;
+            
+            return (
+              <div key={doc.id} className="flex flex-col gap-2 bg-canvas p-3 rounded-sm border border-border">
+                <div className="flex items-center gap-2">
+                  <FileText className="w-4 h-4 text-accent shrink-0" />
+                  <span className="font-bold text-sm text-primary truncate flex-1">{doc.original_filename}</span>
+                  {isComplete && canGenerateCompliance && isLastDoc && (
+                    <button
+                      onClick={handleGenerateCompliance}
+                      disabled={isGenerating}
+                      className="shrink-0 py-1.5 px-3 rounded-sm font-bold bg-primary hover:bg-primary-hover text-surface text-xs transition-colors flex items-center gap-1.5 disabled:opacity-50"
+                    >
+                      {isGenerating && <Loader2 className="w-3 h-3 animate-spin" />}
+                      Generate Report
+                    </button>
+                  )}
+                </div>
+                {isProcessing && doc.extraction_progress !== undefined && (
+                  <div className="flex flex-col gap-1">
+                    <div className="flex justify-between items-center text-xs">
+                      <span className="text-secondary font-medium">Processing document...</span>
+                      <span className="text-primary font-bold">{doc.extraction_progress}%</span>
+                    </div>
+                    <div className="w-full bg-border-strong rounded-full h-1.5 overflow-hidden">
+                      <div className="bg-primary h-1.5 rounded-full transition-all duration-300" style={{ width: `${doc.extraction_progress}%` }}></div>
+                    </div>
+                  </div>
+                )}
+                {isComplete && (
+                  <div className="text-xs font-bold text-[#22C55E]">
+                    Document processed successfully
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+
       {/* Input */}
       <div className="p-4 bg-surface border-t border-border transition-colors shrink-0">
         <div className="max-w-4xl mx-auto relative">
-          <form onSubmit={handleSubmit} className="relative flex items-end shadow-sm border border-border-strong rounded-md overflow-hidden focus-within:ring-2 focus-within:ring-primary focus-within:border-primary transition-all bg-canvas">
-            <textarea
-              value={input}
-              onChange={(e) => setComposerInput(activeChatId, e.target.value)}
-              placeholder={t("chat.placeholder")}
-              className="w-full max-h-32 min-h-[56px] py-3.5 pl-4 pr-24 resize-none focus:outline-none bg-transparent text-primary placeholder-neutral font-bold"
-              rows={1}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && !e.shiftKey) {
-                  e.preventDefault();
-                  handleSubmit(e);
-                }
-              }}
-            />
-            <div className="absolute right-2 bottom-2 flex items-center gap-2">
+          <form onSubmit={handleSubmit} className="relative flex flex-col shadow-sm border border-border-strong rounded-md overflow-hidden focus-within:ring-2 focus-within:ring-primary focus-within:border-primary transition-all bg-canvas">
+            {(stagedPdfs.length > 0 || imageAttachments.length > 0) && (
+              <div className="flex flex-wrap gap-2 p-3 pb-0">
+                {stagedPdfs.map((file, i) => (
+                  <div key={`staged-${i}`} className="flex items-center gap-2 bg-surface border border-border rounded-md px-2 py-1 text-sm shadow-sm group">
+                    <FileText className="w-4 h-4 text-accent shrink-0" />
+                    <span className="font-bold text-primary max-w-[120px] truncate">{file.name}</span>
+                    <button type="button" onClick={() => removeStagedPdf(i)} className="text-secondary hover:text-[#EF4444] opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity">
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+                ))}
+                {imageAttachments.map((file, i) => {
+                  const url = URL.createObjectURL(file);
+                  return (
+                    <div key={i} className="relative group bg-surface border border-border rounded-md overflow-hidden w-16 h-16 shadow-sm flex items-center justify-center shrink-0">
+                      <img src={url} alt={file.name} className="w-full h-full object-cover" onLoad={() => URL.revokeObjectURL(url)} />
+                      <button type="button" onClick={() => removeImage(i)} className="absolute top-1 right-1 p-0.5 bg-black/60 hover:bg-[#EF4444] text-white rounded-sm opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity">
+                        <X className="w-3 h-3" />
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+            
+            <div className="flex items-end w-full">
+              <input 
+                type="file" 
+                multiple 
+                accept="application/pdf,image/png,image/jpeg,image/webp" 
+                className="hidden" 
+                ref={fileInputRef}
+                onChange={handleFileUpload}
+              />
               <button
                 type="button"
-                onClick={toggleListening}
-                className={`p-2 rounded-sm transition-colors ${isListening
-                    ? 'bg-[#FEF2F2] dark:bg-[#7F1D1D]/20 text-[#B91C1C] dark:text-[#F87171]'
-                    : 'bg-surface text-secondary hover:text-primary'
-                  }`}
-                title={isListening ? "Stop Listening" : "Voice Input"}
+                onClick={() => fileInputRef.current?.click()}
+                className="mb-2 ml-2 p-2 text-secondary hover:text-primary transition-colors shrink-0 bg-surface rounded-sm"
+                title="Only PDF and image files can be attached for now."
               >
-                {isListening ? <MicOff className="w-5 h-5 animate-pulse" /> : <Mic className="w-5 h-5" />}
+                <Paperclip className="w-5 h-5" />
               </button>
 
-              <button
-                type="submit"
-                disabled={!input.trim() || isSending}
-                className="p-2 bg-primary text-surface rounded-sm hover:bg-primary-hover transition-colors disabled:opacity-50 disabled:bg-border disabled:text-neutral"
-              >
-                <Send className="w-5 h-5" />
-              </button>
+              <textarea
+                value={input}
+                onChange={(e) => setComposerInput(activeChatId, e.target.value)}
+                onPaste={handlePaste}
+                placeholder={t("chat.placeholder")}
+                className="w-full max-h-32 min-h-[56px] py-3.5 px-3 resize-none focus:outline-none bg-transparent text-primary placeholder-neutral font-bold"
+                rows={1}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    handleSubmit(e);
+                  }
+                }}
+              />
+              <div className="mb-2 mr-2 flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={toggleListening}
+                  className={`p-2 rounded-sm transition-colors ${isListening
+                      ? 'bg-[#FEF2F2] dark:bg-[#7F1D1D]/20 text-[#B91C1C] dark:text-[#F87171]'
+                      : 'bg-surface text-secondary hover:text-primary'
+                    }`}
+                  title={isListening ? "Stop Listening" : "Voice Input"}
+                >
+                  {isListening ? <MicOff className="w-5 h-5 animate-pulse" /> : <Mic className="w-5 h-5" />}
+                </button>
+
+                <button
+                  type="submit"
+                  disabled={(!input.trim() && imageAttachments.length === 0 && stagedPdfs.length === 0) || isSending}
+                  className="p-2 bg-primary text-surface rounded-sm hover:bg-primary-hover transition-colors disabled:opacity-50 disabled:bg-border disabled:text-neutral"
+                >
+                  <Send className="w-5 h-5" />
+                </button>
+              </div>
             </div>
           </form>
           <div className="text-center mt-2 text-[10px] uppercase tracking-widest text-neutral font-bold">

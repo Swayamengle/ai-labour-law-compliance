@@ -207,9 +207,25 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({ message }) => {
   };
 
   const handleCopy = async () => {
-    if (!navigator.clipboard) return;
     try {
-      await navigator.clipboard.writeText(message.content);
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(message.content);
+      } else {
+        const textArea = document.createElement("textarea");
+        textArea.value = message.content;
+        textArea.style.position = "fixed";
+        textArea.style.left = "-999999px";
+        textArea.style.top = "-999999px";
+        document.body.appendChild(textArea);
+        textArea.focus();
+        textArea.select();
+        try {
+          document.execCommand('copy');
+        } catch (err) {
+          console.error('Fallback copy failed', err);
+        }
+        document.body.removeChild(textArea);
+      }
       setIsCopied(true);
       setTimeout(() => setIsCopied(false), 2000);
     } catch (err) {
@@ -252,7 +268,7 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({ message }) => {
 
           {/* Compliance Dashboard (if metadata exists) */}
           {hasComplianceReport && (
-            <div className="mt-6">
+            <div className="mt-6 max-sm:-ml-12 max-sm:w-[calc(100%+3rem)]">
               <ComplianceDashboard findings={message.response_metadata.findings} messageId={message.id} />
             </div>
           )}
@@ -273,7 +289,7 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({ message }) => {
           )}
 
           {/* Message Actions */}
-          <div className="mt-4 flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+          <div className="mt-4 flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity max-sm:opacity-100">
             <button
               onClick={handleCopy}
               className="p-1.5 rounded-sm text-neutral hover:text-primary hover:bg-border transition-colors flex items-center gap-1.5"
@@ -285,7 +301,10 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({ message }) => {
                   <span className="text-xs font-bold text-[#22C55E]">Copied!</span>
                 </>
               ) : (
-                <Copy className="w-4 h-4" />
+                <>
+                  <Copy className="w-4 h-4" />
+                  <span className="text-xs font-bold sm:hidden">Copy</span>
+                </>
               )}
             </button>
             <button
@@ -302,7 +321,10 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({ message }) => {
                   <span className="text-xs font-bold animate-pulse">Reading...</span>
                 </>
               ) : (
-                <Volume2 className="w-4 h-4" />
+                <>
+                  <Volume2 className="w-4 h-4" />
+                  <span className="text-xs font-bold sm:hidden">Read Aloud</span>
+                </>
               )}
             </button>
           </div>

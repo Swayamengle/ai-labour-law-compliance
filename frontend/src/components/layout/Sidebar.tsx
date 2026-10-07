@@ -91,17 +91,26 @@ const Sidebar: React.FC = () => {
   });
 
   return (
-    <div className={`relative ${isCollapsed ? 'w-0 sm:w-16' : 'w-64'} flex-shrink-0 border-r border-border bg-surface flex flex-col h-full transition-all duration-300 z-20`}>
+    <>
+      {/* Mobile Backdrop */}
+      {!isCollapsed && (
+        <div 
+          className="sm:hidden fixed inset-0 bg-black/60 z-40 transition-opacity duration-300"
+          onClick={() => setIsCollapsed(true)}
+        />
+      )}
 
+      <div className={`relative ${isCollapsed ? 'w-0 sm:w-16 max-sm:-translate-x-full' : 'w-64 max-sm:translate-x-0'} flex-shrink-0 border-r border-border bg-surface flex flex-col h-full transition-all duration-300 z-20 max-sm:fixed max-sm:inset-y-0 max-sm:left-0 max-sm:z-50 max-sm:w-[100vw] max-sm:h-[100dvh]`}>
       {/* Collapse Toggle Button */}
       <button
         onClick={() => setIsCollapsed(!isCollapsed)}
-        className="absolute -right-3.5 top-1/2 -translate-y-1/2 w-7 h-7 bg-surface border border-border rounded-full flex items-center justify-center shadow-sm z-50 text-neutral hover:text-primary hover:bg-canvas transition-colors"
+        className={`absolute right-0 top-1/2 -translate-y-1/2 ${isCollapsed ? 'translate-x-full sm:translate-x-1/2' : 'translate-x-1/2 max-sm:-translate-x-6'} w-10 h-10 sm:w-7 sm:h-7 bg-[#1E293B] border border-[#334155] rounded-full flex items-center justify-center shadow-md z-50 text-[#14B8A6] hover:bg-[#0F172A] hover:text-[#2DD4BF] hover:scale-110 transition-all focus:outline-none focus:ring-2 focus:ring-[#14B8A6]`}
+        title={isCollapsed ? "Open Sidebar" : "Close Sidebar"}
       >
-        {isCollapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
+        {isCollapsed ? <ChevronRight className="w-5 h-5 sm:w-4 sm:h-4" /> : <ChevronLeft className="w-5 h-5 sm:w-4 sm:h-4" />}
       </button>
 
-      <div className={`flex flex-col h-full w-64 ${isCollapsed ? 'opacity-0 sm:opacity-100 sm:w-16 pointer-events-none sm:pointer-events-auto overflow-hidden' : 'opacity-100'} transition-all duration-300`}>
+      <div className={`flex flex-col h-full w-64 max-sm:w-full ${isCollapsed ? 'opacity-0 sm:opacity-100 sm:w-16 pointer-events-none sm:pointer-events-auto overflow-hidden max-sm:opacity-100 max-sm:pointer-events-auto' : 'opacity-100'} transition-all duration-300`}>
         {/* Toast Notification for Bug 4 */}
         {newAnalysisToastVisible && !isCollapsed && (
           <div className="absolute top-4 left-1/2 -translate-x-1/2 bg-primary text-surface text-xs px-3 py-1.5 rounded-sm shadow-md z-50 animate-fade-in pointer-events-none whitespace-nowrap">
@@ -221,7 +230,7 @@ const Sidebar: React.FC = () => {
                           e.stopPropagation();
                           setOpenDropdownId(openDropdownId === chat.id ? null : chat.id);
                         }}
-                        className="p-1 text-neutral hover:text-primary transition-colors rounded-sm hover:bg-border opacity-0 group-hover:opacity-100 focus:opacity-100"
+                        className="p-1 text-neutral hover:text-primary transition-colors rounded-sm hover:bg-border opacity-0 group-hover:opacity-100 focus:opacity-100 max-sm:opacity-100"
                         title="Options"
                       >
                         <MoreVertical className="w-4 h-4" />
@@ -328,7 +337,8 @@ const Sidebar: React.FC = () => {
 
       {/* Settings Modal */}
       <SettingsModal isOpen={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} />
-    </div>
+      </div>
+    </>
   );
 };
 

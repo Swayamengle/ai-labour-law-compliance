@@ -20,10 +20,10 @@ const TopicCard: React.FC<TopicCardProps> = ({ finding }) => {
 
   const getStatusIcon = (status: string) => {
     switch (status) {
-      case 'COMPLIANT': return <CheckCircle className="w-5 h-5 text-[#166534] dark:text-[#4ADE80]" />;
-      case 'POTENTIALLY_NON_COMPLIANT': return <AlertTriangle className="w-5 h-5 text-[#B91C1C] dark:text-[#F87171]" />;
-      case 'POTENTIALLY_MISSING': return <FileWarning className="w-5 h-5 text-[#B45309] dark:text-[#FBBF24]" />;
-      default: return <Info className="w-5 h-5 text-neutral" />;
+      case 'COMPLIANT': return <CheckCircle className="w-5 h-5 text-[#166534] dark:text-[#4ADE80] max-sm:shrink-0" />;
+      case 'POTENTIALLY_NON_COMPLIANT': return <AlertTriangle className="w-5 h-5 text-[#B91C1C] dark:text-[#F87171] max-sm:shrink-0" />;
+      case 'POTENTIALLY_MISSING': return <FileWarning className="w-5 h-5 text-[#B45309] dark:text-[#FBBF24] max-sm:shrink-0" />;
+      default: return <Info className="w-5 h-5 text-neutral max-sm:shrink-0" />;
     }
   };
 
@@ -35,18 +35,18 @@ const TopicCard: React.FC<TopicCardProps> = ({ finding }) => {
     <div className="border border-border rounded-sm bg-surface overflow-hidden shadow-sm hover:shadow-md transition-shadow">
       {/* Header */}
       <div 
-        className="px-4 py-3.5 flex items-center justify-between cursor-pointer hover:bg-canvas transition-colors"
+        className="px-4 py-3.5 flex items-center justify-between cursor-pointer hover:bg-canvas transition-colors max-sm:gap-2"
         onClick={() => setIsExpanded(!isExpanded)}
       >
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 max-sm:flex-1 max-sm:min-w-0">
           {getStatusIcon(finding.status)}
           <span className="font-bold text-primary text-base">{formatTitle(finding.topic)}</span>
         </div>
-        <div className="flex items-center gap-3">
-          <span className={`px-2.5 py-1 text-xs font-bold rounded-sm border ${getStatusBadgeColors(finding.status)}`}>
+        <div className="flex items-center gap-3 shrink-0 ml-4 max-sm:ml-1.5 max-sm:gap-2">
+          <span className={`px-2.5 py-1 text-xs font-bold rounded-sm border shrink-0 max-sm:shrink max-sm:max-w-[110px] max-sm:text-center max-sm:leading-[1.1] ${getStatusBadgeColors(finding.status)}`}>
             {finding.status.replace(/_/g, ' ')}
           </span>
-          {isExpanded ? <ChevronUp className="w-5 h-5 text-neutral" /> : <ChevronDown className="w-5 h-5 text-neutral" />}
+          {isExpanded ? <ChevronUp className="w-5 h-5 text-neutral shrink-0" /> : <ChevronDown className="w-5 h-5 text-neutral shrink-0" />}
         </div>
       </div>
 
