@@ -58,17 +58,19 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({ message }) => {
     }
   }, [message.content, isTyping, setTypingMessageId]);
 
-  const isCancelledRef = useRef(false);
+  const ttsSessionIdRef = useRef<number>(0);
+  const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
 
   useEffect(() => {
     // Cleanup speech synthesis when unmounting
     return () => {
-      isCancelledRef.current = true;
-      if (isSpeaking && 'speechSynthesis' in window) {
+      // Invalidate any active session on unmount
+      ttsSessionIdRef.current = 0;
+      if ('speechSynthesis' in window) {
         window.speechSynthesis.cancel();
       }
     };
-  }, [isSpeaking]);
+  }, []);
 
   const toggleSpeech = () => {
     if (!('speechSynthesis' in window)) {
@@ -77,11 +79,15 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({ message }) => {
     }
 
     if (isSpeaking) {
-      isCancelledRef.current = true;
+      // Stop currently active speech
+      ttsSessionIdRef.current = 0;
       window.speechSynthesis.cancel();
       setIsSpeaking(false);
     } else {
-      isCancelledRef.current = false;
+      // Start new speech session
+      const sessionId = Date.now();
+      ttsSessionIdRef.current = sessionId;
+      
       window.speechSynthesis.cancel();
       
       const locale = getVoiceLocale();
@@ -161,13 +167,17 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({ message }) => {
       let chunkIndex = 0;
 
       const speakNextChunk = () => {
-        if (isCancelledRef.current) return;
+        // Only continue if the session is still active
+        if (ttsSessionIdRef.current !== sessionId) return;
+        
         if (chunkIndex >= chunks.length) {
           setIsSpeaking(false);
           return;
         }
 
         const utterance = new SpeechSynthesisUtterance(chunks[chunkIndex]);
+        // Keep utterance in ref to prevent garbage collection which can silence onend
+        utteranceRef.current = utterance;
         
         if (selectedVoice) {
           utterance.voice = selectedVoice;
@@ -177,14 +187,14 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({ message }) => {
         }
 
         utterance.onend = () => {
-          if (isCancelledRef.current) return;
+          if (ttsSessionIdRef.current !== sessionId) return;
           chunkIndex++;
           // Minimal safe scheduling delay to prevent browser queue instability
           setTimeout(speakNextChunk, 20);
         };
 
         utterance.onerror = (e) => {
-          if (isCancelledRef.current) return;
+          if (ttsSessionIdRef.current !== sessionId) return;
           console.error("Speech synthesis chunk error:", e);
           setIsSpeaking(false);
         };

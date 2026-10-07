@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { useSettings } from '../context/SettingsContext';
 import { useTranslation } from '../hooks/useTranslation';
 import PublicFooter from '../components/public/PublicFooter';
+import { LanguageDropdown } from '../components/layout/LanguageDropdown';
 import { 
   Scale, 
   FileSearch, 
@@ -254,25 +255,16 @@ const Home: React.FC = () => {
                 <span className="absolute -bottom-1.5 left-0 w-0 h-0.5 bg-accent transition-all duration-300 group-hover:w-full"></span>
               </a>
             ))}
-            <div className="relative flex items-center gap-1 group">
+            <div className="relative flex items-center gap-1">
               <Globe className="w-4 h-4 text-[#94A3B8]" />
-              <select
+              <LanguageDropdown
                 value={user ? settings?.preferred_language || 'en' : guestLanguage}
-                onChange={(e) => changeLanguage(e.target.value)}
+                onChange={changeLanguage}
                 className="bg-transparent text-[#94A3B8] hover:text-white transition-colors cursor-pointer outline-none appearance-none font-bold"
-                style={{ WebkitAppearance: 'none', MozAppearance: 'none' }}
-              >
-                <option value="en" className="bg-[#0F172A]">English</option>
-                <option value="hi" className="bg-[#0F172A]">हिन्दी</option>
-                <option value="mr" className="bg-[#0F172A]">मराठी</option>
-                <option value="gu" className="bg-[#0F172A]">ગુજરાતી</option>
-                <option value="bn" className="bg-[#0F172A]">বাংলা</option>
-                <option value="ta" className="bg-[#0F172A]">தமிழ்</option>
-                <option value="te" className="bg-[#0F172A]">తెలుగు</option>
-                <option value="kn" className="bg-[#0F172A]">ಕನ್ನಡ</option>
-                <option value="ml" className="bg-[#0F172A]">മലയാളം</option>
-                <option value="pa" className="bg-[#0F172A]">ਪੰਜਾਬੀ</option>
-              </select>
+                menuClassName="bg-[#0F172A] border-[#1E293B]"
+                itemClassName="text-[#94A3B8] hover:bg-accent hover:text-white"
+                activeItemClassName="bg-[#1E293B] text-white font-bold"
+              />
             </div>
           </nav>
 
@@ -310,23 +302,14 @@ const Home: React.FC = () => {
             <div className="pt-4 border-t border-[#1E293B] flex flex-col gap-3">
               <div className="flex items-center justify-between py-2 border-b border-[#1E293B] mb-2">
                 <span className="text-white font-bold flex items-center gap-2"><Globe className="w-4 h-4 text-[#94A3B8]" /> {t("nav.language")}</span>
-                <select
+                <LanguageDropdown
                   value={user ? settings?.preferred_language || 'en' : guestLanguage}
-                  onChange={(e) => changeLanguage(e.target.value)}
+                  onChange={changeLanguage}
                   className="bg-transparent text-accent cursor-pointer outline-none font-bold text-right"
-                  style={{ WebkitAppearance: 'none', MozAppearance: 'none' }}
-                >
-                  <option value="en" className="bg-[#0F172A]">English</option>
-                  <option value="hi" className="bg-[#0F172A]">हिन्दी</option>
-                  <option value="mr" className="bg-[#0F172A]">मराठी</option>
-                  <option value="gu" className="bg-[#0F172A]">ગુજરાતી</option>
-                  <option value="bn" className="bg-[#0F172A]">বাংলা</option>
-                  <option value="ta" className="bg-[#0F172A]">தமிழ்</option>
-                  <option value="te" className="bg-[#0F172A]">తెలుగు</option>
-                  <option value="kn" className="bg-[#0F172A]">ಕನ್ನಡ</option>
-                  <option value="ml" className="bg-[#0F172A]">മലയാളം</option>
-                  <option value="pa" className="bg-[#0F172A]">ਪੰਜਾਬੀ</option>
-                </select>
+                  menuClassName="bg-[#0F172A] border-[#1E293B]"
+                  itemClassName="text-[#94A3B8] hover:bg-accent hover:text-white"
+                  activeItemClassName="bg-[#1E293B] text-white font-bold"
+                />
               </div>
               {isAuthenticated ? (
                 <button onClick={() => navigate('/app')} className="bg-accent text-white py-2 rounded-sm font-bold w-full">{t("nav.goToWorkspace")}</button>

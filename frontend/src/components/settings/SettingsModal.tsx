@@ -3,6 +3,7 @@ import { X, Moon, Sun, Settings, Loader2, LogOut, Globe } from 'lucide-react';
 import { useSettings } from '../../context/SettingsContext';
 import { useAuth } from '../../context/AuthContext';
 import { useTranslation } from '../../hooks/useTranslation';
+import { LanguageDropdown } from '../layout/LanguageDropdown';
 
 interface SettingsModalProps {
   isOpen: boolean;
@@ -145,23 +146,12 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose }) => {
                 </div>
               </div>
 
-              <select
+              <LanguageDropdown
                 value={user ? settings?.preferred_language || 'en' : guestLanguage}
-                onChange={(e) => changeLanguage(e.target.value)}
+                onChange={changeLanguage}
                 disabled={isLoading}
-                className="bg-surface border border-border rounded-sm text-sm font-medium text-primary px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-accent"
-              >
-                <option value="en">English</option>
-                <option value="hi">हिन्दी</option>
-                <option value="mr">मराठी</option>
-                <option value="gu">ગુજરાતી</option>
-                <option value="bn">বাংলা</option>
-                <option value="ta">தமிழ்</option>
-                <option value="te">తెలుగు</option>
-                <option value="kn">ಕನ್ನಡ</option>
-                <option value="ml">മലയാളം</option>
-                <option value="pa">ਪੰਜਾਬੀ</option>
-              </select>
+                className="bg-surface border border-border rounded-sm text-sm font-medium text-primary px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-accent w-[140px]"
+              />
             </div>
           </div>
 
