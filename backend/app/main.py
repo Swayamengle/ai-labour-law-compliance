@@ -29,6 +29,8 @@ from app.api.rag import router as rag_router
 from app.api.admin import router as admin_router
 from app.api.admin_kb import router as admin_kb_router
 from app.api.user_settings import router as user_settings_router
+from app.api.support import router as support_router
+from app.api.admin_support import router as admin_support_router
 
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -55,6 +57,8 @@ app.include_router(rag_router)
 app.include_router(admin_router)
 app.include_router(admin_kb_router)
 app.include_router(user_settings_router)
+app.include_router(support_router)
+app.include_router(admin_support_router)
 
 
 @app.get("/")

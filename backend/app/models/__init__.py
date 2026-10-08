@@ -4,6 +4,7 @@ from .chat import Chat
 from .message import Message
 from .chat_document import ChatDocument
 from .user_settings import UserSettings
+from .support import SupportConversation, SupportMessage
 
 __all__ = [
     "User",
@@ -12,4 +13,6 @@ __all__ = [
     "Message",
     "ChatDocument",
     "UserSettings",
+    "SupportConversation",
+    "SupportMessage",
 ]

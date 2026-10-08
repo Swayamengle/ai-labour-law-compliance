@@ -1,13 +1,43 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { ShieldAlert, Home, Users, BookOpen } from 'lucide-react';
+import { ShieldAlert, Home, Users, BookOpen, MessageSquare } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { AdminUsersTab } from '../components/admin/AdminUsersTab';
 import { AdminKBTab } from '../components/admin/AdminKBTab';
+import { AdminSupportTab } from '../components/admin/AdminSupportTab';
+import { getAdminUsers } from '../api/support';
+import { useSupport } from '../context/SupportContext';
 
 const AdminDashboard: React.FC = () => {
   const { user } = useAuth();
-  const [activeTab, setActiveTab] = useState<'users' | 'knowledge'>('users');
+  const [activeTab, setActiveTab] = useState<'users' | 'knowledge' | 'support'>('users');
+  const [initialSupportUserId, setInitialSupportUserId] = useState<number | null>(null);
+  const [totalUnread, setTotalUnread] = useState(0);
+  const { lastEvent } = useSupport();
+
+  const fetchUnreadCount = async () => {
+    try {
+      const users = await getAdminUsers();
+      const total = users.reduce((acc, u) => acc + u.unread_count, 0);
+      setTotalUnread(total);
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  useEffect(() => {
+    if (user?.role === 'admin') {
+      fetchUnreadCount();
+    }
+  }, [user]);
+
+  useEffect(() => {
+    if (lastEvent) {
+      if (lastEvent.type === 'support_conversation_created' || lastEvent.type === 'support_message_created' || lastEvent.type === 'support_conversation_closed' || lastEvent.type === 'support_messages_read' || lastEvent.type === 'support_conversation_deleted') {
+        fetchUnreadCount();
+      }
+    }
+  }, [lastEvent]);
 
   if (user?.role !== 'admin') {
     return (
@@ -65,15 +95,38 @@ const AdminDashboard: React.FC = () => {
               <BookOpen className="w-5 h-5" />
               Knowledge Base
             </button>
+            <button
+              onClick={() => setActiveTab('support')}
+              className={`w-full flex items-center justify-between px-4 py-3 text-sm font-bold transition-colors ${
+                activeTab === 'support'
+                  ? 'bg-canvas text-primary border-l-4 border-primary'
+                  : 'text-secondary hover:bg-surface-inactive border-l-4 border-transparent'
+              }`}
+            >
+              <div className="flex items-center gap-3">
+                <MessageSquare className="w-5 h-5" />
+                Support
+              </div>
+              {totalUnread > 0 && (
+                <span className="bg-red-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">
+                  {totalUnread}
+                </span>
+              )}
+            </button>
           </div>
         </div>
 
         {/* Main Content */}
         <main className="flex-1 min-w-0">
           {activeTab === 'users' ? (
-            <AdminUsersTab />
-          ) : (
+            <AdminUsersTab onNavigateToSupport={(userId) => {
+              setInitialSupportUserId(userId);
+              setActiveTab('support');
+            }} />
+          ) : activeTab === 'knowledge' ? (
             <AdminKBTab />
+          ) : (
+            <AdminSupportTab initialUserId={initialSupportUserId} />
           )}
         </main>
       </div>

@@ -16,6 +16,8 @@ import Security from './pages/Security';
 import Support from './pages/Support';
 import PrivacyPolicy from './pages/PrivacyPolicy';
 import TermsOfService from './pages/TermsOfService';
+import UserSupport from './pages/UserSupport';
+import { SupportProvider } from './context/SupportContext';
 
 const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { isAuthenticated, isLoading } = useAuth();
@@ -72,6 +74,16 @@ const App: React.FC = () => {
             } 
           />
           <Route 
+            path="/app/support" 
+            element={
+              <ProtectedRoute>
+                <SupportProvider>
+                  <UserSupport />
+                </SupportProvider>
+              </ProtectedRoute>
+            } 
+          />
+          <Route 
             path="/app/:chatId" 
             element={
               <ProtectedRoute>
@@ -83,7 +95,9 @@ const App: React.FC = () => {
             path="/admin" 
             element={
               <AdminRoute>
-                <AdminDashboard />
+                <SupportProvider>
+                  <AdminDashboard />
+                </SupportProvider>
               </AdminRoute>
             } 
           />

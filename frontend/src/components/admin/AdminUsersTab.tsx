@@ -2,6 +2,7 @@ import React, { useEffect, useState, useMemo } from 'react';
 import { Calendar, Loader2, RefreshCw, Edit2, Check, X, Search, ChevronUp, ChevronDown, ChevronLeft, ChevronRight, Trash2 } from 'lucide-react';
 import { authApi } from '../../api/auth';
 import { useAuth } from '../../context/AuthContext';
+import { useSupport } from '../../context/SupportContext';
 
 interface UserData {
   id: number;
@@ -18,8 +19,13 @@ interface UserData {
 type SortField = 'full_name' | 'username' | 'email' | 'created_at' | 'role';
 type SortOrder = 'asc' | 'desc';
 
-export const AdminUsersTab: React.FC = () => {
+interface Props {
+  onNavigateToSupport?: (userId: number) => void;
+}
+
+export const AdminUsersTab: React.FC<Props> = ({ onNavigateToSupport }) => {
   const { user, refreshUser } = useAuth();
+  const { lastEvent } = useSupport();
   const [users, setUsers] = useState<UserData[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
@@ -44,12 +50,23 @@ export const AdminUsersTab: React.FC = () => {
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState('');
 
+  const [supportData, setSupportData] = useState<Record<number, { unread_count: number; last_activity_at?: string | null }>>({});
+
   const fetchUsers = async () => {
     setIsLoading(true);
     setError('');
     try {
-      const data = await authApi.getUsers();
-      setUsers(data);
+      const [usersResponse, supportResponse] = await Promise.all([
+        authApi.getUsers(),
+        import('../../api/support').then(m => m.getAdminUsers())
+      ]);
+      setUsers(usersResponse);
+      
+      const supportMap: Record<number, { unread_count: number; last_activity_at?: string | null }> = {};
+      supportResponse.forEach(s => {
+        supportMap[s.user_id] = { unread_count: s.unread_count, last_activity_at: s.last_activity_at };
+      });
+      setSupportData(supportMap);
     } catch (err: any) {
       setError('Failed to fetch user data. Ensure you have admin privileges.');
     } finally {
@@ -57,9 +74,30 @@ export const AdminUsersTab: React.FC = () => {
     }
   };
 
+  const fetchSupportOnly = async () => {
+    try {
+      const supportResponse = await import('../../api/support').then(m => m.getAdminUsers());
+      const supportMap: Record<number, { unread_count: number; last_activity_at?: string | null }> = {};
+      supportResponse.forEach(s => {
+        supportMap[s.user_id] = { unread_count: s.unread_count, last_activity_at: s.last_activity_at };
+      });
+      setSupportData(supportMap);
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
   useEffect(() => {
     fetchUsers();
   }, []);
+
+  useEffect(() => {
+    if (lastEvent) {
+      if (lastEvent.type === 'support_conversation_created' || lastEvent.type === 'support_message_created' || lastEvent.type === 'support_conversation_closed' || lastEvent.type === 'support_conversation_deleted' || lastEvent.type === 'support_messages_read') {
+        fetchSupportOnly();
+      }
+    }
+  }, [lastEvent]);
 
   const handleSort = (field: SortField) => {
     if (sortField === field) {
@@ -234,6 +272,9 @@ export const AdminUsersTab: React.FC = () => {
                   <th scope="col" className="group px-4 py-2 text-left text-xs font-bold text-secondary uppercase tracking-wider cursor-pointer hover:bg-surface-inactive border-r border-border transition-colors" onClick={() => handleSort('created_at')}>
                     <div className="flex items-center justify-between gap-1">Created <SortIcon field="created_at" /></div>
                   </th>
+                  <th scope="col" className="px-4 py-2 text-left text-xs font-bold text-secondary uppercase tracking-wider border-r border-border">
+                    Support
+                  </th>
                   <th scope="col" className="px-4 py-2 text-right text-xs font-bold text-secondary uppercase tracking-wider border-r border-border">
                     Actions
                   </th>
@@ -306,6 +347,21 @@ export const AdminUsersTab: React.FC = () => {
                           <Calendar className="w-3.5 h-3.5 text-neutral" />
                           {new Date(u.created_at).toLocaleDateString()}
                         </div>
+                      </td>
+                      <td className="px-4 py-2 whitespace-nowrap border-r border-border">
+                        {supportData[u.id]?.unread_count > 0 && (
+                          <button
+                            onClick={() => onNavigateToSupport && onNavigateToSupport(u.id)}
+                            className="flex items-center gap-1.5 px-2 py-1 rounded-sm bg-red-50 hover:bg-red-100 text-red-600 dark:bg-red-900/30 dark:hover:bg-red-900/50 dark:text-red-400 transition-colors font-bold text-xs"
+                            title="View Unread Support Messages"
+                          >
+                            <span className="relative flex h-2 w-2 mr-1">
+                              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
+                              <span className="relative inline-flex rounded-full h-2 w-2 bg-red-500"></span>
+                            </span>
+                            🔔 {supportData[u.id].unread_count}
+                          </button>
+                        )}
                       </td>
                       <td className="px-4 py-2 whitespace-nowrap text-right text-sm font-bold border-border">
                         {user?.id !== u.id && (

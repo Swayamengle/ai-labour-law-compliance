@@ -156,6 +156,20 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose }) => {
           </div>
 
 
+          {/* Support Section */}
+          <div className="mb-8">
+            <h3 className="text-xs font-bold text-neutral uppercase tracking-widest mb-4">{t("settings.support")}</h3>
+            <div className="p-4 bg-canvas rounded-sm border border-border-strong flex justify-between items-center cursor-pointer hover:border-accent transition-colors" onClick={() => {
+              onClose();
+              window.location.href = '/app/support';
+            }}>
+              <div>
+                <p className="font-bold text-primary text-sm">{t("settings.contactSupport")}</p>
+                <p className="text-xs font-medium text-secondary">{t("settings.contactSupportDesc")}</p>
+              </div>
+            </div>
+          </div>
+
           {/* Session Section */}
           <div>
             <button

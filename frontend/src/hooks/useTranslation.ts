@@ -23,7 +23,7 @@ export const useTranslation = () => {
   
   const currentLanguage = user ? (settings?.preferred_language || 'en') : (guestLanguage || 'en');
   
-  const t = (key: string): string => {
+  const t = (key: string, fallback?: string): string => {
     // Check if the current language has the translation
     if (translations[currentLanguage] && translations[currentLanguage][key]) {
       return translations[currentLanguage][key];
@@ -34,8 +34,8 @@ export const useTranslation = () => {
       return translations['en'][key];
     }
     
-    // If key not found at all, return the key itself
-    return key;
+    // If key not found at all, return the fallback or the key itself
+    return fallback || key;
   };
 
   const getVoiceLocale = (): string => {
