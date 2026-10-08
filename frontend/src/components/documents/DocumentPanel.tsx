@@ -6,7 +6,7 @@ import { useTranslation } from '../../hooks/useTranslation';
 
 const DocumentPanel: React.FC = () => {
   const { t } = useTranslation();
-  const { activeChatId, activeChatDocuments, attachDocument, detachDocument, refreshActiveChat, chats, renameChat } = useChat();
+  const { activeChatId, activeChatDocuments, activeChatMessages, attachDocument, detachDocument, refreshActiveChat, chats, renameChat } = useChat();
   const [isUploading, setIsUploading] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
   const [generationPhase, setGenerationPhase] = useState<string>('');
@@ -17,16 +17,23 @@ const DocumentPanel: React.FC = () => {
     .filter(d => d.status.toUpperCase() === 'ACTIVE')
     .map(d => d.document);
 
-  const hasReadyDocument = activeDocs.some(d => d.extraction_status?.toUpperCase() === 'TEXT_EXTRACTED');
+  const pdfDocs = activeDocs.filter(d => 
+    d.content_type === 'application/pdf' || 
+    d.content_type === 'application/x-pdf' || 
+    d.original_filename?.toLowerCase().endsWith('.pdf')
+  );
+  const hasReadyPdf = pdfDocs.some(d => d.extraction_status?.toUpperCase() === 'TEXT_EXTRACTED');
   
-  const hasProcessingDocument = activeDocs.some(
+  const hasProcessingPdf = pdfDocs.some(
     d => {
       const status = d.extraction_status?.toUpperCase();
       return status && ['PENDING', 'EXTRACTING_TEXT', 'PROCESSING', 'GENERATING_EMBEDDINGS', 'STORING_DOCUMENT'].includes(status);
     }
   );
 
-  const canGenerateCompliance = hasReadyDocument && !hasProcessingDocument;
+  const hasComplianceReportInChat = activeChatMessages && activeChatMessages.some(msg => !!msg.response_metadata?.findings);
+
+  const canGenerateCompliance = hasReadyPdf && !hasProcessingPdf && !hasComplianceReportInChat;
 
   // Bug 1 Fix: Reset local processing/uploading states when switching chats
   useEffect(() => {
@@ -39,7 +46,11 @@ const DocumentPanel: React.FC = () => {
   // Polling for document status
   useEffect(() => {
     let pollInterval: ReturnType<typeof setInterval>;
-    if (hasProcessingDocument) {
+    const hasAnyProcessing = activeDocs.some(d => {
+      const status = d.extraction_status?.toUpperCase();
+      return status && ['PENDING', 'EXTRACTING_TEXT', 'PROCESSING', 'GENERATING_EMBEDDINGS', 'STORING_DOCUMENT'].includes(status);
+    });
+    if (hasAnyProcessing) {
       pollInterval = setInterval(() => {
         refreshActiveChat(true);
       }, 3000);
@@ -47,7 +58,7 @@ const DocumentPanel: React.FC = () => {
     return () => {
       if (pollInterval) clearInterval(pollInterval);
     };
-  }, [hasProcessingDocument, refreshActiveChat]);
+  }, [activeDocs, refreshActiveChat]);
 
   // Simulated progress phases for better UX
   useEffect(() => {
@@ -55,7 +66,7 @@ const DocumentPanel: React.FC = () => {
     if (isGenerating) {
       setGenerationPhase('Initializing engine...');
       timeoutIds.push(setTimeout(() => setGenerationPhase('Loading document context...'), 1500));
-      timeoutIds.push(setTimeout(() => setGenerationPhase('Retrieving labour laws...'), 3500));
+      timeoutIds.push(setTimeout(() => setGenerationPhase('Retrieving workplace laws...'), 3500));
       timeoutIds.push(setTimeout(() => setGenerationPhase('Comparing contract clauses...'), 6000));
       timeoutIds.push(setTimeout(() => setGenerationPhase('Evaluating compliance...'), 9000));
       timeoutIds.push(setTimeout(() => setGenerationPhase('Finalizing report...'), 12000));
@@ -66,7 +77,7 @@ const DocumentPanel: React.FC = () => {
   }, [isGenerating]);
 
   const handleGenerateCompliance = async () => {
-    if (!activeChatId || !hasReadyDocument) return;
+    if (!activeChatId || !canGenerateCompliance) return;
     setIsGenerating(true);
     setError(null);
     try {
@@ -231,13 +242,14 @@ const DocumentPanel: React.FC = () => {
         )}
 
         {/* Generate Compliance Button */}
+        {!hasComplianceReportInChat && (
         <div className="mt-auto pt-6 border-t border-border shrink-0 transition-colors">
           <button
             onClick={handleGenerateCompliance}
             disabled={isGenerating || !canGenerateCompliance}
             className={`w-full py-3 px-4 rounded-sm font-bold flex flex-col items-center justify-center gap-1 transition-all relative overflow-hidden shadow-sm ${
               !canGenerateCompliance
-                ? 'bg-surface-inactive text-neutral cursor-not-allowed'
+                ? 'bg-surface-inactive text-neutral cursor-not-allowed border border-border'
                 : isGenerating
                 ? 'bg-primary text-surface cursor-wait'
                 : 'bg-primary hover:bg-primary-hover text-surface'
@@ -247,12 +259,12 @@ const DocumentPanel: React.FC = () => {
               {isGenerating ? (
                 <Loader2 className="w-5 h-5 animate-spin text-surface" />
               ) : (activeDocs.length > 0 && !canGenerateCompliance) ? (
-                <Loader2 className="w-5 h-5 animate-spin text-neutral" />
+                <FileText className="w-5 h-5 text-neutral" />
               ) : (
                 <FileText className="w-5 h-5 text-surface" />
               )}
               <span>
-                {(activeDocs.length > 0 && !canGenerateCompliance) ? t("doc.processing") : t("compliance.generateReport")}
+                {t("compliance.generateReport")}
               </span>
             </div>
             
@@ -271,10 +283,11 @@ const DocumentPanel: React.FC = () => {
           
           <p className="text-xs text-center font-medium text-secondary mt-3">
             {activeDocs.length > 0 
-              ? 'Analyzes the most recently uploaded contract.' 
-              : 'Requires a processed employment contract.'}
+              ? 'Analyzes the most recently uploaded PDF contract.' 
+              : 'Requires a processed PDF employment contract.'}
           </p>
         </div>
+        )}
       </div>
     </div>
   );

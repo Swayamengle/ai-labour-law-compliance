@@ -104,18 +104,27 @@ const ChatInterface: React.FC = () => {
   };
 
   const activeDocs = activeChatDocuments.filter(d => d.status.toUpperCase() === 'ACTIVE').map(d => d.document);
-  const hasReadyDocument = activeDocs.some(d => d.extraction_status?.toUpperCase() === 'TEXT_EXTRACTED');
-  const hasProcessingDocument = activeDocs.some(d => {
+  const pdfDocs = activeDocs.filter(d => 
+    d.content_type === 'application/pdf' || 
+    d.content_type === 'application/x-pdf' || 
+    d.original_filename?.toLowerCase().endsWith('.pdf')
+  );
+  const hasReadyPdf = pdfDocs.some(d => d.extraction_status?.toUpperCase() === 'TEXT_EXTRACTED');
+  const hasProcessingPdf = pdfDocs.some(d => {
     const status = d.extraction_status?.toUpperCase();
     return status && ['PENDING', 'EXTRACTING_TEXT', 'PROCESSING', 'GENERATING_EMBEDDINGS', 'STORING_DOCUMENT'].includes(status);
   });
   const hasComplianceReportInChat = activeChatMessages.some(msg => !!msg.response_metadata?.findings);
-  const canGenerateCompliance = hasReadyDocument && !hasProcessingDocument && !hasComplianceReportInChat;
+  const canGenerateCompliance = hasReadyPdf && !hasProcessingPdf && !hasComplianceReportInChat;
 
   // Poll for document progress specifically for mobile UI if it's processing
   useEffect(() => {
     let pollInterval: ReturnType<typeof setInterval>;
-    if (hasProcessingDocument) {
+    const hasAnyProcessing = activeDocs.some(d => {
+      const status = d.extraction_status?.toUpperCase();
+      return status && ['PENDING', 'EXTRACTING_TEXT', 'PROCESSING', 'GENERATING_EMBEDDINGS', 'STORING_DOCUMENT'].includes(status);
+    });
+    if (hasAnyProcessing) {
       pollInterval = setInterval(() => {
         refreshActiveChat(true);
       }, 3000);
@@ -123,7 +132,7 @@ const ChatInterface: React.FC = () => {
     return () => {
       if (pollInterval) clearInterval(pollInterval);
     };
-  }, [hasProcessingDocument, refreshActiveChat]);
+  }, [activeDocs, refreshActiveChat]);
 
   const scrollToBottom = (force = false, behavior: 'auto' | 'smooth' = 'smooth') => {
     if (!containerRef.current) return;
@@ -359,11 +368,17 @@ const ChatInterface: React.FC = () => {
                 <div className="flex items-center gap-2">
                   <FileText className="w-4 h-4 text-accent shrink-0" />
                   <span className="font-bold text-sm text-primary truncate flex-1">{doc.original_filename}</span>
-                  {isComplete && canGenerateCompliance && isLastDoc && (
+                  {isLastDoc && (
                     <button
                       onClick={handleGenerateCompliance}
-                      disabled={isGenerating}
-                      className="shrink-0 py-1.5 px-3 rounded-sm font-bold bg-primary hover:bg-primary-hover text-surface text-xs transition-colors flex items-center gap-1.5 disabled:opacity-50"
+                      disabled={isGenerating || !canGenerateCompliance}
+                      className={`shrink-0 py-1.5 px-3 rounded-sm font-bold text-xs transition-colors flex items-center gap-1.5 disabled:opacity-50 ${
+                        !canGenerateCompliance
+                          ? 'bg-surface-inactive text-neutral cursor-not-allowed border border-border'
+                          : isGenerating
+                          ? 'bg-primary text-surface cursor-wait'
+                          : 'bg-primary hover:bg-primary-hover text-surface'
+                      }`}
                     >
                       {isGenerating && <Loader2 className="w-3 h-3 animate-spin" />}
                       Generate Report

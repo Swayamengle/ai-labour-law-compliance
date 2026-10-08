@@ -6,7 +6,7 @@ const Platform: React.FC = () => {
   return (
     <PublicPageLayout 
       title="The LexJuris Platform" 
-      description="An intelligent AI framework for analyzing employment contracts and predicting labour law compliance risks."
+      description="An intelligent AI framework for analyzing employment contracts and predicting employment law compliance risks."
     >
       <div className="bg-[#1E293B] border border-[#334155] rounded-md p-6 sm:p-8">
         <h2 className="text-xl font-bold text-white mb-6">How The Platform Works</h2>
@@ -32,7 +32,7 @@ const Platform: React.FC = () => {
             <Scale className="w-6 h-6 text-accent mb-3" />
             <h3 className="font-bold text-white mb-2">3. Legal Context Retrieval</h3>
             <p className="text-sm text-[#94A3B8] leading-relaxed">
-              Using a robust Retrieval-Augmented Generation (RAG) pipeline backed by ChromaDB, the system retrieves relevant Indian Labour Law clauses, statutes, and guidelines.
+              Using a robust Retrieval-Augmented Generation (RAG) pipeline backed by ChromaDB, the system retrieves relevant Indian employment and workplace law clauses, statutes, and guidelines.
             </p>
           </div>
           
@@ -65,7 +65,7 @@ const Platform: React.FC = () => {
       <div className="bg-[#0B1120] border-l-4 border-accent p-6 rounded-r-md">
         <h3 className="text-lg font-bold text-white mb-2">Built for Indian Employment Law</h3>
         <p className="text-[#94A3B8] text-sm leading-relaxed">
-          The LexJuris AI platform's underlying RAG architecture is strictly constrained to utilize Indian Labour and Employment legislations, ensuring highly localized, accurate context generation rather than generalized international advice.
+          The LexJuris AI platform's underlying RAG architecture is strictly constrained to utilize Indian employment and workplace legislations, ensuring highly localized, accurate context generation rather than generalized international advice.
         </p>
       </div>
     </PublicPageLayout>

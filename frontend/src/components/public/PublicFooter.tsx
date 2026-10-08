@@ -27,7 +27,7 @@ const PublicFooter: React.FC = () => {
         
         <div className="text-xs text-[#64748B] space-y-6 font-medium max-w-4xl">
           <p className="leading-relaxed">
-            <strong className="text-[#94A3B8] font-bold">Regulatory Disclaimer:</strong> LexJuris provides AI-powered compliance insights and document analysis based on Indian Labour Laws. This platform is an assistive tool for legal and HR professionals and is <strong className="text-[#94A3B8]">not a substitute for formal advocate representation or binding legal counsel.</strong>
+            <strong className="text-[#94A3B8] font-bold">Regulatory Disclaimer:</strong> LexJuris provides AI-powered compliance insights and document analysis based on Indian employment and workplace laws. This platform is an assistive tool for legal and HR professionals and is <strong className="text-[#94A3B8]">not a substitute for formal advocate representation or binding legal counsel.</strong>
           </p>
           <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 pt-4">
             <p>&copy; {new Date().getFullYear()} LexJuris Compliance Platform. All rights reserved.</p>

@@ -10,9 +10,9 @@ const Compliance: React.FC = () => {
     >
       <div className="bg-[#1E293B] border border-[#334155] rounded-md overflow-hidden">
         <div className="p-6 sm:p-8 border-b border-[#334155]">
-          <h2 className="text-xl font-bold text-white mb-4">Indian Labour Law Context</h2>
+          <h2 className="text-xl font-bold text-white mb-4">Indian Employment Law Context</h2>
           <p className="text-[#94A3B8] leading-relaxed">
-            LexJuris evaluates employment contracts strictly against Indian Labour Laws. The platform leverages a specialized knowledge base of statutes, including but not limited to the Industrial Disputes Act, the Shops and Establishments Act, and various State-specific regulations to ensure relevant compliance checking.
+            LexJuris evaluates employment contracts strictly against Indian employment and workplace laws. The platform leverages a specialized knowledge base of statutes, including but not limited to the Industrial Disputes Act, the Shops and Establishments Act, and various State-specific regulations to ensure relevant compliance checking.
           </p>
         </div>
 

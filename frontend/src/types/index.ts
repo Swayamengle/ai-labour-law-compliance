@@ -16,6 +16,7 @@ export interface AuthResponse {
 export interface Document {
   id: number;
   original_filename: string;
+  content_type: string;
   extraction_status: 'PENDING' | 'EXTRACTING_TEXT' | 'PROCESSING' | 'GENERATING_EMBEDDINGS' | 'STORING_DOCUMENT' | 'TEXT_EXTRACTED' | 'FAILED';
   extraction_progress?: number;
   created_at: string;

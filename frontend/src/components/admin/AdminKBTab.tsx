@@ -127,8 +127,8 @@ export const AdminKBTab: React.FC = () => {
     <div>
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h2 className="text-2xl font-bold text-primary">Labour Law Knowledge Base</h2>
-          <p className="text-secondary font-medium text-sm mt-1">Manage official labour law PDFs that power the AI.</p>
+          <h2 className="text-2xl font-bold text-primary">Employment Law Knowledge Base</h2>
+          <p className="text-secondary font-medium text-sm mt-1">Manage official employment law PDFs that power the AI.</p>
         </div>
         <button 
           onClick={fetchRegistry} 
@@ -154,7 +154,7 @@ export const AdminKBTab: React.FC = () => {
             <p>Already Ingested</p>
           </div>
           <div className="ml-8 text-sm font-medium">
-            <p className="mb-2">This PDF already exists in the Labour Law Knowledge Base and has already been extracted.</p>
+            <p className="mb-2">This PDF already exists in the Employment Law Knowledge Base and has already been extracted.</p>
             <ul className="list-disc pl-4 space-y-1">
               {duplicateAlerts.map((dup, idx) => (
                 <li key={idx}>
@@ -174,7 +174,7 @@ export const AdminKBTab: React.FC = () => {
             <div>
               <h3 className="text-lg font-bold text-primary flex items-center gap-2">
                 <Loader2 className="w-5 h-5 text-accent animate-spin" />
-                Ingesting Labour Laws...
+                Ingesting Employment Laws...
               </h3>
               <p className="text-sm font-medium text-secondary mt-1">
                 {ingestionStatus.completed} / {ingestionStatus.total} PDFs completed
@@ -279,7 +279,7 @@ export const AdminKBTab: React.FC = () => {
            </div>
         ) : pdfs.length === 0 ? (
           <div className="p-12 text-center font-medium text-secondary">
-            No labour law PDFs found in the registry.
+            No employment law PDFs found in the registry.
           </div>
         ) : (
           <div className="overflow-auto max-h-[600px] border-b border-border">
@@ -353,7 +353,7 @@ export const AdminKBTab: React.FC = () => {
               <div className="w-12 h-12 rounded-sm bg-[#FEF2F2] dark:bg-[#7F1D1D]/30 flex items-center justify-center mb-4 text-[#DC2626]">
                 <Trash2 className="w-6 h-6" />
               </div>
-              <h3 className="text-xl font-bold text-primary mb-2">Delete this labour law?</h3>
+              <h3 className="text-xl font-bold text-primary mb-2">Delete this employment law?</h3>
               <p className="text-secondary font-medium mb-4 text-sm leading-relaxed">
                 You are about to delete <span className="font-mono font-bold text-primary">{deleteConfirm.filename}</span>.
               </p>

@@ -39,7 +39,7 @@ const Support: React.FC = () => {
               How does the chat interface work?
             </h3>
             <p className="text-sm text-[#94A3B8] leading-relaxed">
-              Once you upload a document, you can chat with the AI about it. The AI uses the uploaded document as context to answer questions, highlight specific clauses, and generate compliance reports based on Indian Labour Laws.
+              Once you upload a document, you can chat with the AI about it. The AI uses the uploaded document as context to answer questions, highlight specific clauses, and generate compliance reports based on Indian employment and workplace laws.
             </p>
           </div>
         </div>

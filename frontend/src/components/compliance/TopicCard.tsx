@@ -69,7 +69,7 @@ const TopicCard: React.FC<TopicCardProps> = ({ finding }) => {
               </div>
             </div>
             <div className="flex flex-col h-full">
-              <h4 className="text-xs font-bold text-neutral uppercase tracking-widest mb-2">Indian Labour Law Provision</h4>
+              <h4 className="text-xs font-bold text-neutral uppercase tracking-widest mb-2">Indian Employment Law Provision</h4>
               <div className="bg-canvas p-4 rounded-sm border border-border-strong text-sm text-primary font-semibold leading-relaxed flex-1 shadow-sm">
                 {finding.law_evidence}
               </div>
