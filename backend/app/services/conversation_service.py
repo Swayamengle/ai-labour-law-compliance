@@ -73,15 +73,9 @@ def _load_recent_history(db: Session, chat_id: int, limit: int) -> list[Message]
     return list(reversed(recent_desc))
 
 
-def _load_active_document(db: Session, chat_id: int) -> Document | None:
+def _load_active_documents(db: Session, chat_id: int) -> list[Document]:
     """
-    Return the single ACTIVE document attached to this chat, if any.
-
-    v1 constraint: only one ChatDocument should be ACTIVE per chat at
-    a time (enforced by the future attach/detach endpoints). This
-    query is defensive: if more than one is somehow ACTIVE, the most
-    recently attached one is used and a warning is logged, rather than
-    failing the request.
+    Return all ACTIVE documents attached to this chat that are ready for RAG.
     """
     active_chat_documents = (
         db.query(ChatDocument)
@@ -92,29 +86,22 @@ def _load_active_document(db: Session, chat_id: int) -> Document | None:
     )
 
     if not active_chat_documents:
-        return None
+        return []
 
-    if len(active_chat_documents) > 1:
-        logger.warning(
-            "Chat id=%s has %d ACTIVE documents; expected at most 1. "
-            "Using the most recently attached one.",
-            chat_id,
-            len(active_chat_documents),
-        )
+    docs = []
+    for cd in active_chat_documents:
+        if cd.document.extraction_status == "TEXT_EXTRACTED":
+            docs.append(cd.document)
+        else:
+            logger.info(
+                "Active document id=%s for chat id=%s is not ready "
+                "(extraction_status=%s); ignoring for this turn.",
+                cd.document.id,
+                chat_id,
+                cd.document.extraction_status,
+            )
 
-    document = active_chat_documents[0].document
-
-    if document.extraction_status != "TEXT_EXTRACTED":
-        logger.info(
-            "Active document id=%s for chat id=%s is not ready "
-            "(extraction_status=%s); ignoring for this turn.",
-            document.id,
-            chat_id,
-            document.extraction_status,
-        )
-        return None
-
-    return document
+    return docs
 
 
 def send_message(
@@ -224,7 +211,7 @@ def send_message(
             "last_message_at": chat.last_message_at,
         }
 
-    active_document = _load_active_document(db, chat.id)
+    active_documents = _load_active_documents(db, chat.id)
 
     try:
         preferred_language = current_user.settings.preferred_language if current_user.settings else "en"
@@ -235,7 +222,7 @@ def send_message(
         result = ai_decision_service.resolve_answer(
             question=message_text,
             history=history,
-            active_document=active_document,
+            active_documents=active_documents,
             preferred_language=preferred_language,
         )
     except Exception as e:
@@ -308,12 +295,15 @@ def generate_compliance_report_for_chat(
     chat_id: int,
 ) -> dict:
     chat = get_chat_for_user(db, current_user, chat_id)
-    active_document = _load_active_document(db, chat.id)
+    active_documents = _load_active_documents(db, chat.id)
+    
+    # Compliance report only works for PDF documents.
+    active_document = next((d for d in active_documents if d.content_type in ("application/pdf", "application/x-pdf")), None)
     
     if not active_document:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="You need to upload and select a document first before I can generate a compliance report.",
+            detail="You need to upload and select a PDF document first before I can generate a compliance report.",
         )
 
     # Persist the user's pseudo-message requesting the report

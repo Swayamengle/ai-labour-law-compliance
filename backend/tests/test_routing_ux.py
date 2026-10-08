@@ -17,7 +17,7 @@ def safe_print(text):
 def run_test(label, question, history=None, active_doc=DOCUMENT, expect_answer_content=None):
     safe_print(f"\n{'='*50}\n{label}\n{'='*50}")
     safe_print(f"Q: {question}")
-    result = resolve_answer(question, history or [], active_doc)
+    result = resolve_answer(question, history or [], [active_doc] if active_doc else [])
     safe_print(f"Mode: {result['mode']}")
     if expect_answer_content:
         safe_print(f"Answer snippet: {result['answer'][:200]}...")

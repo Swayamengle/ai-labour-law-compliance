@@ -244,7 +244,7 @@ def store_document_chunks(
 
 def search_similar_chunks(
     query_embedding: List[float],
-    document_id: int,
+    document_ids: List[int],
     top_k: int = 15,
     similarity_threshold: float = 1.0,
     collection_name: str = COLLECTION_NAME,
@@ -257,6 +257,7 @@ def search_similar_chunks(
         query_embedding: The embedding vector to search against (e.g.
             produced by app.services.embedding_service.generate_embeddings
             for a single query string).
+        document_ids: List of document IDs to restrict the search to.
         top_k: Maximum number of results to return. Defaults to 15.
         collection_name: Name of the ChromaDB collection to store into.
         Defaults to COLLECTION_NAME ("employment_contracts").
@@ -300,7 +301,7 @@ def search_similar_chunks(
     collection = _get_collection(collection_name)
 
     results_count = collection.get(
-        where={"document_id": document_id},
+        where={"document_id": {"$in": document_ids}},
         include=[]
     )
 
@@ -308,8 +309,8 @@ def search_similar_chunks(
 
     if existing_count == 0:
         logger.warning(
-            "No chunks found for document_id=%d.",
-            document_id,
+            "No chunks found for document_ids=%s.",
+            document_ids,
         )
         return []
 
@@ -325,7 +326,7 @@ def search_similar_chunks(
              query_embeddings=[query_embedding],
              n_results=effective_top_k,
              where={
-                 "document_id": document_id,
+                 "document_id": {"$in": document_ids},
              },
              include=["documents", "metadatas", "distances"],
         )

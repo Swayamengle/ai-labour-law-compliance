@@ -29,7 +29,7 @@ print("\n" + "=" * 50)
 print("TEST 1: Can my employer deduct money from my salary?")
 print("=" * 50)
 q1 = "Can my employer deduct money from my salary?"
-res1 = answer_question(q1, DOCUMENT_ID)
+res1 = answer_question(q1, [DOCUMENT_ID])
 chunks1 = res1.get("sources", [])
 safe_print(f"Final 5 Contract Chunks: {[c['chunk_number'] for c in chunks1]}")
 for idx, c in enumerate(chunks1):
@@ -40,7 +40,7 @@ print("\n" + "=" * 50)
 print("TEST 2: What does my employment contract say about deductions?")
 print("=" * 50)
 q2 = "What does my employment contract say about deductions?"
-res2 = answer_question(q2, DOCUMENT_ID)
+res2 = answer_question(q2, [DOCUMENT_ID])
 chunks2 = res2.get("sources", [])
 safe_print(f"Final 5 Contract Chunks: {[c['chunk_number'] for c in chunks2]}")
 for idx, c in enumerate(chunks2):
@@ -51,7 +51,7 @@ print("\n" + "=" * 50)
 print("TEST 3: Are the deductions in my contract legal under the Code on Wages?")
 print("=" * 50)
 q3 = "Are the deductions in my contract legal under the Code on Wages?"
-res3 = answer_hybrid_question(q3, DOCUMENT_ID)
+res3 = answer_hybrid_question(q3, [DOCUMENT_ID])
 sources3 = res3.get("sources", [])
 contract_sources = [s for s in sources3 if s.get("source_type") == "user_document"]
 law_sources = [s for s in sources3 if s.get("source_type") == "labour_law"]

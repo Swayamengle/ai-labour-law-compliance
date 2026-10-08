@@ -13,7 +13,7 @@ from app.models.message import Message
 def run_test(name, question):
     print(f"\n--- {name} ---")
     print(f"User: {question}")
-    result = resolve_answer(question=question, history=[], active_document=None)
+    result = resolve_answer(question=question, history=[], active_documents=[])
     print(f"AI: {result['answer']}")
 
 run_test("TEST 1", "What do you do?")

@@ -40,3 +40,5 @@ frontend/test-results-*/
 .env.local
 # Local employment contract test files
 Employment contracts/
+
+frontend/frontend-ui.zip

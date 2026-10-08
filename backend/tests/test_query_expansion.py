@@ -40,7 +40,7 @@ exp1 = _rewrite_query(q1, [])
 print(f"Original: {q1}")
 print(f"Expanded: {exp1}")
 emb1 = generate_query_embedding(exp1)
-res1 = search_similar_chunks(emb1, DOCUMENT_ID, top_k=71, similarity_threshold=1.0)
+res1 = search_similar_chunks(emb1, [DOCUMENT_ID], top_k=71, similarity_threshold=1.0)
 c52_1 = next((c for c in res1 if c['chunk_number'] == 52), None)
 if c52_1:
     print(f"Chunk 52 Rank: {res1.index(c52_1) + 1}, Distance: {c52_1['distance']:.4f}")
@@ -55,7 +55,7 @@ exp2 = _rewrite_query(q2, [])
 print(f"Original: {q2}")
 print(f"Expanded: {exp2}")
 emb2 = generate_query_embedding(exp2)
-res2 = search_similar_chunks(emb2, DOCUMENT_ID, top_k=71, similarity_threshold=1.0)
+res2 = search_similar_chunks(emb2, [DOCUMENT_ID], top_k=71, similarity_threshold=1.0)
 c52_2 = next((c for c in res2 if c['chunk_number'] == 52), None)
 if c52_2:
     print(f"Chunk 52 Rank: {res2.index(c52_2) + 1}, Distance: {c52_2['distance']:.4f}")
@@ -67,7 +67,7 @@ print("TEST 3")
 print("=" * 50)
 q3 = "Are the deductions in my contract legal under the Code on Wages?"
 print(f"Original: {q3}")
-result3 = answer_hybrid_question(q3, document_id=DOCUMENT_ID, history=[])
+result3 = answer_hybrid_question(q3, document_ids=[DOCUMENT_ID], history=[])
 sources3 = result3.get("sources", [])
 contract_sources = [s for s in sources3 if s.get("source_type") == "user_document"]
 law_sources = [s for s in sources3 if s.get("source_type") == "labour_law"]

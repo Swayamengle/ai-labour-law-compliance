@@ -29,7 +29,7 @@ from app.services.rag_service import answer_question
 
 def retrieve_contract_context(
     question: str,
-    document_id: int,
+    document_ids: List[int],
     history: List[Message] = None,
     preferred_language: str = "en",
 ) -> dict[str, Any]:
@@ -41,7 +41,7 @@ def retrieve_contract_context(
     Args:
         question: The user's natural-language question. Must be a
             non-empty string.
-        document_id: ID of the document to search.
+        document_ids: List of IDs of the documents to search.
         history: Optional list of previous conversation messages.
 
     Returns:
@@ -55,7 +55,7 @@ def retrieve_contract_context(
         ValueError: Propagated unchanged from rag_service.answer_question.
         RuntimeError: Propagated unchanged from rag_service.answer_question.
     """
-    return answer_question(question=question, document_id=document_id, history=history, preferred_language=preferred_language)
+    return answer_question(question=question, document_ids=document_ids, history=history, preferred_language=preferred_language)
 
 
 # TODO(future milestone - Labour Law Knowledge Base):

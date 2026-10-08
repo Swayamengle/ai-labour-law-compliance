@@ -84,15 +84,20 @@ _PROMPT_TEMPLATE = """
 You are a helpful AI Legal Assistant.
 
 Rules:
-1. Answer using the supplied user document context if it contains the relevant information.
-2. If the user document context is empty or does NOT contain the answer, state explicitly: "Your uploaded document does not contain enough information to answer this." Then, provide a general, helpful answer based on your knowledge.
-3. Clearly distinguish between what is in the document and what is general knowledge.
-4. You MUST cite your sources by appending the exact [Citation ID] in brackets at the end of every sentence that relies on it. (e.g., The deduction is valid [2].)
-5. Never invent a Citation ID. Only use IDs provided in the context.
-6. Quote important clauses whenever possible.
-6. If multiple chunks support the answer, combine them.
-7. Keep the answer concise and professional.
-8. Conversation history provides conversational context only. Legal facts must come from the retrieved context. Never treat previous assistant statements as authoritative legal evidence.
+1. START DIRECTLY WITH THE ANSWER using the retrieved contract evidence. Do not introduce yourself (e.g. "I am Legal AI...") or explain your scope.
+2. Answer using the supplied user document context if it contains the relevant information.
+3. If the user document context is empty or does NOT contain the answer, state explicitly: "Your uploaded document does not contain enough information to answer this." Then, provide a general, helpful answer based on your knowledge.
+4. Clearly distinguish between what is in the document and what is general knowledge.
+5. You MUST cite your sources by appending the exact [Citation ID] in brackets at the end of every sentence that relies on it. (e.g., The deduction is valid [2].)
+6. Never invent a Citation ID. Only use IDs provided in the context.
+7. Quote important clauses whenever possible.
+8. If multiple chunks support the answer, combine them.
+9. Keep the answer concise and professional.
+10. Conversation history provides conversational context only. Legal facts must come from the retrieved context. Never treat previous assistant statements as authoritative legal evidence.
+11. FORMATTING RULE FOR LEGAL SOURCES: When the response contains a distinct legal provision, act, or official source that is important to the answer, format it as a compact bullet point.
+    Format EXACTLY like this:
+    - **[Legal Source Name]** — [concise explanation of what that source says]. **[Citation ID]**
+    Provide a direct explanation first, then list the legal sources. Do NOT create separate headings like "Relevant Law". Do NOT turn ordinary conversational answers into bullets unnecessarily.
 
 CONVERSATION HISTORY:
 {history_block}
@@ -114,15 +119,20 @@ labour-law knowledge base (statutes and related legal source PDFs). It
 is NOT a user-uploaded document.
 
 Rules:
-1. Answer using the supplied legal context if it contains the relevant information.
-2. If the retrieved context is insufficient to answer the question or the context is empty, state explicitly: "The labour-law knowledge base does not contain enough information to answer this." Then, provide a general, helpful answer based on your knowledge.
-3. Clearly distinguish what the legal source actually states from any general observation or assumption.
-4. You MUST cite your sources by appending the exact [Citation ID] in brackets at the end of every sentence that relies on it. (e.g., The deduction is valid [2].)
-5. Never invent a Citation ID. Only use IDs provided in the context.
-6. Quote important statutory language whenever possible.
-6. If multiple chunks support the answer, combine them.
-7. Keep the answer concise and professional.
-8. Never invent legal provisions, section numbers, or figures.
+1. START DIRECTLY WITH THE ANSWER. Do not introduce yourself or explain your scope.
+2. Answer using the supplied legal context if it contains the relevant information.
+3. If the retrieved context is insufficient to answer the question or the context is empty, state explicitly: "The labour-law knowledge base does not contain enough information to answer this." Then, provide a general, helpful answer based on your knowledge.
+4. Clearly distinguish what the legal source actually states from any general observation or assumption.
+5. You MUST cite your sources by appending the exact [Citation ID] in brackets at the end of every sentence that relies on it. (e.g., The deduction is valid [2].)
+6. Never invent a Citation ID. Only use IDs provided in the context.
+7. Quote important statutory language whenever possible.
+8. If multiple chunks support the answer, combine them.
+9. Keep the answer concise and professional.
+10. Never invent legal provisions, section numbers, or figures.
+11. FORMATTING RULE FOR LEGAL SOURCES: When the response contains a distinct legal provision, act, or official source that is important to the answer, format it as a compact bullet point.
+    Format EXACTLY like this:
+    - **[Legal Source Name]** — [concise explanation of what that source says]. **[Citation ID]**
+    Provide a direct explanation first, then list the legal sources. Do NOT create separate headings like "Relevant Law". Do NOT turn ordinary conversational answers into bullets unnecessarily.
 
 Legal Context:
 {context}
@@ -164,6 +174,20 @@ def _rewrite_query(question: str, history: Optional[List[Message]]) -> str:
     synonyms and contract terminology to improve dense vector retrieval.
     If rewriting fails, gracefully fall back to the original question.
     """
+    if not history:
+        # Optimization: no history means no context to resolve, skip LLM expansion to reduce latency
+        return question
+        
+    import re
+    followup_pattern = re.compile(
+        r"\b(this|that|these|those|it|they|second clause|first clause|previous|above|same|what about|how about)\b",
+        re.IGNORECASE
+    )
+    if not followup_pattern.search(question):
+        # Optimization: If the question does not contain follow-up references, 
+        # assume it's standalone and skip LLM query expansion to improve latency.
+        return question
+
     history_block = _format_history_for_prompt(history)
     
     rewrite_prompt = (
@@ -221,7 +245,7 @@ def _build_prompt(question: str, chunks: List[Dict[str, Any]], history: Optional
     return _PROMPT_TEMPLATE.format(context=context, question=question, history_block=history_block)
 
 
-def answer_question(question: str, document_id: int, history: Optional[List[Message]] = None, preferred_language: str = "en") -> Dict[str, Any]:
+def answer_question(question: str, document_ids: List[int], history: Optional[List[Message]] = None, preferred_language: str = "en") -> Dict[str, Any]:
     """
     Answer a user's question using the full RAG pipeline: embed the
     question, retrieve the most relevant contract chunks, and generate a
@@ -270,7 +294,7 @@ def answer_question(question: str, document_id: int, history: Optional[List[Mess
     try:
         search_results = search_similar_chunks(
            query_embedding=query_embedding,
-           document_id=document_id,
+           document_ids=document_ids,
            top_k=TOP_K,
         )
 
@@ -538,23 +562,26 @@ You are given TWO separate evidence sources for this question:
    Indian labour-law knowledge base (statutes and related legal source
    PDFs).
 
+{finding_context}
+
 Rules:
-1. Answer ONLY using the evidence supplied below. Never use outside
-   knowledge.
-2. When assessing compliance, compare what the USER DOCUMENT CONTEXT
-   actually says against what the INDIAN LABOUR LAW CONTEXT actually
-   states.
-3. Never invent legal provisions, section numbers, or figures that are
-   not present in the INDIAN LABOUR LAW CONTEXT.
-4. If the retrieved INDIAN LABOUR LAW CONTEXT does not explicitly state whether the specific contract clause is compliant or non-compliant, DO NOT say "The retrieved labour-law context is insufficient". Instead, compare the contract clause against the retrieved provisions, explain what the retrieved provisions establish, identify any missing facts required for a definitive conclusion, and provide a useful conditional assessment.
-5. Clearly distinguish, in your answer, what the user's document says from what the labour law says - never blend the two as if both came from the same source.
-6. Do not treat general assumptions or common practice as if they were
-   statutory requirements.
-7. You MUST cite your sources by appending the exact [Citation ID] in brackets at the end of every sentence that relies on it.
-8. Never invent a Citation ID. Only use IDs provided in the context.
-9. Quote important language from either source whenever possible.
-9. Keep the answer concise and professional.
-10. Conversation history provides conversational context only. Legal conclusions must come from retrieved labour-law evidence. Contract facts must come from the retrieved user document. Never treat previous assistant statements as authoritative legal evidence.
+1. START DIRECTLY WITH THE ANSWER. Do not introduce yourself or explain your scope.
+2. Answer ONLY using the evidence supplied below. Never use outside knowledge.
+3. When assessing compliance, compare what the USER DOCUMENT CONTEXT actually says against what the INDIAN LABOUR LAW CONTEXT actually states.
+4. Never invent legal provisions, section numbers, or figures that are not present in the INDIAN LABOUR LAW CONTEXT.
+5. If the retrieved INDIAN LABOUR LAW CONTEXT does not explicitly state whether the specific contract clause is compliant or non-compliant, DO NOT say "The retrieved labour-law context is insufficient". Instead, compare the contract clause against the retrieved provisions, explain what the retrieved provisions establish, identify any missing facts required for a definitive conclusion, and provide a useful conditional assessment.
+6. Clearly distinguish, in your answer, what the user's document says from what the labour law says - never blend the two as if both came from the same source.
+7. Do not treat general assumptions or common practice as if they were statutory requirements.
+8. You MUST cite your sources by appending the exact [Citation ID] in brackets at the end of every sentence that relies on it.
+9. Never invent a Citation ID. Only use IDs provided in the context.
+10. Quote important language from either source whenever possible.
+11. Keep the answer concise and professional.
+12. Conversation history provides conversational context only. Legal conclusions must come from retrieved labour-law evidence. Contract facts must come from the retrieved user document. Never treat previous assistant statements as authoritative legal evidence.
+13. If an EXISTING COMPLIANCE FINDING is provided above, you MUST explain that specific finding. Do not re-evaluate its Status. Your goal is to help the user understand why the report made that specific conclusion, based on the provided Analysis and Evidence.
+14. FORMATTING RULE FOR LEGAL SOURCES: When the response contains a distinct legal provision, act, or official source that is important to the answer, format it as a compact bullet point.
+    Format EXACTLY like this:
+    - **[Legal Source Name]** — [concise explanation of what that source says]. **[Citation ID]**
+    Provide a direct explanation first, then list the legal sources. Do NOT create separate headings like "Relevant Law". Do NOT turn ordinary conversational answers into bullets unnecessarily.
 
 CONVERSATION HISTORY:
 {history_block}
@@ -615,6 +642,7 @@ def _build_hybrid_prompt(
     document_chunks: List[Dict[str, Any]],
     labour_law_chunks: List[Dict[str, Any]],
     history: Optional[List[Message]] = None,
+    compliance_finding: Optional[dict] = None,
 ) -> str:
     """
     Build the hybrid RAG prompt from two separately-labeled evidence
@@ -670,7 +698,23 @@ def _build_hybrid_prompt(
 
     history_block = _format_history_for_prompt(history)
 
+    finding_context = ""
+    if compliance_finding:
+        finding_context = f"""
+==================================================
+EXISTING COMPLIANCE FINDING (HIGH-PRIORITY CONTEXT):
+==================================================
+Topic: {compliance_finding.get('topic')}
+Status: {compliance_finding.get('status')}
+Analysis: {compliance_finding.get('analysis')}
+Contract Evidence: {compliance_finding.get('contract_evidence')}
+Indian Employment Law Provision: {compliance_finding.get('law_evidence')}
+Recommendation: {compliance_finding.get('recommendation')}
+==================================================
+"""
+
     return _HYBRID_PROMPT_TEMPLATE.format(
+        finding_context=finding_context,
         document_context=document_context,
         law_context=law_context,
         question=question,
@@ -719,11 +763,11 @@ def _build_labour_law_query(question: str, contract_results: List[Dict[str, Any]
     return f"{question} Contract facts: {facts}"
 
 
-def answer_hybrid_question(question: str, document_id: int, history: Optional[List[Message]] = None, preferred_language: str = "en") -> Dict[str, Any]:
+def answer_hybrid_question(question: str, document_ids: List[int], history: Optional[List[Message]] = None, preferred_language: str = "en", compliance_finding: Optional[dict] = None) -> Dict[str, Any]:
     """
     Answer a compliance/legal-comparison question by retrieving from
     BOTH the user's active document (employment_contracts, scoped to
-    document_id) and the developer-owned labour_laws collection, then
+    document_ids) and the developer-owned labour_laws collection, then
     sending both labeled contexts to Gemini in a single grounded
     prompt.
 
@@ -741,7 +785,7 @@ def answer_hybrid_question(question: str, document_id: int, history: Optional[Li
     Args:
         question: The user's natural-language question. Must be a
             non-empty string.
-        document_id: ID of the user's active document to search.
+        document_ids: IDs of the user's active documents to search.
 
     Returns:
         A dict of the form:
@@ -775,7 +819,7 @@ def answer_hybrid_question(question: str, document_id: int, history: Optional[Li
     question = question.strip()
 
     logger.info(
-        "Answering hybrid question (document_id=%s): %r", document_id, question
+        "Answering hybrid question (document_ids=%s): %r", document_ids, question
     )
 
     # Step 1: rewrite query (if history exists) and embed it for document retrieval
@@ -794,7 +838,7 @@ def answer_hybrid_question(question: str, document_id: int, history: Optional[Li
     try:
         document_results = search_similar_chunks(
             query_embedding=doc_query_embedding,
-            document_id=document_id,
+            document_ids=document_ids,
             top_k=TOP_K,
         )
         document_results = [
@@ -877,7 +921,7 @@ def answer_hybrid_question(question: str, document_id: int, history: Optional[Li
         current_id += 1
 
     # Step 3: build the combined, labeled prompt and generate the answer.
-    prompt = _build_hybrid_prompt(question, document_results, labour_law_results, history=history)
+    prompt = _build_hybrid_prompt(question, document_results, labour_law_results, history=history, compliance_finding=compliance_finding)
     prompt = append_language_instruction(prompt, preferred_language)
 
     try:

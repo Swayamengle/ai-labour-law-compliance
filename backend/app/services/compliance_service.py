@@ -247,7 +247,7 @@ def _derive_presence_status(
     return mapping.get(status, "EVIDENCE_INSUFFICIENT")
 
 
-def _run_gemini_compliance(topic: str, document_results: List[Dict[str, Any]], law_results: List[Dict[str, Any]]) -> ComplianceFinding:
+def _run_gemini_compliance(topic: str, document_results: List[Dict[str, Any]], law_results: List[Dict[str, Any]], use_fallback: bool = False) -> ComplianceFinding:
     all_chunks = document_results + law_results
 
     logger.info(
@@ -260,7 +260,7 @@ def _run_gemini_compliance(topic: str, document_results: List[Dict[str, Any]], l
     prompt = _build_compliance_prompt(topic, document_results, law_results)
 
     try:
-        finding_output = generate_json(prompt, ComplianceFindingOutput)
+        finding_output = generate_json(prompt, ComplianceFindingOutput, use_fallback=use_fallback)
     except Exception as e:
         logger.exception("Failed to generate compliance JSON for topic %r", topic)
         raise
@@ -308,7 +308,7 @@ def _run_gemini_compliance(topic: str, document_results: List[Dict[str, Any]], l
     return finding
 
 
-def _run_gemini_batch(batch_data: Dict[str, Any]) -> List[ComplianceFinding]:
+def _run_gemini_batch(batch_data: Dict[str, Any], use_fallback: bool = False) -> List[ComplianceFinding]:
     logger.info(
         "BATCH DEBUG: Topics=%s, DocChunkIDs=%s, LawChunkIDs=%s",
         batch_data["topics"],
@@ -319,7 +319,7 @@ def _run_gemini_batch(batch_data: Dict[str, Any]) -> List[ComplianceFinding]:
     prompt = _build_batch_compliance_prompt(batch_data)
     
     try:
-        batch_output = generate_json(prompt, BatchComplianceFindingOutput)
+        batch_output = generate_json(prompt, BatchComplianceFindingOutput, use_fallback=use_fallback)
     except Exception as e:
         logger.exception("Failed to generate batch compliance JSON")
         raise
@@ -385,7 +385,7 @@ def assess_compliance_topic(topic: str, document_id: int) -> ComplianceFinding:
 
     document_results = search_similar_chunks(
         query_embedding=topic_embedding,
-        document_id=document_id,
+        document_ids=[document_id],
         top_k=TOP_K,
     )
     document_results = [c for c in document_results if c["distance"] <= MAX_DISTANCE]
@@ -440,7 +440,7 @@ async def generate_compliance_report(document_id: int) -> List[ComplianceFinding
         emb = topic_embeddings[topic]
         
         doc_res = await asyncio.to_thread(
-            search_similar_chunks, query_embedding=emb, document_id=document_id, top_k=TOP_K
+            search_similar_chunks, query_embedding=emb, document_ids=[document_id], top_k=TOP_K
         )
         doc_res = [c for c in doc_res if c["distance"] <= MAX_DISTANCE]
         doc_res = _dedupe_sort_cap(doc_res, key_fn=lambda c: (c["filename"], c["chunk_number"]))
@@ -534,17 +534,50 @@ async def generate_compliance_report(document_id: int) -> List[ComplianceFinding
             
         if len(batch_topics) == 1:
             logger.info("Queueing single Gemini call for topic %r (Only one topic in batch had evidence)", batch_topics[0]["topic"])
-            # Fallback to standard single call if only one topic has evidence
-            gemini_tasks.append(asyncio.to_thread(_run_gemini_compliance, batch_data["topics"][0], batch_data["doc_chunks"], batch_data["law_chunks"]))
+            async def run_single_with_retry(topic, doc_chunks, law_chunks, max_retries=3):
+                import asyncio
+                use_fallback = False
+                for attempt in range(max_retries):
+                    try:
+                        res = await asyncio.to_thread(_run_gemini_compliance, topic, doc_chunks, law_chunks, use_fallback)
+                        if use_fallback:
+                            logger.info("Compliance generation: fallback model Gemini 3.1 Flash Lite succeeded.")
+                        return res
+                    except Exception as e:
+                        err_str = str(e)
+                        if "429" in err_str or "503" in err_str or "RESOURCE_EXHAUSTED" in err_str or "UNAVAILABLE" in err_str:
+                            if not use_fallback:
+                                logger.warning("Compliance generation: primary model Gemini 3.5 Flash Lite failed with rate limit/unavailable; switching to Gemini 3.1 Flash Lite.")
+                                use_fallback = True
+                            else:
+                                logger.error("Compliance generation: fallback model Gemini 3.1 Flash Lite also failed with rate limit/unavailable.")
+                        if attempt == max_retries - 1:
+                            logger.error("Single LLM call failed after %d attempts: %s", max_retries, e)
+                            raise
+                        wait_time = 2 ** attempt
+                        logger.warning("Single LLM call failed (attempt %d/%d), retrying in %d seconds: %s", attempt + 1, max_retries, wait_time, e)
+                        await asyncio.sleep(wait_time)
+            gemini_tasks.append(run_single_with_retry(batch_data["topics"][0], batch_data["doc_chunks"], batch_data["law_chunks"]))
         else:
             logger.info("Queueing batched Gemini call for topics %r", batch_data["topics"])
             
             async def run_batch_with_retry(b_data, max_retries=3):
                 import asyncio
+                use_fallback = False
                 for attempt in range(max_retries):
                     try:
-                        return await asyncio.to_thread(_run_gemini_batch, b_data)
+                        res = await asyncio.to_thread(_run_gemini_batch, b_data, use_fallback)
+                        if use_fallback:
+                            logger.info("Compliance generation: fallback model Gemini 3.1 Flash Lite succeeded.")
+                        return res
                     except Exception as e:
+                        err_str = str(e)
+                        if "429" in err_str or "503" in err_str or "RESOURCE_EXHAUSTED" in err_str or "UNAVAILABLE" in err_str:
+                            if not use_fallback:
+                                logger.warning("Compliance generation: primary model Gemini 3.5 Flash Lite failed with rate limit/unavailable; switching to Gemini 3.1 Flash Lite.")
+                                use_fallback = True
+                            else:
+                                logger.error("Compliance generation: fallback model Gemini 3.1 Flash Lite also failed with rate limit/unavailable.")
                         if attempt == max_retries - 1:
                             logger.error("Batch LLM call failed after %d attempts: %s", max_retries, e)
                             raise

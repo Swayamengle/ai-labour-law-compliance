@@ -27,6 +27,7 @@ from google.genai import types
 logger = logging.getLogger(__name__)
 
 GEMINI_MODEL_NAME = "gemini-3.5-flash-lite"
+GEMINI_FALLBACK_MODEL_NAME = "gemini-3.1-flash-lite"
 GEMINI_TEMPERATURE = 0.2
 
 # Module-level singleton holder, lazily initialized.
@@ -135,7 +136,7 @@ def generate_answer(prompt: str) -> str:
 
 T = TypeVar("T", bound=BaseModel)
 
-def generate_json(prompt: str, schema: Type[T]) -> T:
+def generate_json(prompt: str, schema: Type[T], use_fallback: bool = False) -> T:
     """
     Generate structured JSON output from Gemini matching the provided Pydantic schema.
     Uses response_mime_type="application/json" and the response_schema config.
@@ -146,10 +147,11 @@ def generate_json(prompt: str, schema: Type[T]) -> T:
 
     client = _get_client()
 
-    logger.info("Sending JSON prompt to Gemini (length=%d chars)...", len(prompt))
+    model_to_use = GEMINI_FALLBACK_MODEL_NAME if use_fallback else GEMINI_MODEL_NAME
+    logger.info("Sending JSON prompt to Gemini (model=%s, length=%d chars)...", model_to_use, len(prompt))
     try:
         response = client.models.generate_content(
-            model=GEMINI_MODEL_NAME,
+            model=model_to_use,
             contents=prompt,
             config=types.GenerateContentConfig(
                 temperature=0.0,  # Lower temperature for strict JSON determinism
@@ -160,7 +162,7 @@ def generate_json(prompt: str, schema: Type[T]) -> T:
         )
     except Exception as e:
         logger.exception("Gemini JSON generation request failed.")
-        raise RuntimeError("Failed to generate a JSON response from Gemini.") from e
+        raise RuntimeError(f"Failed to generate a JSON response from Gemini: {e}") from e
 
     try:
         answer_text = response.text

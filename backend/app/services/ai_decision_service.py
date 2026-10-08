@@ -74,7 +74,8 @@ _DOCUMENT_SIGNAL_PATTERN = re.compile(
     r"\b(contract|agreement|document|file|pdf|offer letter|appointment letter|onboarding|"
     r"my salary|my notice|my probation|my leave|my holiday|my termination|"
     r"my employer|my company|my hours|my wages|my deduction|my deductions|my pay|"
-    r"my remuneration|my bonus|my equity|my shares|my vesting)\b",
+    r"my remuneration|my bonus|my equity|my shares|my vesting|"
+    r"probation|probation period|notice period|salary|leave|holiday|termination)\b",
     re.IGNORECASE,
 )
 
@@ -100,6 +101,60 @@ def _is_contextual_followup(question: str) -> bool:
         re.IGNORECASE
     )
     return bool(followup_pattern.search(question))
+
+def _find_matching_compliance_finding(question: str, history: List[Message]) -> Optional[dict]:
+    findings = []
+    for msg in reversed(history):
+        if msg.role == MessageRole.ASSISTANT and msg.response_metadata and msg.response_metadata.get("type") == "compliance_report":
+            findings = msg.response_metadata.get("findings", [])
+            break
+    if not findings:
+        return None
+
+    q_lower = question.lower()
+    
+    # 1. Topic name match
+    for finding in findings:
+        topic = finding.get("topic", "").lower()
+        if topic in q_lower:
+            return finding
+            
+        stop_words = {"and", "or", "the", "a", "of", "in", "to", "for"}
+        topic_words = [w for w in topic.split() if w not in stop_words]
+        if len(topic_words) > 0 and all(w in q_lower for w in topic_words):
+            return finding
+            
+        if "notice period" in topic and "notice period" in q_lower:
+            return finding
+        if "suspension" in topic and "suspension" in q_lower:
+            return finding
+        if "deduction" in topic and "deduction" in q_lower:
+            return finding
+        if "gratuity" in topic and "gratuity" in q_lower:
+            return finding
+        if "maternity" in topic and "maternity" in q_lower:
+            return finding
+        if "overtime" in topic and "overtime" in q_lower:
+            return finding
+
+    # 2. Status match (if exact reference)
+    statuses_in_q = []
+    if "non-compliant" in q_lower or "non compliant" in q_lower or "noncompliant" in q_lower:
+        statuses_in_q.append("POTENTIALLY_NON_COMPLIANT")
+    elif "compliant" in q_lower:
+        statuses_in_q.append("COMPLIANT")
+    if "missing" in q_lower:
+        statuses_in_q.append("POTENTIALLY_MISSING")
+    if "insufficient" in q_lower:
+        statuses_in_q.append("INSUFFICIENT_EVIDENCE")
+
+    if statuses_in_q:
+        for status in statuses_in_q:
+            matching_findings = [f for f in findings if f.get("status") == status]
+            if len(matching_findings) == 1:
+                return matching_findings[0]
+
+    return None
 
 
 def _format_history(history: List[Message]) -> str:
@@ -139,7 +194,7 @@ def _build_general_prompt(question: str, history: List[Message]) -> str:
 def resolve_answer(
     question: str,
     history: List[Message],
-    active_document: Optional[Document],
+    active_documents: List[Document],
     preferred_language: str = "en",
 ) -> AIResult:
     """
@@ -149,8 +204,7 @@ def resolve_answer(
         question: the user's latest message.
         history: prior Message rows for this chat (oldest first),
             excluding the message just saved for `question`.
-        active_document: the single ACTIVE Document attached to this
-            chat, if any (per the v1 one-active-document constraint).
+        active_documents: the ACTIVE Documents attached to this chat.
 
     Returns:
         {
@@ -173,7 +227,20 @@ def resolve_answer(
     """
     # (Removed auto-trigger PDF export logic to make it deterministic via UI)
 
-    if not is_legal_domain(question, history):
+    # FAST PATH: If the question explicitly contains legal/contract/compliance keywords,
+    # bypass the slow LLM-based domain guard to improve response latency.
+    is_obviously_legal = (
+        _is_document_question(question) or 
+        _is_compliance_question(question) or 
+        _is_labour_law_question(question)
+    )
+    
+    compliance_finding = _find_matching_compliance_finding(question, history)
+    if compliance_finding:
+        logger.info("Found matching compliance finding for question: %s", compliance_finding.get("topic"))
+        is_obviously_legal = True
+    
+    if not is_obviously_legal and not is_legal_domain(question, history):
         logger.info("Domain Guard blocked request: %s", question)
         return {
             "answer": "I'm Legal AI, designed to assist with legal, labour-law, employment, contract, and compliance-related matters. I can't assist with unrelated general-purpose requests.",
@@ -181,7 +248,7 @@ def resolve_answer(
             "mode": "general"
         }
 
-    if active_document is None:
+    if not active_documents:
         logger.info(
             "General mode selected (question_length=%d).",
             len(question),
@@ -210,7 +277,9 @@ def resolve_answer(
                 selected_mode = prev_mode
 
     # 2. Intent Classification based on user's conceptual mapping
-    if not selected_mode:
+    if compliance_finding:
+        selected_mode = "hybrid"
+    elif not selected_mode:
         is_contract = _is_document_question(question)
         is_comp = _is_compliance_question(question)
         is_law = _is_labour_law_question(question)
@@ -242,24 +311,26 @@ def resolve_answer(
             logger.warning("Labour law check failed: %s. Falling back to general.", e)
             selected_mode = "general"
 
+    document_ids = [doc.id for doc in active_documents]
+
     if selected_mode == "hybrid":
         logger.info(
-            "Hybrid mode selected (document_id=%s, filename=%s).",
-            active_document.id,
-            active_document.filename,
+            "Hybrid mode selected (document_ids=%s).",
+            document_ids,
         )
 
         try:
             hybrid_result = answer_hybrid_question(
                 question=question,
-                document_id=active_document.id,
+                document_ids=document_ids,
                 history=history,
                 preferred_language=preferred_language,
+                compliance_finding=compliance_finding,
             )
         except Exception as e:
             logger.exception(
-                "Hybrid RAG generation failed for document_id=%s",
-                active_document.id,
+                "Hybrid RAG generation failed for document_ids=%s",
+                document_ids,
             )
             raise RuntimeError(
                 "Failed to generate a hybrid compliance answer."
@@ -273,22 +344,21 @@ def resolve_answer(
 
     elif selected_mode == "document":
         logger.info(
-            "Document mode selected (document_id=%s, filename=%s).",
-            active_document.id,
-            active_document.filename,
+            "Document mode selected (document_ids=%s).",
+            document_ids,
         )
 
         try:
             knowledge_result = retrieve_contract_context(
                 question=question,
-                document_id=active_document.id,
+                document_ids=document_ids,
                 history=history,
                 preferred_language=preferred_language,
             )
         except Exception as e:
             logger.exception(
-                "Document-mode RAG generation failed for document_id=%s",
-                active_document.id,
+                "Document-mode RAG generation failed for document_ids=%s",
+                document_ids,
             )
             raise RuntimeError("Failed to generate a document-grounded answer.") from e
 
