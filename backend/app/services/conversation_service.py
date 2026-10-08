@@ -339,7 +339,7 @@ def generate_compliance_report_for_chat(
     assistant_message = Message(
         chat_id=chat.id,
         role=MessageRole.ASSISTANT,
-        content="Your compliance report has been generated and is ready to download.\n\n[Download PDF Report](/api/chats/current/messages/current/pdf)",
+        content="Your compliance report has been generated and is ready to view.",
         response_metadata=metadata,
     )
     db.add(assistant_message)

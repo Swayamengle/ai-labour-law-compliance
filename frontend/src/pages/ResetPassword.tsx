@@ -6,15 +6,15 @@ import { authApi } from '../api/auth';
 const ResetPassword: React.FC = () => {
   const [searchParams] = useSearchParams();
   const token = searchParams.get('token');
-  
+
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  
+
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
   const [message, setMessage] = useState('');
-  
+
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -33,7 +33,7 @@ const ResetPassword: React.FC = () => {
       setMessage('Password must be at least 4 characters long.');
       return;
     }
-    
+
     if (password !== confirmPassword) {
       setStatus('error');
       setMessage('Passwords do not match.');
@@ -53,44 +53,39 @@ const ResetPassword: React.FC = () => {
   };
 
   const PageLayout = ({ children }: { children: React.ReactNode }) => (
-    <div className="min-h-screen bg-[#0F172A] flex flex-col justify-center py-12 sm:px-6 lg:px-8 font-sans text-white relative selection:bg-accent/30 overflow-hidden">
-      {/* Subtle Background Pattern & Glow */}
-      <div className="absolute inset-0 opacity-[0.02] bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAiIGhlaWdodD0iMjAiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGNpcmNsZSBjeD0iMiIgY3k9IjIiIHI9IjIiIGZpbGw9IiNmZmYiLz48L3N2Zz4=')] pointer-events-none"></div>
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-accent/5 rounded-full blur-[120px] pointer-events-none"></div>
-      
-      {/* Animated background elements simulating documents */}
-      <style>{`
-        @keyframes float-slow {
-          0%, 100% { transform: translateY(0) rotate(-2deg); }
-          50% { transform: translateY(-20px) rotate(1deg); }
-        }
-        @keyframes float-slow-reverse {
-          0%, 100% { transform: translateY(0) rotate(2deg); }
-          50% { transform: translateY(20px) rotate(-1deg); }
-        }
-      `}</style>
-      <div className="hidden lg:block absolute -left-20 top-20 w-64 h-80 bg-[#1E293B]/30 border border-[#334155]/50 rounded-md backdrop-blur-sm animate-[float-slow_8s_ease-in-out_infinite] pointer-events-none">
-        <div className="absolute top-8 left-6 w-1/2 h-2 bg-[#334155]/50 rounded-full"></div>
-        <div className="absolute top-14 left-6 w-3/4 h-2 bg-[#334155]/50 rounded-full"></div>
-        <div className="absolute top-20 left-6 w-2/3 h-2 bg-[#334155]/50 rounded-full"></div>
+    <div className="dark relative flex min-h-screen flex-col justify-center overflow-hidden bg-[#0F172A] py-10 font-sans text-white selection:bg-accent/30 sm:px-6 sm:py-12 lg:px-8">
+      {/* Backdrop: dot texture, teal glow, floating document motifs */}
+      <div aria-hidden className="bg-dots-dark pointer-events-none absolute inset-0 opacity-[0.08] [mask-image:radial-gradient(ellipse_75%_65%_at_50%_35%,black,transparent)]" />
+      <div aria-hidden className="pointer-events-none absolute left-1/2 top-1/3 h-[700px] w-[700px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent/10 blur-[140px]" />
+      <div aria-hidden className="pointer-events-none absolute -left-24 top-24 hidden lg:block">
+        <div className="animate-float-slow relative h-80 w-64 rounded-xl border border-[#334155]/50 bg-[#1E293B]/40 shadow-2xl backdrop-blur-sm">
+          <div className="absolute left-6 top-8 h-2 w-1/2 rounded-full bg-[#334155]/60" />
+          <div className="absolute left-6 top-14 h-2 w-3/4 rounded-full bg-[#334155]/60" />
+          <div className="absolute left-6 top-20 h-2 w-2/3 rounded-full bg-[#334155]/60" />
+          <div className="absolute left-6 top-28 h-2 w-5/6 rounded-full bg-accent/25" />
+          <div className="absolute bottom-8 left-6 h-8 w-8 rounded-lg border-2 border-accent/30" />
+        </div>
       </div>
-      <div className="hidden lg:block absolute -right-20 bottom-20 w-72 h-96 bg-[#1E293B]/30 border border-[#334155]/50 rounded-md backdrop-blur-sm animate-[float-slow-reverse_9s_ease-in-out_infinite] pointer-events-none">
-        <div className="absolute top-10 left-8 w-1/3 h-2 bg-[#334155]/50 rounded-full"></div>
-        <div className="absolute top-16 left-8 w-4/5 h-2 bg-[#334155]/50 rounded-full"></div>
-        <div className="absolute top-22 left-8 w-3/4 h-2 bg-[#334155]/50 rounded-full"></div>
-        <div className="absolute top-32 left-8 w-full h-[1px] bg-[#334155]/50"></div>
-        <div className="absolute bottom-10 right-8 w-1/4 h-8 border-2 border-[#334155]/50 rounded-sm"></div>
+      <div aria-hidden className="pointer-events-none absolute -right-24 bottom-24 hidden lg:block">
+        <div className="animate-float relative h-96 w-72 rounded-xl border border-[#334155]/50 bg-[#1E293B]/40 shadow-2xl backdrop-blur-sm">
+          <div className="absolute left-8 top-10 h-2 w-1/3 rounded-full bg-[#334155]/60" />
+          <div className="absolute left-8 top-16 h-2 w-4/5 rounded-full bg-[#334155]/60" />
+          <div className="absolute left-8 top-22 h-2 w-3/4 rounded-full bg-[#334155]/60" />
+          <div className="absolute left-8 top-32 h-px w-[calc(100%-4rem)] bg-[#334155]/60" />
+          <div className="absolute bottom-10 right-8 h-8 w-1/4 rounded-lg border-2 border-[#334155]/60" />
+        </div>
       </div>
 
-      <Link 
-        to="/" 
-        className="absolute top-6 left-6 flex items-center gap-2 text-[#94A3B8] hover:text-white transition-colors bg-[#1E293B] px-3 py-2 rounded-sm shadow-sm border border-[#334155] z-10"
+      {/* Home navigation */}
+      <Link
+        to="/"
+        className="absolute left-4 top-4 z-20 inline-flex items-center gap-2 rounded-xl border border-[#334155]/80 bg-[#1E293B]/70 px-3.5 py-2 text-sm font-semibold text-[#94A3B8] backdrop-blur transition-all hover:border-[#475569] hover:text-white sm:left-6 sm:top-6"
       >
-        <Home className="w-4 h-4" />
-        <span className="text-sm font-bold">Home</span>
+        <Home className="h-4 w-4" />
+        Home
       </Link>
 
-      <div className="sm:mx-auto sm:w-full sm:max-w-md mt-8 sm:mt-0 relative z-10">
+      <div className="relative z-10 mx-auto w-full max-w-md px-4 sm:px-0">
         {children}
       </div>
     </div>
@@ -99,42 +94,55 @@ const ResetPassword: React.FC = () => {
   if (!token) {
     return (
       <PageLayout>
-        <div className="bg-[#1E293B] py-8 px-4 shadow-2xl sm:rounded-md sm:px-10 border border-[#334155] text-center">
-          <AlertCircle className="w-12 h-12 text-[#EF4444] mx-auto mb-4" />
-          <h3 className="text-lg font-bold text-white mb-2">Invalid Reset Link</h3>
-          <p className="text-sm font-medium text-[#94A3B8] mb-6">{message}</p>
-          <Link to="/forgot-password" className="text-white font-bold hover:text-accent transition-colors underline underline-offset-4">
+        <div className="card animate-fade-up px-5 py-10 text-center shadow-2xl sm:px-10">
+          <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-full border border-[#F87171]/25 bg-[#F87171]/10">
+            <AlertCircle className="h-7 w-7 text-[#F87171]" />
+          </div>
+          <h3 className="mb-2 font-display text-2xl tracking-tight text-white">Invalid reset link</h3>
+          <p className="mb-8 text-sm font-medium leading-relaxed text-[#94A3B8]">{message}</p>
+          <Link to="/forgot-password" className="font-semibold text-white underline decoration-accent/50 underline-offset-4 transition-colors hover:text-accent hover:decoration-accent">
             Request a new password reset link
           </Link>
         </div>
+        <p className="mt-8 text-center text-xs font-medium text-[#64748B]">
+          <Link to="/terms-of-service" className="transition-colors hover:text-[#94A3B8]">Terms of Service</Link>
+          <span className="mx-2 text-[#334155]">·</span>
+          <Link to="/privacy-policy" className="transition-colors hover:text-[#94A3B8]">Privacy Policy</Link>
+        </p>
       </PageLayout>
     );
   }
 
   return (
     <PageLayout>
-      <div className="flex justify-center items-center gap-2 text-white font-bold text-3xl mb-8">
-        <div className="bg-[#F8FAFC] text-[#0F172A] p-1.5 rounded-sm"><Scale className="w-6 h-6" /></div>
-        <span className="font-bold text-2xl tracking-tight text-white">LexJuris</span>
-      </div>
-      <h2 className="text-center text-3xl font-bold tracking-tight text-white mb-8">
-        Create new password
-      </h2>
+      <div className="animate-fade-up">
+        <div className="mb-10 flex items-center justify-center gap-2.5">
+          <div className="rounded-lg bg-[#F8FAFC] p-1.5 text-[#0F172A] shadow-[0_8px_24px_-8px_rgba(248,250,252,0.4)]">
+            <Scale className="h-6 w-6" />
+          </div>
+          <span className="text-2xl font-bold tracking-tight text-white">LexJuris</span>
+        </div>
 
-      <div className="bg-[#1E293B] py-8 px-4 shadow-2xl sm:rounded-md sm:px-10 border border-[#334155] relative overflow-hidden">
-        <form className="space-y-6 relative z-10" onSubmit={handleSubmit}>
+        <p className="eyebrow mb-4 text-center text-accent">Account recovery</p>
+        <h2 className="text-center font-display text-4xl tracking-tight text-white sm:text-[2.75rem]">
+          Create new password
+        </h2>
+      </div>
+
+      <div className="card animate-fade-up mt-8 px-5 py-8 shadow-2xl sm:px-8" style={{ animationDelay: '120ms' }}>
+        <form className="space-y-6" onSubmit={handleSubmit}>
           {status === 'error' && (
-            <div className="bg-[#7F1D1D]/30 border border-[#7F1D1D] text-[#FCA5A5] px-4 py-3 rounded-sm text-sm flex items-start gap-2 animate-in slide-in-from-top-2">
-              <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />
+            <div className="animate-fade-up flex items-start gap-2.5 rounded-xl border border-[#F87171]/25 bg-[#F87171]/10 px-4 py-3 text-sm text-[#FECACA]">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#F87171]" />
               <span>{message}</span>
             </div>
           )}
-          
+
           <div>
-            <label htmlFor="password" className="block text-sm font-bold text-white">
+            <label htmlFor="password" className="mb-2 block text-sm font-semibold text-white">
               New Password
             </label>
-            <div className="mt-1 relative">
+            <div className="relative">
               <input
                 id="password"
                 name="password"
@@ -143,23 +151,26 @@ const ResetPassword: React.FC = () => {
                 placeholder="Enter new password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="appearance-none block w-full px-3 py-2.5 pr-10 border border-[#475569] rounded-sm shadow-sm bg-[#0F172A] text-white placeholder-[#64748B] focus:outline-none focus:ring-1 focus:ring-accent focus:border-accent sm:text-sm transition-colors"
+                className="input py-3 pl-4 pr-12 text-sm"
               />
-              <button 
-                type="button" 
+              <button
+                type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                className="absolute inset-y-0 right-0 pr-3 flex items-center text-[#64748B] hover:text-white focus:outline-none transition-colors"
+                aria-label={showPassword ? "Hide password" : "Show password"}
+                className="absolute inset-y-0 right-0 flex items-center pr-1"
               >
-                {showPassword ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
+                <span className="rounded-lg p-2.5 text-[#64748B] transition-colors hover:bg-white/5 hover:text-white">
+                  {showPassword ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
+                </span>
               </button>
             </div>
           </div>
 
           <div>
-            <label htmlFor="confirmPassword" className="block text-sm font-bold text-white">
+            <label htmlFor="confirmPassword" className="mb-2 block text-sm font-semibold text-white">
               Confirm New Password
             </label>
-            <div className="mt-1 relative">
+            <div className="relative">
               <input
                 id="confirmPassword"
                 name="confirmPassword"
@@ -168,14 +179,17 @@ const ResetPassword: React.FC = () => {
                 placeholder="Re-enter new password"
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
-                className="appearance-none block w-full px-3 py-2.5 pr-10 border border-[#475569] rounded-sm shadow-sm bg-[#0F172A] text-white placeholder-[#64748B] focus:outline-none focus:ring-1 focus:ring-accent focus:border-accent sm:text-sm transition-colors"
+                className="input py-3 pl-4 pr-12 text-sm"
               />
-              <button 
-                type="button" 
+              <button
+                type="button"
                 onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                className="absolute inset-y-0 right-0 pr-3 flex items-center text-[#64748B] hover:text-white focus:outline-none transition-colors"
+                aria-label={showConfirmPassword ? "Hide password" : "Show password"}
+                className="absolute inset-y-0 right-0 flex items-center pr-1"
               >
-                {showConfirmPassword ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
+                <span className="rounded-lg p-2.5 text-[#64748B] transition-colors hover:bg-white/5 hover:text-white">
+                  {showConfirmPassword ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
+                </span>
               </button>
             </div>
           </div>
@@ -184,14 +198,20 @@ const ResetPassword: React.FC = () => {
             <button
               type="submit"
               disabled={status === 'loading'}
-              className="w-full flex justify-center items-center gap-2 py-3 px-4 border border-transparent rounded-sm shadow-[0_0_15px_rgba(20,184,166,0.2)] text-sm font-bold text-white bg-accent hover:bg-accent-hover focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-accent focus:ring-offset-[#0F172A] disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+              className="btn-primary w-full px-4 py-3 text-sm"
             >
-              {status === 'loading' && <Loader2 className="w-4 h-4 animate-spin" />}
+              {status === 'loading' && <Loader2 className="h-4 w-4 animate-spin" />}
               {status === 'loading' ? 'Resetting...' : 'Reset Password'}
             </button>
           </div>
         </form>
       </div>
+
+      <p className="mt-8 text-center text-xs font-medium text-[#64748B]">
+        <Link to="/terms-of-service" className="transition-colors hover:text-[#94A3B8]">Terms of Service</Link>
+        <span className="mx-2 text-[#334155]">·</span>
+        <Link to="/privacy-policy" className="transition-colors hover:text-[#94A3B8]">Privacy Policy</Link>
+      </p>
     </PageLayout>
   );
 };

@@ -6,7 +6,7 @@ import { useTranslation } from '../../hooks/useTranslation';
 
 const DocumentPanel: React.FC = () => {
   const { t } = useTranslation();
-  const { activeChatId, activeChatDocuments, activeChatMessages, attachDocument, detachDocument, refreshActiveChat, chats, renameChat } = useChat();
+  const { activeChatId, activeChatDocuments, activeChatMessages, attachDocument, detachDocument, refreshActiveChat, refreshActiveDocuments, chats, renameChat } = useChat();
   const [isUploading, setIsUploading] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
   const [generationPhase, setGenerationPhase] = useState<string>('');
@@ -52,13 +52,13 @@ const DocumentPanel: React.FC = () => {
     });
     if (hasAnyProcessing) {
       pollInterval = setInterval(() => {
-        refreshActiveChat(true);
+        refreshActiveDocuments();
       }, 3000);
     }
     return () => {
       if (pollInterval) clearInterval(pollInterval);
     };
-  }, [activeDocs, refreshActiveChat]);
+  }, [activeDocs, refreshActiveDocuments]);
 
   // Simulated progress phases for better UX
   useEffect(() => {
@@ -124,14 +124,14 @@ const DocumentPanel: React.FC = () => {
 
   const getStatusIcon = (status?: string) => {
     switch (status?.toUpperCase()) {
-      case 'TEXT_EXTRACTED': return <CheckCircle2 className="w-5 h-5 text-[#22C55E]" />;
+      case 'TEXT_EXTRACTED': return <CheckCircle2 className="w-5 h-5 text-emerald-500" />;
       case 'EXTRACTING_TEXT':
       case 'PROCESSING':
       case 'GENERATING_EMBEDDINGS':
       case 'STORING_DOCUMENT':
       case 'EXTRACTING':
-      case 'PENDING': return <Loader2 className="w-5 h-5 animate-spin text-primary" />;
-      case 'FAILED': return <AlertCircle className="w-5 h-5 text-[#EF4444]" />;
+      case 'PENDING': return <Loader2 className="w-5 h-5 animate-spin text-accent" />;
+      case 'FAILED': return <AlertCircle className="w-5 h-5 text-red-500" />;
       default: return <FileText className="w-5 h-5 text-neutral" />;
     }
   };
@@ -152,13 +152,13 @@ const DocumentPanel: React.FC = () => {
 
 
   return (
-    <div className="w-80 border-l border-border bg-surface p-4 hidden md:flex flex-col h-full overflow-y-auto transition-colors shadow-sm">
-      <h3 className="font-bold text-primary mb-6">{t("doc.documents")}</h3>
+    <div className="w-80 border-l border-border bg-surface p-5 hidden md:flex flex-col h-full overflow-y-auto transition-colors">
+      <h3 className="font-bold text-primary text-base mb-5">{t("doc.documents")}</h3>
       
       {/* Upload Dropzone */}
       <div 
-        className={`border-2 border-dashed rounded-md p-6 text-center transition-colors shrink-0 ${
-          isUploading ? 'border-primary bg-surface-inactive' : 'border-border-strong hover:border-primary hover:bg-surface-inactive bg-canvas'
+        className={`border-2 border-dashed rounded-2xl p-6 text-center transition-all duration-300 shrink-0 ${
+          isUploading ? 'border-accent bg-accent-light' : 'border-border-strong hover:border-accent hover:bg-accent-light/40 bg-canvas'
         }`}
       >
         <input 
@@ -171,7 +171,7 @@ const DocumentPanel: React.FC = () => {
         
         {isUploading ? (
           <div className="flex flex-col items-center">
-            <Loader2 className="w-8 h-8 animate-spin text-primary mb-3" />
+            <Loader2 className="w-8 h-8 animate-spin text-accent mb-3" />
             <span className="text-sm font-bold text-primary">{t("chat.uploading")}</span>
           </div>
         ) : (
@@ -179,8 +179,8 @@ const DocumentPanel: React.FC = () => {
             className="flex flex-col items-center cursor-pointer"
             onClick={() => fileInputRef.current?.click()}
           >
-            <div className="w-12 h-12 bg-surface rounded-full flex items-center justify-center shadow-sm mb-3 border border-border transition-colors">
-              <UploadCloud className="w-6 h-6 text-primary" />
+            <div className="w-12 h-12 bg-accent-light rounded-full flex items-center justify-center shadow-soft mb-3 border border-accent/20 transition-colors">
+              <UploadCloud className="w-6 h-6 text-accent" />
             </div>
             <span className="text-sm font-bold text-primary mb-1">{t("doc.uploadPdf")}</span>
             <span className="text-xs font-medium text-secondary">{t("doc.dragAndDrop")}</span>
@@ -189,7 +189,7 @@ const DocumentPanel: React.FC = () => {
       </div>
 
       {error && (
-        <div className="mt-4 p-3 bg-[#FEF2F2] dark:bg-[#7F1D1D]/20 text-[#B91C1C] dark:text-[#F87171] text-sm font-bold rounded-sm border border-[#FCA5A5] dark:border-[#7F1D1D] flex items-start gap-2 shrink-0 transition-colors">
+        <div className="mt-4 p-3.5 bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 text-sm font-semibold rounded-xl border border-red-200 dark:border-red-800 flex items-start gap-2.5 shrink-0 transition-colors">
           <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
           <span>{error}</span>
         </div>
@@ -197,13 +197,13 @@ const DocumentPanel: React.FC = () => {
 
       {/* Active Documents */}
       <div className="mt-8 flex-1 flex flex-col min-h-0">
-        <h4 className="text-xs font-bold text-neutral uppercase tracking-widest mb-4 shrink-0">{t("doc.documents")}</h4>
+        <h4 className="eyebrow text-neutral mb-4 shrink-0">{t("doc.documents")}</h4>
         
         {activeDocs.length > 0 ? (
           <div className="flex flex-col gap-3 overflow-y-auto pr-1 pb-4">
             {activeDocs.map(doc => (
-              <div key={doc.id} className="bg-canvas p-3 rounded-sm border border-border shadow-sm flex items-start gap-3 relative group transition-colors">
-                <div className="mt-1 shrink-0">
+              <div key={doc.id} className="bg-canvas p-3.5 rounded-2xl border border-border shadow-soft hover:shadow-[var(--shadow-lift)] hover:-translate-y-0.5 flex items-start gap-3 relative group transition-all duration-300">
+                <div className="mt-0.5 shrink-0">
                   {getStatusIcon(doc.extraction_status)}
                 </div>
                 <div className="flex-1 min-w-0 pr-6">
@@ -215,13 +215,13 @@ const DocumentPanel: React.FC = () => {
                       {getStatusText(doc.extraction_status)}
                     </p>
                     {['EXTRACTING_TEXT', 'PROCESSING', 'GENERATING_EMBEDDINGS', 'STORING_DOCUMENT'].includes(doc.extraction_status?.toUpperCase() || '') && doc.extraction_progress !== undefined && (
-                      <span className="text-[10px] font-bold text-primary">{doc.extraction_progress}%</span>
+                      <span className="text-[10px] font-bold text-accent">{doc.extraction_progress}%</span>
                     )}
                   </div>
                   {['EXTRACTING_TEXT', 'PROCESSING', 'GENERATING_EMBEDDINGS', 'STORING_DOCUMENT'].includes(doc.extraction_status?.toUpperCase() || '') && doc.extraction_progress !== undefined && (
-                    <div className="w-full bg-border-strong rounded-full h-1.5 mt-2 overflow-hidden">
+                    <div className="w-full bg-border rounded-full h-1.5 mt-2 overflow-hidden">
                       <div 
-                        className="bg-primary h-1.5 rounded-full transition-all duration-300"
+                        className="bg-accent h-1.5 rounded-full transition-all duration-300"
                         style={{ width: `${doc.extraction_progress}%` }}
                       ></div>
                     </div>
@@ -229,7 +229,7 @@ const DocumentPanel: React.FC = () => {
                 </div>
                 <button 
                   onClick={() => detachDocument(doc.id)}
-                  className="absolute right-2 top-2 p-1.5 text-neutral hover:text-[#B91C1C] dark:hover:text-[#F87171] hover:bg-[#FEF2F2] dark:hover:bg-[#7F1D1D]/30 rounded-sm transition-colors opacity-0 group-hover:opacity-100"
+                  className="absolute right-2 top-2 p-1.5 text-neutral hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-lg transition-colors opacity-0 group-hover:opacity-100"
                   title="Remove document"
                 >
                   <Trash2 className="w-4 h-4" />
@@ -247,21 +247,13 @@ const DocumentPanel: React.FC = () => {
           <button
             onClick={handleGenerateCompliance}
             disabled={isGenerating || !canGenerateCompliance}
-            className={`w-full py-3 px-4 rounded-sm font-bold flex flex-col items-center justify-center gap-1 transition-all relative overflow-hidden shadow-sm ${
-              !canGenerateCompliance
-                ? 'bg-surface-inactive text-neutral cursor-not-allowed border border-border'
-                : isGenerating
-                ? 'bg-primary text-surface cursor-wait'
-                : 'bg-primary hover:bg-primary-hover text-surface'
-            }`}
+            className={`btn-primary w-full py-3 px-4 relative overflow-hidden ${isGenerating ? 'cursor-wait' : ''}`}
           >
             <div className="flex items-center gap-2">
               {isGenerating ? (
-                <Loader2 className="w-5 h-5 animate-spin text-surface" />
-              ) : (activeDocs.length > 0 && !canGenerateCompliance) ? (
-                <FileText className="w-5 h-5 text-neutral" />
+                <Loader2 className="w-5 h-5 animate-spin" />
               ) : (
-                <FileText className="w-5 h-5 text-surface" />
+                <FileText className="w-5 h-5" />
               )}
               <span>
                 {t("compliance.generateReport")}
@@ -270,14 +262,14 @@ const DocumentPanel: React.FC = () => {
             
             {/* Animated generation progress text */}
             {isGenerating && (
-              <span className="text-[10px] text-surface/80 animate-pulse mt-1 font-bold tracking-widest uppercase">
-                ⚙ {generationPhase}
+              <span className="text-[10px] text-white/80 animate-pulse mt-1 font-bold tracking-widest uppercase">
+                {generationPhase}
               </span>
             )}
             
             {/* Animated background bar during generation */}
             {isGenerating && (
-              <div className="absolute inset-0 bg-accent/20 animate-pulse opacity-50" style={{ animationDuration: '2s' }}></div>
+              <div className="absolute inset-0 bg-white/10 animate-pulse opacity-50" style={{ animationDuration: '2s' }}></div>
             )}
           </button>
           

@@ -43,23 +43,27 @@ const ComplianceDashboard: React.FC<ComplianceDashboardProps> = ({ findings, mes
   const totalFindings = findings.length;
 
   return (
-    <div className="bg-surface border border-border rounded-md shadow-sm overflow-hidden my-6 transition-colors">
+    <div className="card overflow-hidden my-6 transition-colors animate-fade-up">
       {/* Dashboard Header */}
-      <div className="bg-canvas border-b border-border p-5 sm:flex sm:items-center sm:justify-between transition-colors">
-        <div>
-          <h3 className="text-lg font-bold text-primary flex items-center gap-2">
-            <ShieldCheck className="w-5 h-5 text-primary" />
-            {t("compliance.title")}
-          </h3>
-          <p className="text-sm text-secondary mt-1 font-medium">
-            Found {nonCompliantCount} potential issues across {totalFindings} evaluated topics.
-          </p>
+      <div className="bg-canvas border-b border-border p-5 sm:p-6 sm:flex sm:items-center sm:justify-between gap-4 transition-colors">
+        <div className="flex items-start gap-3.5">
+          <div className="p-2.5 rounded-xl bg-accent-light border border-accent/20 shrink-0">
+            <ShieldCheck className="w-6 h-6 text-accent" />
+          </div>
+          <div>
+            <h3 className="text-lg font-bold text-primary tracking-tight">
+              {t("compliance.title")}
+            </h3>
+            <p className="text-sm text-secondary mt-1 font-medium">
+              Found {nonCompliantCount} potential issues across {totalFindings} evaluated topics.
+            </p>
+          </div>
         </div>
-        <div className="mt-4 sm:mt-0">
+        <div className="mt-4 sm:mt-0 shrink-0">
           <button
             onClick={handleDownload}
             disabled={isDownloading}
-            className="flex items-center gap-2 bg-surface border border-border-strong hover:bg-canvas text-primary px-4 py-2 rounded-sm font-bold text-sm transition-colors shadow-sm disabled:opacity-50"
+            className="btn-secondary px-4 py-2 text-sm disabled:opacity-50"
           >
             {isDownloading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
             {t("compliance.viewReport")}
@@ -68,29 +72,29 @@ const ComplianceDashboard: React.FC<ComplianceDashboardProps> = ({ findings, mes
       </div>
 
       {/* Summary Stats */}
-      <div className="grid grid-cols-2 md:grid-cols-4 border-b border-border transition-colors">
-        <div className="p-4 text-center border-r border-border">
-          <div className="text-2xl font-bold text-primary">{totalFindings}</div>
-          <div className="text-xs uppercase tracking-wider text-secondary font-bold mt-1">Topics Analyzed</div>
+      <div className="grid grid-cols-2 md:grid-cols-4 divide-x divide-y md:divide-y-0 divide-border border-b border-border transition-colors">
+        <div className="p-5 text-center">
+          <div className="text-3xl font-extrabold tracking-tight text-primary">{totalFindings}</div>
+          <div className="text-[11px] uppercase tracking-wider text-neutral font-bold mt-1.5">Topics Analyzed</div>
         </div>
-        <div className="p-4 text-center border-r border-border">
-          <div className="text-2xl font-bold text-[#166534] dark:text-[#22C55E]">{compliantCount}</div>
-          <div className="text-xs uppercase tracking-wider text-[#166534] dark:text-[#22C55E] font-bold mt-1">Compliant</div>
+        <div className="p-5 text-center">
+          <div className="text-3xl font-extrabold tracking-tight text-emerald-600 dark:text-emerald-400">{compliantCount}</div>
+          <div className="text-[11px] uppercase tracking-wider text-emerald-600 dark:text-emerald-400 font-bold mt-1.5">Compliant</div>
         </div>
-        <div className="p-4 text-center border-r border-border bg-[#FEF2F2] dark:bg-[#7F1D1D]/20">
-          <div className="text-2xl font-bold text-[#B91C1C] dark:text-[#EF4444]">{nonCompliantCount}</div>
-          <div className="text-xs uppercase tracking-wider text-[#B91C1C] dark:text-[#EF4444] font-bold mt-1">Non-Compliant</div>
+        <div className="p-5 text-center bg-red-50/70 dark:bg-red-950/25">
+          <div className="text-3xl font-extrabold tracking-tight text-red-600 dark:text-red-400">{nonCompliantCount}</div>
+          <div className="text-[11px] uppercase tracking-wider text-red-600 dark:text-red-400 font-bold mt-1.5">Non-Compliant</div>
         </div>
-        <div className="p-4 text-center">
-          <div className="text-2xl font-bold text-[#B45309] dark:text-[#F59E0B]">
+        <div className="p-5 text-center">
+          <div className="text-3xl font-extrabold tracking-tight text-amber-600 dark:text-amber-400">
             {totalFindings - compliantCount - nonCompliantCount}
           </div>
-          <div className="text-xs uppercase tracking-wider text-[#B45309] dark:text-[#F59E0B] font-bold mt-1">Review Needed</div>
+          <div className="text-[11px] uppercase tracking-wider text-amber-600 dark:text-amber-400 font-bold mt-1.5">Review Needed</div>
         </div>
       </div>
 
       {/* Findings List */}
-      <div className="p-5 bg-canvas transition-colors">
+      <div className="p-5 sm:p-6 bg-canvas transition-colors">
         <div className="space-y-4">
           {findings.map((finding, idx) => (
             <TopicCard key={idx} finding={finding} />
@@ -99,8 +103,8 @@ const ComplianceDashboard: React.FC<ComplianceDashboardProps> = ({ findings, mes
       </div>
       
       {/* Footer */}
-      <div className="bg-canvas border-t border-border p-4 text-xs text-secondary font-medium flex items-start gap-2 transition-colors">
-         <AlertTriangle className="w-4 h-4 text-[#F59E0B] flex-shrink-0" />
+      <div className="bg-amber-50/60 dark:bg-amber-950/20 border-t border-border p-4 text-xs text-secondary font-medium flex items-start gap-2.5 transition-colors">
+         <AlertTriangle className="w-4 h-4 text-amber-500 flex-shrink-0 mt-0.5" />
          <p>This report is generated by AI based on Indian employment and workplace laws. It identifies potential risks but does not replace formal legal counsel.</p>
       </div>
     </div>

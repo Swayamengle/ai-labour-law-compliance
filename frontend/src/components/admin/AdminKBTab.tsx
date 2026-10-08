@@ -124,16 +124,16 @@ export const AdminKBTab: React.FC = () => {
     : 0;
 
   return (
-    <div>
-      <div className="flex items-center justify-between mb-6">
+    <div className="animate-fade-up">
+      <div className="flex items-center justify-between mb-6 gap-4">
         <div>
-          <h2 className="text-2xl font-bold text-primary">Employment Law Knowledge Base</h2>
+          <h2 className="text-2xl font-bold text-primary tracking-tight">Employment Law Knowledge Base</h2>
           <p className="text-secondary font-medium text-sm mt-1">Manage official employment law PDFs that power the AI.</p>
         </div>
         <button 
           onClick={fetchRegistry} 
           disabled={isLoading || isIngesting}
-          className="flex items-center gap-2 px-4 py-2 bg-surface border border-border-strong shadow-sm rounded-sm text-primary hover:bg-surface-inactive transition-colors disabled:opacity-50 font-bold text-sm"
+          className="btn-secondary px-4 py-2 text-sm disabled:opacity-50 shrink-0"
         >
           {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}
           Refresh
@@ -141,16 +141,16 @@ export const AdminKBTab: React.FC = () => {
       </div>
 
       {error && (
-        <div className="bg-[#FEF2F2] border border-[#FCA5A5] text-[#991B1B] px-4 py-4 rounded-sm shadow-sm mb-6 flex items-start gap-3">
+        <div className="bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 px-4 py-4 rounded-xl shadow-soft mb-6 flex items-start gap-3">
           <AlertCircle className="w-5 h-5 flex-shrink-0 mt-0.5" />
-          <p className="font-medium">{error}</p>
+          <p className="font-medium text-sm">{error}</p>
         </div>
       )}
 
       {duplicateAlerts.length > 0 && (
-        <div className="bg-[#EFF6FF] dark:bg-[#1E3A8A]/20 border border-[#BFDBFE] dark:border-[#1E3A8A] text-[#1E40AF] dark:text-[#93C5FD] px-4 py-4 rounded-sm shadow-sm mb-6 flex flex-col gap-2">
-          <div className="flex items-start gap-3 font-bold">
-            <CheckCircle2 className="w-5 h-5 flex-shrink-0 mt-0.5 text-[#2563EB] dark:text-[#60A5FA]" />
+        <div className="bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 text-blue-800 dark:text-blue-300 px-4 py-4 rounded-xl shadow-soft mb-6 flex flex-col gap-2">
+          <div className="flex items-start gap-3 font-bold text-sm">
+            <CheckCircle2 className="w-5 h-5 flex-shrink-0 mt-0.5 text-blue-600 dark:text-blue-400" />
             <p>Already Ingested</p>
           </div>
           <div className="ml-8 text-sm font-medium">
@@ -168,11 +168,11 @@ export const AdminKBTab: React.FC = () => {
 
       {/* INGESTION PROGRESS UI */}
       {isIngesting && ingestionStatus && (
-        <div className="bg-surface border border-accent/20 rounded-sm shadow-sm p-6 mb-8 relative overflow-hidden transition-colors">
-          <div className="absolute top-0 left-0 h-1 bg-accent transition-all duration-500 ease-out" style={{ width: `${progressPercent}%` }} />
-          <div className="flex items-start justify-between">
+        <div className="card p-6 mb-8 relative overflow-hidden transition-colors">
+          <div className="absolute top-0 left-0 h-1 bg-accent transition-all duration-500 ease-out rounded-r-full" style={{ width: `${progressPercent}%` }} />
+          <div className="flex items-start justify-between gap-4">
             <div>
-              <h3 className="text-lg font-bold text-primary flex items-center gap-2">
+              <h3 className="text-lg font-bold text-primary flex items-center gap-2.5 tracking-tight">
                 <Loader2 className="w-5 h-5 text-accent animate-spin" />
                 Ingesting Employment Laws...
               </h3>
@@ -180,13 +180,13 @@ export const AdminKBTab: React.FC = () => {
                 {ingestionStatus.completed} / {ingestionStatus.total} PDFs completed
               </p>
             </div>
-            <div className="text-2xl font-bold text-accent">{progressPercent}%</div>
+            <div className="text-2xl font-extrabold text-accent tracking-tight">{progressPercent}%</div>
           </div>
           
-          <div className="mt-6 bg-canvas rounded-sm p-4 border border-border">
-            <div className="flex items-center justify-between text-sm">
-              <span className="font-bold text-primary">Current file:</span>
-              <span className="text-primary font-mono truncate max-w-sm" title={ingestionStatus.current_file || ''}>
+          <div className="mt-6 bg-canvas rounded-xl p-4 border border-border">
+            <div className="flex items-center justify-between text-sm gap-3">
+              <span className="font-bold text-primary shrink-0">Current file:</span>
+              <span className="text-secondary font-mono truncate max-w-sm" title={ingestionStatus.current_file || ''}>
                 {ingestionStatus.current_file || 'Starting...'}
               </span>
             </div>
@@ -199,8 +199,8 @@ export const AdminKBTab: React.FC = () => {
       )}
 
       {/* UPLOAD SECTION */}
-      <div className="bg-surface shadow-sm border border-border rounded-sm p-6 mb-8 transition-colors">
-        <h3 className="text-lg font-bold text-primary mb-4">Upload New PDFs</h3>
+      <div className="card p-6 mb-8 transition-colors">
+        <h3 className="text-lg font-bold text-primary mb-4 tracking-tight">Upload New PDFs</h3>
         
         <div className="flex flex-col md:flex-row gap-6">
           <div className="flex-1">
@@ -214,13 +214,15 @@ export const AdminKBTab: React.FC = () => {
             />
             <div 
               onClick={() => !isIngesting && fileInputRef.current?.click()}
-              className={`border-2 border-dashed rounded-sm p-8 text-center transition-colors ${
+              className={`border-2 border-dashed rounded-2xl p-8 text-center transition-all duration-300 ${
                 isIngesting 
                   ? 'border-border bg-canvas opacity-50 cursor-not-allowed' 
-                  : 'border-border-strong hover:border-accent hover:bg-accent/5 cursor-pointer'
+                  : 'border-border-strong hover:border-accent hover:bg-accent-light/40 cursor-pointer'
               }`}
             >
-              <Upload className="w-8 h-8 text-neutral mx-auto mb-3" />
+              <div className="w-12 h-12 rounded-full bg-accent-light flex items-center justify-center mx-auto mb-3">
+                <Upload className="w-6 h-6 text-accent" />
+              </div>
               <p className="text-sm font-bold text-primary">Click to select PDF files</p>
               <p className="text-xs font-medium text-secondary mt-1">Files will be processed for RAG vector search</p>
             </div>
@@ -228,20 +230,20 @@ export const AdminKBTab: React.FC = () => {
           
           <div className="flex-1 flex flex-col">
             <h4 className="text-sm font-bold text-primary mb-2">Selected Files ({selectedFiles.length})</h4>
-            <div className="flex-1 bg-canvas rounded-sm border border-border p-2 overflow-y-auto max-h-48 transition-colors">
+            <div className="flex-1 bg-canvas rounded-xl border border-border p-2 overflow-y-auto max-h-48 transition-colors">
               {selectedFiles.length === 0 ? (
-                <div className="h-full flex items-center justify-center text-sm font-medium text-neutral italic">
+                <div className="h-full min-h-[80px] flex items-center justify-center text-sm font-medium text-neutral italic">
                   No files selected
                 </div>
               ) : (
                 <ul className="space-y-2">
                   {selectedFiles.map((file, idx) => (
-                    <li key={idx} className="flex items-center justify-between bg-surface p-2 rounded-sm border border-border-strong text-sm shadow-sm transition-colors">
-                      <span className="truncate pr-4 flex-1 font-mono font-medium text-primary" title={file.name}>{file.name}</span>
+                    <li key={idx} className="flex items-center justify-between bg-surface p-2.5 rounded-xl border border-border text-sm shadow-soft transition-colors">
+                      <span className="truncate pr-4 flex-1 font-mono font-medium text-primary text-xs" title={file.name}>{file.name}</span>
                       <button 
                         onClick={() => removeSelectedFile(idx)}
                         disabled={isIngesting}
-                        className="text-neutral hover:text-[#EF4444] disabled:opacity-50 transition-colors"
+                        className="text-neutral hover:text-red-600 dark:hover:text-red-400 disabled:opacity-50 transition-colors p-1 rounded-lg hover:bg-red-50 dark:hover:bg-red-950/40"
                       >
                         <X className="w-4 h-4" />
                       </button>
@@ -254,7 +256,7 @@ export const AdminKBTab: React.FC = () => {
             <button
               onClick={handleUploadAndIngest}
               disabled={selectedFiles.length === 0 || isIngesting}
-              className="mt-4 w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-accent text-white rounded-sm font-bold hover:bg-accent-hover transition-colors disabled:opacity-50 disabled:bg-surface-inactive dark:disabled:text-neutral shadow-sm"
+              className="btn-primary mt-4 w-full px-4 py-2.5 text-sm"
             >
               <BookOpen className="w-4 h-4" />
               Upload / Ingest
@@ -264,10 +266,12 @@ export const AdminKBTab: React.FC = () => {
       </div>
 
       {/* REGISTRY TABLE */}
-      <div className="bg-surface shadow-sm border border-border rounded-sm overflow-hidden transition-colors">
+      <div className="card overflow-hidden transition-colors">
         <div className="p-4 border-b border-border bg-canvas transition-colors">
-          <h3 className="font-bold text-primary flex items-center gap-2">
-            <FileText className="w-5 h-5 text-neutral" />
+          <h3 className="font-bold text-primary flex items-center gap-2.5">
+            <div className="p-1.5 rounded-lg bg-accent-light">
+              <FileText className="w-4 h-4 text-accent" />
+            </div>
             Current Knowledge Base
           </h3>
         </div>
@@ -275,44 +279,47 @@ export const AdminKBTab: React.FC = () => {
         {isLoading && !isIngesting ? (
            <div className="flex flex-col items-center justify-center p-12">
              <Loader2 className="w-8 h-8 animate-spin text-accent mb-4" />
-             <p className="text-secondary font-medium">Loading registry...</p>
+             <p className="text-secondary font-medium text-sm">Loading registry...</p>
            </div>
         ) : pdfs.length === 0 ? (
-          <div className="p-12 text-center font-medium text-secondary">
-            No employment law PDFs found in the registry.
+          <div className="p-12 text-center">
+            <div className="w-12 h-12 rounded-full bg-surface-inactive flex items-center justify-center mx-auto mb-3">
+              <FileText className="w-6 h-6 text-neutral" />
+            </div>
+            <p className="font-medium text-secondary text-sm">No employment law PDFs found in the registry.</p>
           </div>
         ) : (
-          <div className="overflow-auto max-h-[600px] border-b border-border">
+          <div className="overflow-auto max-h-[600px]">
             <table className="min-w-full divide-y divide-border">
               <thead className="bg-canvas sticky top-0 z-10 shadow-sm transition-colors">
                 <tr>
-                  <th scope="col" className="px-6 py-3 text-left text-xs font-bold text-secondary uppercase tracking-wider">Document Name</th>
-                  <th scope="col" className="px-6 py-3 text-left text-xs font-bold text-secondary uppercase tracking-wider">Status</th>
-                  <th scope="col" className="px-6 py-3 text-center text-xs font-bold text-secondary uppercase tracking-wider">Chunks</th>
-                  <th scope="col" className="px-6 py-3 text-center text-xs font-bold text-secondary uppercase tracking-wider">Pages</th>
-                  <th scope="col" className="px-6 py-3 text-left text-xs font-bold text-secondary uppercase tracking-wider">Ingested</th>
-                  <th scope="col" className="px-6 py-3 text-right text-xs font-bold text-secondary uppercase tracking-wider">Actions</th>
+                  <th scope="col" className="px-6 py-3 text-left text-[11px] font-bold text-secondary uppercase tracking-wider">Document Name</th>
+                  <th scope="col" className="px-6 py-3 text-left text-[11px] font-bold text-secondary uppercase tracking-wider">Status</th>
+                  <th scope="col" className="px-6 py-3 text-center text-[11px] font-bold text-secondary uppercase tracking-wider">Chunks</th>
+                  <th scope="col" className="px-6 py-3 text-center text-[11px] font-bold text-secondary uppercase tracking-wider">Pages</th>
+                  <th scope="col" className="px-6 py-3 text-left text-[11px] font-bold text-secondary uppercase tracking-wider">Ingested</th>
+                  <th scope="col" className="px-6 py-3 text-right text-[11px] font-bold text-secondary uppercase tracking-wider">Actions</th>
                 </tr>
               </thead>
               <tbody className="bg-surface divide-y divide-border transition-colors">
                 {pdfs.map((pdf) => (
                   <tr key={pdf.document_id} className="hover:bg-canvas transition-colors">
                     <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2.5">
                         <FileText className="w-4 h-4 text-neutral flex-shrink-0" />
                         <span className="text-sm font-bold text-primary font-mono truncate max-w-xs" title={pdf.filename}>
                           {pdf.filename}
                         </span>
                       </div>
-                      <div className="text-xs font-medium text-secondary font-mono mt-1" title={pdf.sha256}>
+                      <div className="text-xs font-medium text-neutral font-mono mt-1" title={pdf.sha256}>
                         ID: {pdf.document_id}
                       </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
-                      <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm text-[11px] uppercase tracking-wider font-bold border ${
+                      <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] uppercase tracking-wider font-bold border ${
                         pdf.extraction_status === 'TEXT_EXTRACTED' 
-                          ? 'bg-[#F0FDF4] text-[#166534] border-[#BBF7D0] dark:bg-[#14532D]/20 dark:text-[#86EFAC] dark:border-[#14532D]' 
-                          : 'bg-[#FFFBEB] text-[#92400E] border-[#FDE68A] dark:bg-[#78350F]/20 dark:text-[#FDE68A] dark:border-[#78350F]'
+                          ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800' 
+                          : 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800'
                       }`}>
                         {pdf.extraction_status === 'TEXT_EXTRACTED' ? <CheckCircle2 className="w-3.5 h-3.5" /> : <Clock className="w-3.5 h-3.5" />}
                         {pdf.extraction_status}
@@ -331,7 +338,7 @@ export const AdminKBTab: React.FC = () => {
                       <button 
                         onClick={() => setDeleteConfirm(pdf)}
                         disabled={isIngesting || isDeleting === pdf.document_id}
-                        className="text-[#EF4444] hover:text-[#DC2626] hover:bg-[#FEF2F2] dark:hover:bg-[#7F1D1D]/30 p-2 rounded-sm transition-colors disabled:opacity-50"
+                        className="text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300 hover:bg-red-50 dark:hover:bg-red-950/40 p-2 rounded-lg transition-colors disabled:opacity-50"
                         title="Delete from knowledge base"
                       >
                         {isDeleting === pdf.document_id ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
@@ -347,31 +354,31 @@ export const AdminKBTab: React.FC = () => {
 
       {/* DELETE CONFIRMATION MODAL */}
       {deleteConfirm && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-surface rounded-sm shadow-xl w-full max-w-md overflow-hidden border border-border">
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-md z-50 flex items-center justify-center p-4">
+          <div className="bg-surface rounded-2xl shadow-[var(--shadow-lift)] w-full max-w-md overflow-hidden border border-border animate-fade-up">
             <div className="p-6">
-              <div className="w-12 h-12 rounded-sm bg-[#FEF2F2] dark:bg-[#7F1D1D]/30 flex items-center justify-center mb-4 text-[#DC2626]">
+              <div className="w-12 h-12 rounded-2xl bg-red-50 dark:bg-red-950/40 flex items-center justify-center mb-4 text-red-600 dark:text-red-400">
                 <Trash2 className="w-6 h-6" />
               </div>
-              <h3 className="text-xl font-bold text-primary mb-2">Delete this employment law?</h3>
+              <h3 className="text-xl font-bold text-primary mb-2 tracking-tight">Delete this employment law?</h3>
               <p className="text-secondary font-medium mb-4 text-sm leading-relaxed">
                 You are about to delete <span className="font-mono font-bold text-primary">{deleteConfirm.filename}</span>.
               </p>
-              <div className="bg-[#FFFBEB] dark:bg-[#78350F]/20 border-l-4 border-[#F59E0B] p-3 mb-6">
-                <p className="text-[#92400E] dark:text-[#FBBF24] text-xs font-bold">
+              <div className="bg-amber-50 dark:bg-amber-950/30 border-l-4 border-amber-400 dark:border-amber-600 p-3.5 mb-6 rounded-r-xl">
+                <p className="text-amber-800 dark:text-amber-300 text-xs font-semibold leading-relaxed">
                   This will completely remove it from the knowledge base, including all vectorized chunks in ChromaDB and the physical source file.
                 </p>
               </div>
               <div className="flex gap-3 w-full">
                 <button
                   onClick={() => setDeleteConfirm(null)}
-                  className="flex-1 px-4 py-2 bg-surface border border-border text-primary rounded-sm hover:bg-canvas transition-colors font-bold text-sm"
+                  className="btn-secondary flex-1 px-4 py-2 text-sm"
                 >
                   Cancel
                 </button>
                 <button
                   onClick={handleDelete}
-                  className="flex-1 px-4 py-2 bg-[#DC2626] text-white rounded-sm hover:bg-[#B91C1C] transition-colors font-bold text-sm shadow-sm"
+                  className="flex-1 px-4 py-2 bg-red-600 text-white rounded-xl hover:bg-red-700 transition-colors font-bold text-sm shadow-sm"
                 >
                   Delete
                 </button>

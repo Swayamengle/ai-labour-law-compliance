@@ -16,36 +16,40 @@ const PublicPageLayout: React.FC<PublicPageLayoutProps> = ({ children, title, de
 
   return (
     <div className="dark min-h-screen bg-[#0F172A] flex flex-col font-sans text-white selection:bg-accent/30">
-      
+
       {/* Background elements */}
-      <div className="fixed inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAiIGhlaWdodD0iMjAiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGNpcmNsZSBjeD0iMiIgY3k9IjIiIHI9IjIiIGZpbGw9IiNmZmYiLz48L3N2Zz4=')] opacity-[0.02] pointer-events-none"></div>
+      <div className="bg-grid-dark fixed inset-0 opacity-60 pointer-events-none [mask-image:radial-gradient(ellipse_75%_60%_at_50%_0%,black,transparent)]"></div>
       <div className="fixed top-0 left-1/2 -translate-x-1/2 w-[800px] h-[500px] bg-accent/5 rounded-full blur-[120px] pointer-events-none"></div>
 
       {/* Header */}
-      <header className="bg-[#0F172A]/90 backdrop-blur-md border-b border-[#1E293B] sticky top-0 z-50">
+      <header className="bg-[#0F172A]/80 backdrop-blur-xl border-b border-border sticky top-0 z-50">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-          <Link to="/" className="flex items-center gap-2 group">
-            <div className="bg-[#F8FAFC] text-[#0F172A] p-1.5 rounded-sm shadow-sm transition-colors group-hover:bg-accent">
+          <Link to="/" className="flex items-center gap-2.5 group">
+            <div className="bg-[#F8FAFC] text-[#0F172A] p-1.5 rounded-lg shadow-sm transition-colors group-hover:bg-accent">
               <Scale className="w-5 h-5" />
             </div>
             <span className="font-bold text-xl tracking-tight text-white group-hover:text-accent transition-colors">LexJuris</span>
           </Link>
-          
-          <Link to="/" className="flex items-center gap-2 text-sm font-bold text-[#94A3B8] hover:text-white transition-colors bg-[#1E293B] px-4 py-2 rounded-sm border border-[#334155] shadow-sm">
+
+          <Link to="/" className="btn-secondary px-4 py-2 text-sm">
             <ArrowLeft className="w-4 h-4" />
             Back to Home
           </Link>
         </div>
       </header>
 
-      {/* Main Content */}
-      <main className="flex-1 w-full max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-16 relative z-10">
-        <div className="mb-12 text-center md:text-left">
-          <h1 className="text-3xl md:text-4xl font-extrabold tracking-tight text-white mb-4">{title}</h1>
-          <p className="text-lg text-[#94A3B8] font-medium leading-relaxed">{description}</p>
+      {/* Title band */}
+      <main className="flex-1 w-full max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pt-14 sm:pt-20 pb-16 sm:pb-24 relative z-10">
+        <div className="mb-12 sm:mb-16 text-center md:text-left animate-fade-up">
+          <div className="flex items-center justify-center md:justify-start gap-3 mb-5">
+            <span className="h-px w-8 bg-accent/70"></span>
+            <span className="eyebrow text-accent">LexJuris</span>
+          </div>
+          <h1 className="font-display text-4xl sm:text-5xl tracking-tight text-white mb-5 text-balance">{title}</h1>
+          <p className="text-lg text-[#94A3B8] leading-relaxed max-w-2xl mx-auto md:mx-0">{description}</p>
         </div>
-        
-        <div className="space-y-8">
+
+        <div className="space-y-10 sm:space-y-14">
           {children}
         </div>
       </main>

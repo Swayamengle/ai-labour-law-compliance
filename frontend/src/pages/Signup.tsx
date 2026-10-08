@@ -4,69 +4,94 @@ import { Scale, Loader2, Eye, EyeOff, AlertCircle, Home, Check } from 'lucide-re
 import { authApi } from '../api/auth';
 import { useAuth } from '../context/AuthContext';
 import { useTranslation } from '../hooks/useTranslation';
+
+const AuthBackdrop: React.FC = () => (
+  <>
+    {/* Dot texture + teal glow */}
+    <div aria-hidden className="bg-dots-dark pointer-events-none absolute inset-0 opacity-[0.08] [mask-image:radial-gradient(ellipse_75%_65%_at_50%_35%,black,transparent)]" />
+    <div aria-hidden className="pointer-events-none absolute left-1/2 top-1/3 h-[700px] w-[700px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent/10 blur-[140px]" />
+
+    {/* Floating document motifs */}
+    <div aria-hidden className="pointer-events-none absolute -left-24 top-24 hidden lg:block">
+      <div className="animate-float-slow relative h-80 w-64 rounded-xl border border-[#334155]/50 bg-[#1E293B]/40 shadow-2xl backdrop-blur-sm">
+        <div className="absolute left-6 top-8 h-2 w-1/2 rounded-full bg-[#334155]/60" />
+        <div className="absolute left-6 top-14 h-2 w-3/4 rounded-full bg-[#334155]/60" />
+        <div className="absolute left-6 top-20 h-2 w-2/3 rounded-full bg-[#334155]/60" />
+        <div className="absolute left-6 top-28 h-2 w-5/6 rounded-full bg-accent/25" />
+        <div className="absolute bottom-8 left-6 h-8 w-8 rounded-lg border-2 border-accent/30" />
+      </div>
+    </div>
+    <div aria-hidden className="pointer-events-none absolute -right-24 bottom-24 hidden lg:block">
+      <div className="animate-float relative h-96 w-72 rounded-xl border border-[#334155]/50 bg-[#1E293B]/40 shadow-2xl backdrop-blur-sm">
+        <div className="absolute left-8 top-10 h-2 w-1/3 rounded-full bg-[#334155]/60" />
+        <div className="absolute left-8 top-16 h-2 w-4/5 rounded-full bg-[#334155]/60" />
+        <div className="absolute left-8 top-22 h-2 w-3/4 rounded-full bg-[#334155]/60" />
+        <div className="absolute left-8 top-32 h-px w-[calc(100%-4rem)] bg-[#334155]/60" />
+        <div className="absolute bottom-10 right-8 h-8 w-1/4 rounded-lg border-2 border-[#334155]/60" />
+      </div>
+    </div>
+  </>
+);
+
+const HomeLink: React.FC = () => (
+  <Link
+    to="/"
+    className="absolute left-4 top-4 z-20 inline-flex items-center gap-2 rounded-xl border border-[#334155]/80 bg-[#1E293B]/70 px-3.5 py-2 text-sm font-semibold text-[#94A3B8] backdrop-blur transition-all hover:border-[#475569] hover:text-white sm:left-6 sm:top-6"
+  >
+    <Home className="h-4 w-4" />
+    Home
+  </Link>
+);
+
+const LogoLockup: React.FC = () => (
+  <div className="mb-10 flex items-center justify-center gap-2.5">
+    <div className="rounded-lg bg-[#F8FAFC] p-1.5 text-[#0F172A] shadow-[0_8px_24px_-8px_rgba(248,250,252,0.4)]">
+      <Scale className="h-6 w-6" />
+    </div>
+    <span className="text-2xl font-bold tracking-tight text-white">LexJuris</span>
+  </div>
+);
+
+const PageFooter: React.FC = () => (
+  <p className="mt-8 text-center text-xs font-medium text-[#64748B]">
+    <Link to="/terms-of-service" className="transition-colors hover:text-[#94A3B8]">Terms of Service</Link>
+    <span className="mx-2 text-[#334155]">·</span>
+    <Link to="/privacy-policy" className="transition-colors hover:text-[#94A3B8]">Privacy Policy</Link>
+  </p>
+);
+
 const PageLayout = ({ children, isTerms = false }: { children: React.ReactNode, isTerms?: boolean }) => {
   const { t } = useTranslation();
   return (
-  <div className="min-h-screen bg-[#0F172A] flex flex-col justify-center py-12 sm:px-6 lg:px-8 font-sans text-white relative selection:bg-accent/30 overflow-hidden">
-    {/* Subtle Background Pattern & Glow */}
-    <div className="absolute inset-0 opacity-[0.02] bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAiIGhlaWdodD0iMjAiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGNpcmNsZSBjeD0iMiIgY3k9IjIiIHI9IjIiIGZpbGw9IiNmZmYiLz48L3N2Zz4=')] pointer-events-none"></div>
-    <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-accent/5 rounded-full blur-[120px] pointer-events-none"></div>
-    
-    {/* Animated background elements simulating documents */}
-    <style>{`
-      @keyframes float-slow {
-        0%, 100% { transform: translateY(0) rotate(-2deg); }
-        50% { transform: translateY(-20px) rotate(1deg); }
-      }
-      @keyframes float-slow-reverse {
-        0%, 100% { transform: translateY(0) rotate(2deg); }
-        50% { transform: translateY(20px) rotate(-1deg); }
-      }
-    `}</style>
-    <div className="hidden lg:block absolute -left-20 top-20 w-64 h-80 bg-[#1E293B]/30 border border-[#334155]/50 rounded-md backdrop-blur-sm animate-[float-slow_8s_ease-in-out_infinite] pointer-events-none">
-      <div className="absolute top-8 left-6 w-1/2 h-2 bg-[#334155]/50 rounded-full"></div>
-      <div className="absolute top-14 left-6 w-3/4 h-2 bg-[#334155]/50 rounded-full"></div>
-      <div className="absolute top-20 left-6 w-2/3 h-2 bg-[#334155]/50 rounded-full"></div>
-    </div>
-    <div className="hidden lg:block absolute -right-20 bottom-20 w-72 h-96 bg-[#1E293B]/30 border border-[#334155]/50 rounded-md backdrop-blur-sm animate-[float-slow-reverse_9s_ease-in-out_infinite] pointer-events-none">
-      <div className="absolute top-10 left-8 w-1/3 h-2 bg-[#334155]/50 rounded-full"></div>
-      <div className="absolute top-16 left-8 w-4/5 h-2 bg-[#334155]/50 rounded-full"></div>
-      <div className="absolute top-22 left-8 w-3/4 h-2 bg-[#334155]/50 rounded-full"></div>
-      <div className="absolute top-32 left-8 w-full h-[1px] bg-[#334155]/50"></div>
-      <div className="absolute bottom-10 right-8 w-1/4 h-8 border-2 border-[#334155]/50 rounded-sm"></div>
-    </div>
+    <div className="dark relative flex min-h-screen flex-col justify-center overflow-hidden bg-[#0F172A] py-10 font-sans text-white selection:bg-accent/30 sm:px-6 sm:py-12 lg:px-8">
+      <AuthBackdrop />
+      <HomeLink />
 
-    <Link 
-      to="/" 
-      className="absolute top-6 left-6 flex items-center gap-2 text-[#94A3B8] hover:text-white transition-colors bg-[#1E293B] px-3 py-2 rounded-sm shadow-sm border border-[#334155] z-10"
-    >
-      <Home className="w-4 h-4" />
-      <span className="text-sm font-bold">Home</span>
-    </Link>
+      <div className={`relative z-10 mx-auto w-full px-4 sm:px-0 ${isTerms ? 'max-w-3xl' : 'max-w-md'}`}>
+        <div className="animate-fade-up">
+          <LogoLockup />
 
-    <div className={`sm:mx-auto sm:w-full ${isTerms ? 'sm:max-w-3xl' : 'sm:max-w-md'} mt-8 sm:mt-0 relative z-10 animate-in fade-in zoom-in-95 duration-500`}>
-      <div className="flex justify-center items-center gap-2 text-white font-bold text-3xl mb-8">
-        <div className="bg-[#F8FAFC] text-[#0F172A] p-1.5 rounded-sm"><Scale className="w-6 h-6" /></div>
-        <span className="font-bold text-2xl tracking-tight text-white">LexJuris</span>
+          {!isTerms && (
+            <>
+              <p className="eyebrow mb-4 text-center text-accent">Create your account</p>
+              <h2 className="text-center font-display text-4xl tracking-tight text-white sm:text-[2.75rem]">{t("auth.createAccount")}</h2>
+              <p className="mt-3 text-center text-sm font-medium text-[#94A3B8]">
+                Already have an account?{' '}
+                <Link to="/login" className="font-semibold text-white underline decoration-accent/50 underline-offset-4 transition-colors hover:text-accent hover:decoration-accent">
+                  {t("auth.login")}
+                </Link>
+              </p>
+            </>
+          )}
+        </div>
+
+        {children}
+        <PageFooter />
       </div>
-      
-      {!isTerms && (
-        <>
-          <h2 className="text-center text-3xl font-bold tracking-tight text-white mb-2">{t("auth.createAccount")}</h2>
-          <p className="mt-2 text-center text-sm font-medium text-[#94A3B8] mb-8">
-            Already have an account?{' '}
-            <Link to="/login" className="font-bold text-white hover:text-accent transition-colors underline underline-offset-4">
-              {t("auth.login")}
-            </Link>
-          </p>
-        </>
-      )}
-      
-      {children}
     </div>
-  </div>
-);
-}
+  );
+};
+
 const Signup: React.FC = () => {
   const { t } = useTranslation();
   const [fullName, setFullName] = useState('');
@@ -77,10 +102,10 @@ const Signup: React.FC = () => {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  
+
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  
+
   // Terms State
   const [showTerms, setShowTerms] = useState(false);
   const [termsAccepted, setTermsAccepted] = useState(false);
@@ -102,7 +127,7 @@ const Signup: React.FC = () => {
       setError('Full Name is required.');
       return false;
     }
-    
+
     // Username validation
     const usernameRegex = /^[A-Za-z0-9_]{3,20}$/;
     if (!usernameRegex.test(username)) {
@@ -129,7 +154,7 @@ const Signup: React.FC = () => {
       setError('Password must be at least 4 characters long.');
       return false;
     }
-    
+
     if (password !== confirmPassword) {
       setError('Passwords do not match.');
       return false;
@@ -139,7 +164,7 @@ const Signup: React.FC = () => {
       setError('Date of birth is required.');
       return false;
     }
-    
+
     if (dob > maxDate) {
       setError('Date of birth cannot be in the future.');
       return false;
@@ -155,7 +180,7 @@ const Signup: React.FC = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
-    
+
     if (!validateForm()) {
       return;
     }
@@ -164,14 +189,14 @@ const Signup: React.FC = () => {
 
     try {
       await authApi.register(fullName.trim(), username, email.trim(), password, dob);
-      
+
       setPendingCredentials({ username, password });
       setShowTerms(true);
       setIsLoading(false);
     } catch (err: any) {
       const status = err.response?.status;
       const detail = err.response?.data?.detail;
-      
+
       if (status === 409 || (status === 400 && detail?.toLowerCase().includes('already registered'))) {
         if (detail?.toLowerCase().includes('username')) {
           setError('This username is already taken. Please choose another.');
@@ -193,10 +218,10 @@ const Signup: React.FC = () => {
 
   const handleTermsContinue = async () => {
     if (!termsAccepted || !pendingCredentials) return;
-    
+
     setIsLoading(true);
     setError('');
-    
+
     try {
       const loginResponse = await authApi.login(pendingCredentials.username, pendingCredentials.password);
       login(loginResponse.access_token);
@@ -208,16 +233,15 @@ const Signup: React.FC = () => {
     }
   };
 
-
-
   if (showTerms) {
     return (
       <PageLayout isTerms={true}>
-        <div className="bg-[#1E293B] py-8 px-6 shadow-2xl sm:rounded-md sm:px-10 border border-[#334155]">
-          <h2 className="text-2xl font-bold text-white mb-2">Terms & Conditions</h2>
-          <p className="text-[#94A3B8] font-medium mb-6">Before continuing to LexJuris AI, please review and confirm the following.</p>
-          
-          <div className="space-y-6 max-h-[50vh] overflow-y-auto pr-4 mb-8 text-sm custom-scrollbar">
+        <div className="card animate-fade-up mt-8 px-5 py-8 shadow-2xl sm:px-10" style={{ animationDelay: '120ms' }}>
+          <p className="eyebrow mb-3 text-accent">Legal agreement</p>
+          <h2 className="mb-2 font-display text-3xl tracking-tight text-white">Terms &amp; Conditions</h2>
+          <p className="mb-6 font-medium text-[#94A3B8]">Before continuing to LexJuris AI, please review and confirm the following.</p>
+
+          <div className="custom-scrollbar mb-8 max-h-[50vh] space-y-6 overflow-y-auto pr-4 text-sm">
             <style>{`
               .custom-scrollbar::-webkit-scrollbar { width: 6px; }
               .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
@@ -236,42 +260,42 @@ const Signup: React.FC = () => {
               { t: "9. ACCEPTANCE OF TERMS", d: "By continuing, I confirm that I have read and understood these terms and agree to use LexJuris AI in accordance with the applicable Terms & Conditions and Privacy Policy." }
             ].map((term, i) => (
               <div key={i}>
-                <h3 className="font-bold text-white mb-1">{term.t}</h3>
-                <p className="text-[#94A3B8] leading-relaxed">{term.d}</p>
+                <h3 className="mb-1 font-bold text-white">{term.t}</h3>
+                <p className="leading-relaxed text-[#94A3B8]">{term.d}</p>
               </div>
             ))}
           </div>
-          
-          <div className="pt-6 border-t border-[#334155] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
-            <label className="flex items-center gap-3 cursor-pointer group">
-              <div className={`w-5 h-5 rounded-sm border flex items-center justify-center transition-colors ${termsAccepted ? 'bg-[#10B981] border-[#10B981]' : 'bg-[#0F172A] border-[#475569] group-hover:border-accent'}`}>
-                {termsAccepted && <Check className="w-3.5 h-3.5 text-white" />}
+
+          <div className="flex flex-col items-start justify-between gap-6 border-t border-[#334155]/60 pt-6 sm:flex-row sm:items-center">
+            <label className="group flex cursor-pointer items-center gap-3">
+              <div className={`flex h-5 w-5 items-center justify-center rounded-md border transition-colors ${termsAccepted ? 'border-[#10B981] bg-[#10B981]' : 'border-[#475569] bg-[#0F172A] group-hover:border-accent'}`}>
+                {termsAccepted && <Check className="h-3.5 w-3.5 text-white" />}
               </div>
-              <input 
-                type="checkbox" 
-                className="hidden" 
+              <input
+                type="checkbox"
+                className="hidden"
                 checked={termsAccepted}
                 onChange={() => setTermsAccepted(!termsAccepted)}
               />
-              <span className="text-sm font-bold text-white select-none group-hover:text-accent transition-colors">I have read and agree to the Terms & Conditions.</span>
+              <span className="select-none text-sm font-semibold text-white transition-colors group-hover:text-accent">I have read and agree to the Terms &amp; Conditions.</span>
             </label>
-            
+
             <button
               onClick={handleTermsContinue}
               disabled={!termsAccepted || isLoading}
-              className={`px-8 py-2.5 rounded-sm font-bold text-sm transition-all shadow-sm flex items-center gap-2 shrink-0 ${
+              className={`flex shrink-0 items-center gap-2 rounded-xl px-8 py-3 text-sm font-bold transition-all ${
                 termsAccepted && !isLoading
-                  ? 'bg-[#10B981] hover:bg-[#059669] text-white cursor-pointer shadow-[0_0_15px_rgba(16,185,129,0.3)]'
-                  : 'bg-[#334155] text-[#94A3B8] cursor-not-allowed border border-[#475569]'
+                  ? 'bg-[#10B981] text-white shadow-[0_0_18px_rgba(16,185,129,0.35)] hover:bg-[#059669]'
+                  : 'cursor-not-allowed border border-[#475569] bg-[#334155]/60 text-[#94A3B8]'
               }`}
             >
-              {isLoading && <Loader2 className="w-4 h-4 animate-spin" />}
+              {isLoading && <Loader2 className="h-4 w-4 animate-spin" />}
               CONTINUE
             </button>
           </div>
           {error && (
-            <div className="mt-4 bg-[#7F1D1D]/30 border border-[#7F1D1D] text-[#FCA5A5] px-4 py-3 rounded-sm text-sm flex items-start gap-2">
-              <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />
+            <div className="animate-fade-up mt-4 flex items-start gap-2.5 rounded-xl border border-[#F87171]/25 bg-[#F87171]/10 px-4 py-3 text-sm text-[#FECACA]">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#F87171]" />
               <span>{error}</span>
             </div>
           )}
@@ -282,94 +306,86 @@ const Signup: React.FC = () => {
 
   return (
     <PageLayout>
-      <div className="bg-[#1E293B] py-8 px-4 shadow-2xl sm:rounded-md sm:px-10 border border-[#334155]">
+      <div className="card animate-fade-up mt-8 px-5 py-8 shadow-2xl sm:px-8" style={{ animationDelay: '120ms' }}>
         <form className="space-y-5" onSubmit={handleSubmit} noValidate autoComplete="off">
           {error && (
-            <div className="bg-[#7F1D1D]/30 border border-[#7F1D1D] text-[#FCA5A5] px-4 py-3 rounded-sm text-sm flex items-start gap-2 animate-in slide-in-from-top-2">
-              <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />
+            <div className="animate-fade-up flex items-start gap-2.5 rounded-xl border border-[#F87171]/25 bg-[#F87171]/10 px-4 py-3 text-sm text-[#FECACA]">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#F87171]" />
               <span>{error}</span>
             </div>
           )}
-          
+
           <div>
-            <label htmlFor="register-fullName" className="block text-sm font-bold text-white">{t("auth.fullName")}</label>
-            <div className="mt-1">
-              <input
-                id="register-fullName"
-                name="register-fullName"
-                type="text"
-                autoComplete="name"
-                required
-                maxLength={256}
-                placeholder={t("auth.fullName")}
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                className="appearance-none block w-full px-3 py-2.5 border border-[#475569] rounded-sm shadow-sm bg-[#0F172A] text-white placeholder-[#64748B] focus:outline-none focus:ring-1 focus:ring-accent focus:border-accent sm:text-sm transition-colors"
-              />
-            </div>
+            <label htmlFor="register-fullName" className="mb-2 block text-sm font-semibold text-white">{t("auth.fullName")}</label>
+            <input
+              id="register-fullName"
+              name="register-fullName"
+              type="text"
+              autoComplete="name"
+              required
+              maxLength={256}
+              placeholder={t("auth.fullName")}
+              value={fullName}
+              onChange={(e) => setFullName(e.target.value)}
+              className="input px-4 py-3 text-sm"
+            />
           </div>
 
           <div>
-            <label htmlFor="register-username" className="block text-sm font-bold text-white">{t("auth.username")}</label>
-            <div className="mt-1">
-              <input
-                id="register-username"
-                name="register-username"
-                type="text"
-                autoComplete="username"
-                required
-                placeholder={t("auth.username")}
-                value={username}
-                onChange={(e) => {
-                  const val = e.target.value.replace(/[^A-Za-z0-9_]/g, '');
-                  setUsername(val);
-                }}
-                className="appearance-none block w-full px-3 py-2.5 border border-[#475569] rounded-sm shadow-sm bg-[#0F172A] text-white placeholder-[#64748B] focus:outline-none focus:ring-1 focus:ring-accent focus:border-accent sm:text-sm transition-colors"
-              />
-            </div>
-            <p className="mt-1 text-xs font-medium text-[#94A3B8]">
+            <label htmlFor="register-username" className="mb-2 block text-sm font-semibold text-white">{t("auth.username")}</label>
+            <input
+              id="register-username"
+              name="register-username"
+              type="text"
+              autoComplete="username"
+              required
+              placeholder={t("auth.username")}
+              value={username}
+              onChange={(e) => {
+                const val = e.target.value.replace(/[^A-Za-z0-9_]/g, '');
+                setUsername(val);
+              }}
+              className="input px-4 py-3 text-sm"
+            />
+            <p className="mt-1.5 text-xs font-medium text-[#64748B]">
               3–20 characters • letters, numbers and _ only • no spaces
             </p>
           </div>
 
           <div>
-            <label htmlFor="register-email" className="block text-sm font-bold text-white">{t("auth.email")}</label>
-            <div className="mt-1">
-              <input
-                id="register-email"
-                name="register-email"
-                type="email"
-                autoComplete="email"
-                required
-                placeholder={t("auth.email")}
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="appearance-none block w-full px-3 py-2.5 border border-[#475569] rounded-sm shadow-sm bg-[#0F172A] text-white placeholder-[#64748B] focus:outline-none focus:ring-1 focus:ring-accent focus:border-accent sm:text-sm transition-colors"
-              />
-            </div>
+            <label htmlFor="register-email" className="mb-2 block text-sm font-semibold text-white">{t("auth.email")}</label>
+            <input
+              id="register-email"
+              name="register-email"
+              type="email"
+              autoComplete="email"
+              required
+              placeholder={t("auth.email")}
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className="input px-4 py-3 text-sm"
+            />
           </div>
 
           <div>
-            <label htmlFor="register-dob" className="block text-sm font-bold text-white">Date of Birth</label>
-            <div className="mt-1">
-              <input
-                id="register-dob"
-                name="register-dob"
-                type="date"
-                autoComplete="bday"
-                required
-                min="1900-01-01"
-                max={maxDate}
-                value={dob}
-                onChange={(e) => setDob(e.target.value)}
-                className="appearance-none block w-full px-3 py-2.5 border border-[#475569] rounded-sm shadow-sm bg-[#0F172A] text-white placeholder-[#64748B] focus:outline-none focus:ring-1 focus:ring-accent focus:border-accent sm:text-sm uppercase transition-colors"
-              />
-            </div>
+            <label htmlFor="register-dob" className="mb-2 block text-sm font-semibold text-white">Date of Birth</label>
+            <input
+              id="register-dob"
+              name="register-dob"
+              type="date"
+              autoComplete="bday"
+              required
+              min="1900-01-01"
+              max={maxDate}
+              value={dob}
+              onChange={(e) => setDob(e.target.value)}
+              className="input px-4 py-3 text-sm uppercase"
+            />
           </div>
 
           <div>
-            <label htmlFor="register-password" className="block text-sm font-bold text-white">{t("auth.password")}</label>
-            <div className="mt-1 relative">
+            <label htmlFor="register-password" className="mb-2 block text-sm font-semibold text-white">{t("auth.password")}</label>
+            <div className="relative">
               <input
                 id="register-password"
                 name="register-password"
@@ -379,22 +395,24 @@ const Signup: React.FC = () => {
                 placeholder={t("auth.password")}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="appearance-none block w-full px-3 py-2.5 pr-10 border border-[#475569] rounded-sm shadow-sm bg-[#0F172A] text-white placeholder-[#64748B] focus:outline-none focus:ring-1 focus:ring-accent focus:border-accent sm:text-sm transition-colors"
+                className="input py-3 pl-4 pr-12 text-sm"
               />
-              <button 
-                type="button" 
+              <button
+                type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                className="absolute inset-y-0 right-0 pr-3 flex items-center text-[#64748B] hover:text-white focus:outline-none"
+                className="absolute inset-y-0 right-0 flex items-center pr-1"
                 aria-label={showPassword ? "Hide password" : "Show password"}
               >
-                {showPassword ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
+                <span className="rounded-lg p-2.5 text-[#64748B] transition-colors hover:bg-white/5 hover:text-white">
+                  {showPassword ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
+                </span>
               </button>
             </div>
           </div>
 
           <div>
-            <label htmlFor="register-confirmPassword" className="block text-sm font-bold text-white">{t("auth.confirmPassword")}</label>
-            <div className="mt-1 relative">
+            <label htmlFor="register-confirmPassword" className="mb-2 block text-sm font-semibold text-white">{t("auth.confirmPassword")}</label>
+            <div className="relative">
               <input
                 id="register-confirmPassword"
                 name="register-confirmPassword"
@@ -404,26 +422,28 @@ const Signup: React.FC = () => {
                 placeholder={t("auth.confirmPassword")}
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
-                className="appearance-none block w-full px-3 py-2.5 pr-10 border border-[#475569] rounded-sm shadow-sm bg-[#0F172A] text-white placeholder-[#64748B] focus:outline-none focus:ring-1 focus:ring-accent focus:border-accent sm:text-sm transition-colors"
+                className="input py-3 pl-4 pr-12 text-sm"
               />
-              <button 
-                type="button" 
+              <button
+                type="button"
                 onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                className="absolute inset-y-0 right-0 pr-3 flex items-center text-[#64748B] hover:text-white focus:outline-none"
+                className="absolute inset-y-0 right-0 flex items-center pr-1"
                 aria-label={showConfirmPassword ? "Hide password" : "Show password"}
               >
-                {showConfirmPassword ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
+                <span className="rounded-lg p-2.5 text-[#64748B] transition-colors hover:bg-white/5 hover:text-white">
+                  {showConfirmPassword ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
+                </span>
               </button>
             </div>
           </div>
 
-          <div>
+          <div className="pt-1">
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full flex justify-center items-center gap-2 py-3 px-4 border border-transparent rounded-sm shadow-[0_0_15px_rgba(20,184,166,0.2)] text-sm font-bold text-white bg-accent hover:bg-accent-hover focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-accent focus:ring-offset-[#0F172A] disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+              className="btn-primary w-full px-4 py-3 text-sm"
             >
-              {isLoading && <Loader2 className="w-4 h-4 animate-spin" />}
+              {isLoading && <Loader2 className="h-4 w-4 animate-spin" />}
               {isLoading ? t("auth.createAccount") + '...' : t("auth.createAccount")}
             </button>
           </div>

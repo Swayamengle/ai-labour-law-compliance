@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
+import { Check, ChevronDown } from 'lucide-react';
 
 interface LanguageOption {
   value: string;
@@ -34,9 +35,9 @@ export const LanguageDropdown: React.FC<LanguageDropdownProps> = ({
   value, 
   onChange, 
   className = '', 
-  menuClassName = 'bg-surface border-border',
-  itemClassName = 'text-primary hover:bg-accent hover:text-white',
-  activeItemClassName = 'bg-surface-inactive font-bold',
+  menuClassName = 'bg-surface border border-border rounded-xl shadow-[var(--shadow-lift)] p-1.5',
+  itemClassName = 'text-primary hover:bg-surface-inactive rounded-lg',
+  activeItemClassName = 'bg-accent-light text-accent-ink font-semibold',
   disabled = false 
 }) => {
   const [isOpen, setIsOpen] = useState(false);
@@ -109,41 +110,45 @@ export const LanguageDropdown: React.FC<LanguageDropdownProps> = ({
   const dropdownContent = (
     <div id="language-dropdown-portal" style={dropdownStyle} className="z-[100] w-max">
       <ul
-        className={`overflow-auto rounded-sm border shadow-lg focus:outline-none ${menuClassName}`}
+        className={`overflow-auto border focus:outline-none ${menuClassName}`}
         style={{ maxHeight: 'inherit' }}
         role="listbox"
         tabIndex={-1}
       >
-        {LANGUAGES.map((lang) => (
-          <li
-            key={lang.value}
-            className={`relative cursor-pointer select-none py-2 px-4 group/item transition-colors ${itemClassName} ${
-              value === lang.value ? activeItemClassName : 'font-medium'
-            }`}
-            role="option"
-            aria-selected={value === lang.value}
-            onClick={() => handleSelect(lang.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                handleSelect(lang.value);
-              }
-            }}
-            tabIndex={0}
-            aria-label={`${lang.native} - ${lang.english}`}
-          >
-            <span className="block truncate" title={lang.value !== 'en' ? lang.english : undefined}>
-              {lang.native}
-            </span>
-            
-            {/* Tooltip for desktop hover - positions to the left since dropdown is right-aligned */}
-            {lang.value !== 'en' && (
-              <span className="absolute right-full top-1/2 -translate-y-1/2 mr-2 hidden group-hover/item:block bg-[#1E293B] text-white text-xs px-2 py-1 rounded shadow-md whitespace-nowrap z-[110] pointer-events-none">
-                {lang.english}
+        {LANGUAGES.map((lang) => {
+          const isActive = value === lang.value;
+          return (
+            <li
+              key={lang.value}
+              className={`relative cursor-pointer select-none py-2 px-3 group/item transition-colors flex items-center justify-between gap-3 ${itemClassName} ${
+                isActive ? activeItemClassName : 'font-medium'
+              }`}
+              role="option"
+              aria-selected={isActive}
+              onClick={() => handleSelect(lang.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  handleSelect(lang.value);
+                }
+              }}
+              tabIndex={0}
+              aria-label={`${lang.native} - ${lang.english}`}
+            >
+              <span className="block truncate" title={lang.value !== 'en' ? lang.english : undefined}>
+                {lang.native}
               </span>
-            )}
-          </li>
-        ))}
+              {isActive && <Check className="w-4 h-4 text-accent shrink-0" />}
+              
+              {/* Tooltip for desktop hover - positions to the left since dropdown is right-aligned */}
+              {lang.value !== 'en' && (
+                <span className="absolute right-full top-1/2 -translate-y-1/2 mr-2 hidden group-hover/item:block bg-primary text-surface text-xs px-2 py-1 rounded-lg shadow-md whitespace-nowrap z-[110] pointer-events-none">
+                  {lang.english}
+                </span>
+              )}
+            </li>
+          );
+        })}
       </ul>
     </div>
   );
@@ -154,11 +159,12 @@ export const LanguageDropdown: React.FC<LanguageDropdownProps> = ({
         type="button"
         disabled={disabled}
         onClick={() => setIsOpen(!isOpen)}
-        className={`${className} flex items-center justify-between gap-1 disabled:opacity-50`}
+        className={`${className} flex items-center justify-between gap-1.5 disabled:opacity-50`}
         aria-haspopup="listbox"
         aria-expanded={isOpen}
       >
-        <span>{selectedOption.native}</span>
+        <span className="truncate">{selectedOption.native}</span>
+        <ChevronDown className={`w-4 h-4 text-neutral shrink-0 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`} />
       </button>
 
       {isOpen && createPortal(dropdownContent, document.body)}

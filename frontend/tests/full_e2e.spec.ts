@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 
 // Use a unique suffix to avoid database collisions during test reruns
-const uniqueId = Date.now().toString();
+const uniqueId = Math.random().toString(36).substring(2, 10);
 const userA = {
   username: `usera_${uniqueId}`,
   email: `usera_${uniqueId}@test.com`,
@@ -19,41 +19,54 @@ test.describe('Legal AI E2E QA Audit', () => {
     // 1. Signup User A
     await page.goto('/signup');
     await expect(page.locator('text=Create your account').first()).toBeVisible();
-    await page.fill('input[name="fullName"]', 'User A Test');
-    await page.fill('input[name="username"]', userA.username);
-    await page.fill('input[name="email"]', userA.email);
-    await page.fill('input[name="password"]', userA.password);
-    await page.fill('input[name="confirmPassword"]', userA.password);
+    await page.fill('input[name="register-fullName"]', 'User A Test');
+    await page.fill('input[name="register-username"]', userA.username);
+    await page.fill('input[name="register-email"]', userA.email);
+    await page.fill('input[name="register-password"]', userA.password);
+    await page.fill('input[name="register-confirmPassword"]', userA.password);
+    await page.fill('input[name="register-dob"]', '1990-01-01');
     await page.click('button[type="submit"]');
+
+    // Accept Terms & Conditions
+    await page.click('text=I have read and agree to the Terms & Conditions.');
+    await page.click('button:has-text("CONTINUE")');
 
     // 2. Verify redirect to /app (auto-login on signup)
     await expect(page).toHaveURL(/.*app/);
     
     // 3. Create a chat for User A
-    await page.click('button:has-text("New Analysis")');
+    await page.click('button:has-text("New Chat")');
     // Wait for the new chat to appear in the sidebar or active chat window
-    await expect(page.locator('.flex-1.overflow-y-auto')).toBeVisible(); // chat message area
+    await expect(page.locator('textarea[placeholder="Ask about compliance..."]')).toBeVisible(); // chat message area
 
     // Send a message
-    const chatInput = page.locator('textarea[placeholder="Ask about compliance or request a PDF report..."]');
+    const chatInput = page.locator('textarea[placeholder="Ask about compliance..."]');
     await chatInput.fill('Hello, this is User A testing the E2E flow.');
     await page.click('button:has(svg.lucide-send)');
     
     // Wait for the message to appear in the thread
-    await expect(page.locator('text=Hello, this is User A testing the E2E flow.')).toBeVisible();
+    await expect(page.locator('text=Hello, this is User A testing the E2E flow.').first()).toBeVisible();
 
     // 4. Log out User A
+    await page.click('button[title="Settings"]');
     await page.click('button:has(svg.lucide-log-out)');
+    await page.click('button:has-text("Log Out")');
     await expect(page).toHaveURL(/.*login/);
 
     // 5. Signup User B
     await page.goto('/signup');
-    await page.fill('input[name="fullName"]', 'User B Test');
-    await page.fill('input[name="username"]', userB.username);
-    await page.fill('input[name="email"]', userB.email);
-    await page.fill('input[name="password"]', userB.password);
-    await page.fill('input[name="confirmPassword"]', userB.password);
+    await expect(page.locator('text=Create your account').first()).toBeVisible();
+    await page.fill('input[name="register-fullName"]', 'User B Test');
+    await page.fill('input[name="register-username"]', userB.username);
+    await page.fill('input[name="register-email"]', userB.email);
+    await page.fill('input[name="register-password"]', userB.password);
+    await page.fill('input[name="register-confirmPassword"]', userB.password);
+    await page.fill('input[name="register-dob"]', '1990-01-01');
     await page.click('button[type="submit"]');
+
+    // Accept Terms & Conditions
+    await page.click('text=I have read and agree to the Terms & Conditions.');
+    await page.click('button:has-text("CONTINUE")');
 
     // 6. Verify redirect to /app for User B
     await expect(page).toHaveURL(/.*app/);
@@ -67,6 +80,12 @@ test.describe('Legal AI E2E QA Audit', () => {
     await page.goto('/admin');
     // Should be redirected away since User B is not the developer account
     await expect(page).not.toHaveURL(/.*admin/);
+
+    // Log out User B so they can access the login page
+    await page.click('button[title="Settings"]');
+    await page.click('button:has(svg.lucide-log-out)');
+    await page.click('button:has-text("Log Out")');
+    await expect(page).toHaveURL(/.*login/);
 
     // 9. Forgot Password UI
     await page.goto('/login');

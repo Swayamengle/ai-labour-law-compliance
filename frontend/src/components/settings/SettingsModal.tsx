@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { X, Moon, Sun, Settings, Loader2, LogOut, Globe } from 'lucide-react';
+import { X, Moon, Sun, Settings, Loader2, LogOut, Globe, ChevronRight } from 'lucide-react';
 import { useSettings } from '../../context/SettingsContext';
 import { useAuth } from '../../context/AuthContext';
 import { useTranslation } from '../../hooks/useTranslation';
@@ -32,16 +32,16 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose }) => {
 
   if (showLogoutConfirm) {
     return (
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#12171F]/40 backdrop-blur-sm">
-        <div className="bg-surface rounded-md shadow-lg w-full max-w-sm overflow-hidden border border-border p-6">
-          <h3 className="text-lg font-bold text-primary mb-2">{t("settings.logout")}?</h3>
-          <p className="text-sm text-secondary mb-6">
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-md p-4">
+        <div className="bg-surface rounded-2xl shadow-[var(--shadow-lift)] w-full max-w-sm overflow-hidden border border-border p-6 animate-fade-up">
+          <h3 className="text-lg font-bold text-primary mb-2 tracking-tight">{t("settings.logout")}?</h3>
+          <p className="text-sm text-secondary mb-6 leading-relaxed">
             {t("settings.logoutConfirm")}
           </p>
           <div className="flex justify-end gap-3">
             <button
               onClick={() => setShowLogoutConfirm(false)}
-              className="px-4 py-2 text-sm font-bold text-primary bg-canvas hover:bg-border rounded-sm transition-colors"
+              className="btn-secondary px-4 py-2 text-sm"
             >
               {t("settings.cancel")}
             </button>
@@ -50,7 +50,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose }) => {
                 setShowLogoutConfirm(false);
                 logout();
               }}
-              className="px-4 py-2 text-sm font-bold text-white bg-[#B91C1C] hover:bg-[#991B1B] rounded-sm transition-colors flex items-center gap-2"
+              className="px-4 py-2 text-sm font-bold text-white bg-red-600 hover:bg-red-700 rounded-xl transition-colors flex items-center gap-2"
             >
               {t("settings.logout")}
             </button>
@@ -61,18 +61,20 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose }) => {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#12171F]/40 backdrop-blur-sm">
-      <div className="bg-surface rounded-md shadow-lg w-full max-w-md overflow-hidden transform transition-all border border-border">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-md p-4">
+      <div className="bg-surface rounded-2xl shadow-[var(--shadow-lift)] w-full max-w-md overflow-hidden transform transition-all border border-border animate-fade-up">
         
         {/* Header */}
         <div className="px-6 py-4 border-b border-border flex justify-between items-center bg-canvas">
-          <div className="flex items-center gap-2">
-            <Settings className="w-5 h-5 text-primary" />
-            <h2 className="text-lg font-bold text-primary">{t("settings.title")}</h2>
+          <div className="flex items-center gap-2.5">
+            <div className="p-1.5 rounded-lg bg-accent-light">
+              <Settings className="w-5 h-5 text-accent" />
+            </div>
+            <h2 className="text-lg font-bold text-primary tracking-tight">{t("settings.title")}</h2>
           </div>
           <button 
             onClick={handleClose}
-            className="text-neutral hover:text-primary transition-colors p-1"
+            className="text-neutral hover:text-primary transition-colors p-1.5 rounded-lg hover:bg-surface-inactive"
           >
             <X className="w-5 h-5" />
           </button>
@@ -81,25 +83,25 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose }) => {
         {/* Content */}
         <div className="p-6 overflow-y-auto max-h-[80vh]">
           {/* Account Section */}
-          <div className="mb-8">
-            <h3 className="text-xs font-bold text-neutral uppercase tracking-widest mb-4">{t("settings.account")}</h3>
-            <div className="flex items-center justify-between p-4 bg-canvas rounded-sm border border-border-strong">
-              <div>
-                <p className="text-sm font-bold text-primary">{user?.username || "Username not set"}</p>
-                <p className="text-xs font-medium text-secondary mt-1">{user?.email}</p>
+          <div className="mb-7">
+            <h3 className="eyebrow text-neutral mb-3">{t("settings.account")}</h3>
+            <div className="flex items-center justify-between p-4 bg-canvas rounded-xl border border-border">
+              <div className="min-w-0">
+                <p className="text-sm font-bold text-primary truncate">{user?.username || "Username not set"}</p>
+                <p className="text-xs font-medium text-secondary mt-1 truncate">{user?.email}</p>
               </div>
-              <div className="bg-surface-inactive px-2 py-1 rounded-sm text-xs font-bold text-secondary uppercase border border-border">
+              <div className="bg-surface-inactive px-2.5 py-1 rounded-full text-[11px] font-bold text-secondary uppercase tracking-wide border border-border shrink-0 ml-3">
                 {user?.role}
               </div>
             </div>
           </div>
 
           {/* Theme Section */}
-          <div className="mb-8">
-            <h3 className="text-xs font-bold text-neutral uppercase tracking-widest mb-4">{t("settings.appearance")}</h3>
-            <div className="flex items-center justify-between p-4 bg-canvas rounded-sm border border-border-strong">
+          <div className="mb-7">
+            <h3 className="eyebrow text-neutral mb-3">{t("settings.appearance")}</h3>
+            <div className="flex items-center justify-between p-4 bg-canvas rounded-xl border border-border">
               <div className="flex items-center gap-3">
-                <div className={`p-2 rounded-sm ${settings?.dark_mode ? 'bg-[#1E1B4B] text-[#818CF8]' : 'bg-[#FFFBEB] text-[#B45309]'}`}>
+                <div className="p-2 rounded-xl bg-accent-light text-accent">
                   {settings?.dark_mode ? <Moon className="w-5 h-5" /> : <Sun className="w-5 h-5" />}
                 </div>
                 <div>
@@ -116,12 +118,13 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose }) => {
                 <button
                   onClick={handleToggle}
                   disabled={isToggling}
-                  className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none ${
+                  aria-label={t("settings.switchTheme")}
+                  className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none shrink-0 ${
                     settings?.dark_mode ? 'bg-accent' : 'bg-border-strong'
                   }`}
                 >
                   <span
-                    className={`inline-block h-4 w-4 transform rounded-full bg-surface transition-transform ${
+                    className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${
                       settings?.dark_mode ? 'translate-x-6' : 'translate-x-1'
                     }`}
                   />
@@ -131,14 +134,14 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose }) => {
           </div>
 
           {/* Language Section */}
-          <div className="mb-8">
-            <h3 className="text-xs font-bold text-neutral uppercase tracking-widest mb-4">{t("settings.preferences")}</h3>
-            <div className="flex items-center justify-between p-4 bg-canvas rounded-sm border border-border-strong">
-              <div className="flex items-center gap-3">
-                <div className="p-2 rounded-sm bg-surface-inactive text-primary">
+          <div className="mb-7">
+            <h3 className="eyebrow text-neutral mb-3">{t("settings.preferences")}</h3>
+            <div className="flex items-center justify-between gap-3 p-4 bg-canvas rounded-xl border border-border">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="p-2 rounded-xl bg-accent-light text-accent shrink-0">
                   <Globe className="w-5 h-5" />
                 </div>
-                <div>
+                <div className="min-w-0">
                   <p className="font-bold text-primary text-sm">{t("settings.language")}</p>
                   <p className="text-xs font-medium text-secondary">
                     {t("settings.chooseLanguage")}
@@ -150,23 +153,24 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose }) => {
                 value={user ? settings?.preferred_language || 'en' : guestLanguage}
                 onChange={changeLanguage}
                 disabled={isLoading}
-                className="bg-surface border border-border rounded-sm text-sm font-medium text-primary px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-accent w-[140px]"
+                className="bg-surface border border-border-strong rounded-xl text-sm font-medium text-primary px-3 py-2 w-[150px] shrink-0 hover:border-accent transition-colors"
               />
             </div>
           </div>
 
 
           {/* Support Section */}
-          <div className="mb-8">
-            <h3 className="text-xs font-bold text-neutral uppercase tracking-widest mb-4">{t("settings.support")}</h3>
-            <div className="p-4 bg-canvas rounded-sm border border-border-strong flex justify-between items-center cursor-pointer hover:border-accent transition-colors" onClick={() => {
+          <div className="mb-7">
+            <h3 className="eyebrow text-neutral mb-3">{t("settings.support")}</h3>
+            <div className="p-4 bg-canvas rounded-xl border border-border flex justify-between items-center gap-3 cursor-pointer hover:border-accent/50 hover:shadow-soft transition-all" onClick={() => {
               onClose();
               window.location.href = '/app/support';
             }}>
-              <div>
+              <div className="min-w-0">
                 <p className="font-bold text-primary text-sm">{t("settings.contactSupport")}</p>
-                <p className="text-xs font-medium text-secondary">{t("settings.contactSupportDesc")}</p>
+                <p className="text-xs font-medium text-secondary mt-0.5">{t("settings.contactSupportDesc")}</p>
               </div>
+              <ChevronRight className="w-5 h-5 text-neutral shrink-0" />
             </div>
           </div>
 
@@ -174,7 +178,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose }) => {
           <div>
             <button
               onClick={() => setShowLogoutConfirm(true)}
-              className="w-full flex items-center justify-center gap-2 p-3 text-[#B91C1C] dark:text-[#EF4444] bg-[#FEF2F2] dark:bg-[#7F1D1D]/20 hover:bg-[#FEE2E2] rounded-sm border border-[#FCA5A5] dark:border-[#7F1D1D] transition-colors font-bold text-sm"
+              className="w-full flex items-center justify-center gap-2 p-3 text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/40 hover:bg-red-100 dark:hover:bg-red-950/60 rounded-xl border border-red-200 dark:border-red-800 transition-colors font-bold text-sm"
             >
               <LogOut className="w-4 h-4" />
               {t("settings.logout")}
@@ -186,7 +190,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose }) => {
         <div className="px-6 py-4 border-t border-border bg-canvas flex justify-end">
           <button
             onClick={handleClose}
-            className="px-6 py-2 bg-primary hover:bg-[#0A0D11] text-surface rounded-sm transition-colors font-bold text-sm shadow-sm"
+            className="btn-primary px-6 py-2 text-sm"
           >
             {t("settings.done")}
           </button>

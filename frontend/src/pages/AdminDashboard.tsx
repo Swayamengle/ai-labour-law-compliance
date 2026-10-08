@@ -41,27 +41,37 @@ const AdminDashboard: React.FC = () => {
 
   if (user?.role !== 'admin') {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#FEF2F2] text-[#991B1B]">
-        <div className="text-center flex flex-col items-center">
-          <ShieldAlert className="w-16 h-16 mb-4" />
-          <h1 className="text-3xl font-bold mb-2">Access Denied</h1>
-          <p>You do not have permission to view this page.</p>
+      <div className="min-h-screen flex items-center justify-center bg-canvas p-4">
+        <div className="card p-10 text-center max-w-md w-full flex flex-col items-center animate-fade-up">
+          <div className="p-4 rounded-2xl bg-red-50 dark:bg-red-950/40 mb-5">
+            <ShieldAlert className="w-10 h-10 text-red-600 dark:text-red-400" />
+          </div>
+          <h1 className="text-2xl font-bold text-primary mb-2 tracking-tight">Access Denied</h1>
+          <p className="text-secondary font-medium text-sm">You do not have permission to view this page.</p>
         </div>
       </div>
     );
   }
 
+  const tabs = [
+    { id: 'users' as const, label: 'Users', icon: Users },
+    { id: 'knowledge' as const, label: 'Knowledge Base', icon: BookOpen },
+    { id: 'support' as const, label: 'Support', icon: MessageSquare },
+  ];
+
   return (
     <div className="min-h-screen bg-canvas font-sans text-primary transition-colors">
-      <header className="bg-surface text-primary border-b border-border shadow-sm sticky top-0 z-10 transition-colors">
+      <header className="bg-surface text-primary border-b border-border shadow-soft sticky top-0 z-10 transition-colors">
         <div className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <ShieldAlert className="w-6 h-6 text-[#EF4444]" />
-            <h1 className="font-bold text-xl tracking-wide">Admin Dashboard</h1>
+            <div className="p-1.5 rounded-xl bg-red-50 dark:bg-red-950/40">
+              <ShieldAlert className="w-5 h-5 text-red-600 dark:text-red-400" />
+            </div>
+            <h1 className="font-bold text-lg tracking-tight">Admin Dashboard</h1>
           </div>
           <div className="flex items-center gap-4">
-            <span className="text-neutral text-sm hidden sm:inline-block">Logged in as {user.username || user.email}</span>
-            <Link to="/app" className="bg-surface-inactive hover:bg-border text-primary px-3 py-1.5 rounded-sm text-sm font-bold transition-colors flex items-center gap-2 border border-border">
+            <span className="text-neutral text-sm hidden sm:inline-block">Logged in as <span className="font-semibold text-secondary">{user.username || user.email}</span></span>
+            <Link to="/app" className="btn-secondary px-3 py-1.5 text-sm">
               <Home className="w-4 h-4" /> Back to App
             </Link>
           </div>
@@ -71,49 +81,32 @@ const AdminDashboard: React.FC = () => {
       <div className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col md:flex-row gap-6">
         
         {/* Sidebar Tabs */}
-        <div className="w-full md:w-56 flex-shrink-0">
-          <div className="bg-surface rounded-sm shadow-sm border border-border overflow-hidden transition-colors">
-            <button
-              onClick={() => setActiveTab('users')}
-              className={`w-full flex items-center gap-3 px-4 py-3 text-sm font-bold transition-colors ${
-                activeTab === 'users'
-                  ? 'bg-canvas text-primary border-l-4 border-primary'
-                  : 'text-secondary hover:bg-surface-inactive border-l-4 border-transparent'
-              }`}
-            >
-              <Users className="w-5 h-5" />
-              Users
-            </button>
-            <button
-              onClick={() => setActiveTab('knowledge')}
-              className={`w-full flex items-center gap-3 px-4 py-3 text-sm font-bold transition-colors ${
-                activeTab === 'knowledge'
-                  ? 'bg-canvas text-primary border-l-4 border-primary'
-                  : 'text-secondary hover:bg-surface-inactive border-l-4 border-transparent'
-              }`}
-            >
-              <BookOpen className="w-5 h-5" />
-              Knowledge Base
-            </button>
-            <button
-              onClick={() => setActiveTab('support')}
-              className={`w-full flex items-center justify-between px-4 py-3 text-sm font-bold transition-colors ${
-                activeTab === 'support'
-                  ? 'bg-canvas text-primary border-l-4 border-primary'
-                  : 'text-secondary hover:bg-surface-inactive border-l-4 border-transparent'
-              }`}
-            >
-              <div className="flex items-center gap-3">
-                <MessageSquare className="w-5 h-5" />
-                Support
-              </div>
-              {totalUnread > 0 && (
-                <span className="bg-red-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">
-                  {totalUnread}
-                </span>
-              )}
-            </button>
-          </div>
+        <div className="w-full md:w-60 flex-shrink-0">
+          <nav className="card p-2 flex md:flex-col flex-row gap-1 overflow-x-auto transition-colors">
+            {tabs.map(tab => {
+              const Icon = tab.icon;
+              const isActive = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`flex items-center gap-3 px-4 py-3 text-sm font-bold rounded-xl transition-all whitespace-nowrap ${
+                    isActive
+                      ? 'bg-accent-light text-accent-ink shadow-soft'
+                      : 'text-secondary hover:bg-surface-inactive hover:text-primary'
+                  }`}
+                >
+                  <Icon className={`w-5 h-5 shrink-0 ${isActive ? 'text-accent' : ''}`} />
+                  <span className="flex-1 text-left">{tab.label}</span>
+                  {tab.id === 'support' && totalUnread > 0 && (
+                    <span className="bg-red-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0">
+                      {totalUnread}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </nav>
         </div>
 
         {/* Main Content */}

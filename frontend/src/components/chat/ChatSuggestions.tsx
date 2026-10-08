@@ -72,24 +72,25 @@ const ChatSuggestions: React.FC<ChatSuggestionsProps> = ({ onSuggestionClick }) 
   const subtitleKey = hasDocuments ? 'suggestions.document.subtitle' : 'suggestions.general.subtitle';
 
   return (
-    <div className="w-full max-w-2xl mx-auto mt-4 animate-in fade-in slide-in-from-bottom-4 duration-500 @media(prefers-reduced-motion){animate-none}">
-      <div className="text-center mb-6">
-        <h3 className="text-xl font-bold text-primary mb-1">{t(titleKey)}</h3>
-        <p className="text-sm font-medium text-secondary">{t(subtitleKey)}</p>
+    <div className="w-full max-w-2xl mx-auto mt-6 animate-fade-up px-4 md:px-0">
+      <div className="text-center mb-8">
+        <h3 className="font-display text-3xl md:text-4xl text-primary mb-3 tracking-tight">{t(titleKey)}</h3>
+        <p className="text-sm font-medium text-secondary max-w-md mx-auto leading-relaxed">{t(subtitleKey)}</p>
       </div>
       
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 px-4 md:px-0">
-        {suggestions.map((item) => (
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        {suggestions.map((item, idx) => (
           <button
             key={item.id}
             onClick={() => onSuggestionClick(t(item.descKey))}
-            className="flex items-start gap-3 p-4 bg-surface rounded-md border border-border hover:border-accent hover:bg-surface-inactive transition-all text-left group shadow-sm focus:outline-none focus:ring-2 focus:ring-accent"
+            style={{ animationDelay: `${idx * 80}ms` }}
+            className="animate-fade-up flex items-start gap-4 p-5 bg-surface rounded-2xl border border-border shadow-soft hover:shadow-[var(--shadow-lift)] hover:-translate-y-1 hover:border-accent/40 transition-all duration-300 text-left group"
           >
-            <div className="p-2 rounded-sm bg-canvas border border-border-strong group-hover:bg-surface group-hover:border-accent/30 transition-colors shrink-0">
+            <div className="p-2.5 rounded-xl bg-accent-light border border-accent/20 group-hover:scale-105 transition-transform duration-300 shrink-0">
               {item.icon}
             </div>
-            <div>
-              <h4 className="font-bold text-sm text-primary mb-1 group-hover:text-accent transition-colors">{t(item.titleKey)}</h4>
+            <div className="min-w-0">
+              <h4 className="font-bold text-sm text-primary mb-1.5 group-hover:text-accent transition-colors">{t(item.titleKey)}</h4>
               <p className="text-xs font-medium text-secondary leading-relaxed line-clamp-2">
                 {t(item.descKey)}
               </p>

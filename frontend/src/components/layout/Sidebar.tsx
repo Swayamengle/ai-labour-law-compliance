@@ -113,7 +113,7 @@ const Sidebar: React.FC = () => {
       <div className={`flex flex-col h-full w-64 max-sm:w-full ${isCollapsed ? 'opacity-0 sm:opacity-100 sm:w-16 pointer-events-none sm:pointer-events-auto overflow-hidden max-sm:opacity-100 max-sm:pointer-events-auto' : 'opacity-100'} transition-all duration-300`}>
         {/* Toast Notification for Bug 4 */}
         {newAnalysisToastVisible && !isCollapsed && (
-          <div className="absolute top-4 left-1/2 -translate-x-1/2 bg-primary text-surface text-xs px-3 py-1.5 rounded-sm shadow-md z-50 animate-fade-in pointer-events-none whitespace-nowrap">
+          <div className="absolute top-4 left-1/2 -translate-x-1/2 bg-primary text-surface text-xs font-medium px-3.5 py-1.5 rounded-full shadow-[var(--shadow-lift)] z-50 animate-fade-up pointer-events-none whitespace-nowrap">
             Already in a new analysis.
           </div>
         )}
@@ -121,7 +121,7 @@ const Sidebar: React.FC = () => {
         {/* Header & New Chat */}
         <div className={`p-4 border-b border-border ${isCollapsed ? 'sm:px-2 sm:flex sm:flex-col sm:items-center' : ''}`}>
           <div className={`flex items-center gap-2 text-primary font-bold text-xl mb-4 ${isCollapsed ? 'sm:justify-center' : ''}`}>
-            <div className="bg-primary text-surface p-1 rounded-sm flex-shrink-0">
+            <div className="bg-primary text-surface p-1.5 rounded-lg flex-shrink-0">
               <Scale className="w-4 h-4" />
             </div>
             {!isCollapsed && <span className="tracking-tight">LexJuris</span>}
@@ -130,7 +130,7 @@ const Sidebar: React.FC = () => {
             onClick={handleNewChat}
             disabled={isCreating}
             title={isCollapsed ? t("chat.newChat") : undefined}
-            className={`flex items-center justify-center gap-2 bg-primary hover:bg-primary-hover text-surface ${isCollapsed ? 'p-2 w-10 h-10 rounded-full' : 'px-4 py-2 w-full rounded-sm'} font-semibold transition-colors disabled:opacity-50 focus:outline-none`}
+            className={`flex items-center justify-center gap-2 bg-accent hover:bg-accent-hover text-white shadow-[0_8px_20px_-8px_rgb(15_118_110/0.55)] hover:-translate-y-px transition-all ${isCollapsed ? 'w-11 h-11 rounded-full' : 'px-4 py-2.5 w-full rounded-xl'} font-semibold disabled:opacity-50`}
           >
             {isCreating ? <Loader2 className="w-4 h-4 animate-spin" /> : <MessageSquarePlus className="w-4 h-4" />}
             {!isCollapsed && <span>{t("chat.newChat")}</span>}
@@ -148,7 +148,7 @@ const Sidebar: React.FC = () => {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder={t("chat.search")}
-                className="w-full bg-canvas border border-border rounded-sm py-2 pl-9 pr-3 text-sm focus:outline-none focus:border-border-strong text-primary placeholder-neutral transition-colors"
+                className="input py-2 pl-9 pr-3 text-sm"
               />
             </div>
           </div>
@@ -177,9 +177,9 @@ const Sidebar: React.FC = () => {
                     if (editingChatId !== chat.id) setActiveChatId(chat.id);
                   }}
                   title={isCollapsed ? (chat.title || 'New Conversation') : undefined}
-                  className={`group w-full flex items-center ${isCollapsed ? 'justify-center p-2 mx-auto w-10 h-10' : 'justify-between px-3 py-2.5'} rounded-sm text-left text-sm transition-colors cursor-pointer relative ${activeChatId === chat.id
-                    ? 'bg-surface-inactive border border-border-strong text-primary font-bold'
-                    : 'text-secondary hover:bg-canvas border border-transparent'
+                  className={`group w-full flex items-center ${isCollapsed ? 'justify-center p-2 mx-auto w-10 h-10' : 'justify-between px-3 py-2.5'} rounded-xl text-left text-sm transition-all cursor-pointer relative ${activeChatId === chat.id
+                    ? 'bg-accent-light border border-accent/25 text-primary font-semibold shadow-[var(--shadow-soft)]'
+                    : 'text-secondary hover:bg-surface-inactive border border-transparent'
                     }`}
                 >
                   <div className={`flex items-center gap-3 flex-1 min-w-0 ${isCollapsed ? 'justify-center' : ''}`}>
@@ -204,14 +204,14 @@ const Sidebar: React.FC = () => {
                               }
                             }}
                             onFocus={(e) => e.target.select()}
-                            className="flex-1 bg-surface border border-primary rounded-sm px-1.5 py-0.5 text-sm focus:outline-none w-full text-primary"
+                            className="flex-1 bg-surface border border-accent rounded-lg px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-accent/25 w-full text-primary"
                             autoFocus
                           />
                           <button
                             onMouseDown={(e) => e.preventDefault()}
                             onClick={handleRename}
                             disabled={isRenaming}
-                            className="p-1 text-surface bg-primary hover:bg-primary-hover rounded-sm flex-shrink-0 transition-colors"
+                            className="p-1.5 text-white bg-accent hover:bg-accent-hover rounded-lg flex-shrink-0 transition-colors"
                             title="Save"
                           >
                             {isRenaming ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
@@ -230,7 +230,7 @@ const Sidebar: React.FC = () => {
                           e.stopPropagation();
                           setOpenDropdownId(openDropdownId === chat.id ? null : chat.id);
                         }}
-                        className="p-1 text-neutral hover:text-primary transition-colors rounded-sm hover:bg-border opacity-0 group-hover:opacity-100 focus:opacity-100 max-sm:opacity-100"
+                        className="p-1.5 text-neutral hover:text-primary transition-colors rounded-lg hover:bg-surface-inactive opacity-0 group-hover:opacity-100 focus:opacity-100 max-sm:opacity-100"
                         title="Options"
                       >
                         <MoreVertical className="w-4 h-4" />
@@ -239,7 +239,7 @@ const Sidebar: React.FC = () => {
                       {openDropdownId === chat.id && (
                         <div
                           ref={dropdownRef}
-                          className="absolute right-0 top-full mt-1 w-32 bg-surface border border-border rounded-sm shadow-[0px_4px_12px_rgba(18,23,31,0.06)] z-50 py-1"
+                          className="absolute right-0 top-full mt-1.5 w-36 bg-surface border border-border rounded-xl shadow-[var(--shadow-lift)] z-50 py-1.5"
                         >
                           <button
                             onClick={(e) => {
@@ -291,14 +291,14 @@ const Sidebar: React.FC = () => {
             <div className="flex items-center gap-1">
               <button
                 onClick={() => setIsSettingsOpen(true)}
-                className="p-2 text-neutral hover:text-primary hover:bg-canvas rounded-sm transition-colors"
+                className="p-2 text-neutral hover:text-primary hover:bg-surface-inactive rounded-xl transition-colors"
                 title="Settings"
               >
                 <Settings className="w-4 h-4" />
               </button>
             </div>
             {isCollapsed && user?.role === 'admin' && (
-              <Link to="/admin" title="Admin Dashboard" className="p-2 text-neutral hover:text-primary hover:bg-canvas rounded-sm transition-colors">
+              <Link to="/admin" title="Admin Dashboard" className="p-2 text-neutral hover:text-primary hover:bg-surface-inactive rounded-xl transition-colors">
                 <ShieldCheck className="w-4 h-4" />
               </Link>
             )}
@@ -309,23 +309,23 @@ const Sidebar: React.FC = () => {
       {/* Delete Confirmation Modal */}
       {chatToDelete !== null && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#12171F]/40 backdrop-blur-sm">
-          <div className="bg-surface rounded-md shadow-xl w-full max-w-sm overflow-hidden border border-border p-6">
-            <h3 className="text-lg font-bold text-primary mb-2">Delete this chat?</h3>
+          <div className="bg-surface rounded-2xl shadow-[var(--shadow-lift)] w-full max-w-sm overflow-hidden border border-border p-6 animate-fade-up">
+            <h3 className="text-lg font-semibold text-primary mb-2 tracking-tight">Delete this chat?</h3>
             <p className="text-sm text-secondary mb-6 leading-relaxed">
               This will permanently delete the chat and its messages/documents. This action cannot be undone.
             </p>
-            <div className="flex justify-end gap-3">
+            <div className="flex justify-end gap-2.5">
               <button
                 onClick={() => setChatToDelete(null)}
                 disabled={isDeleting}
-                className="px-4 py-2 text-sm font-semibold text-primary bg-canvas hover:bg-border rounded-sm transition-colors"
+                className="btn-secondary px-4 py-2 text-sm"
               >
                 {t("settings.cancel")}
               </button>
               <button
                 onClick={confirmDelete}
                 disabled={isDeleting}
-                className="px-4 py-2 text-sm font-semibold text-white bg-[#B91C1C] hover:bg-[#991B1B] rounded-sm transition-colors flex items-center gap-2"
+                className="px-4 py-2 text-sm font-semibold text-white bg-[#DC2626] hover:bg-[#B91C1B] rounded-xl transition-all hover:-translate-y-px flex items-center gap-2 disabled:opacity-50 shadow-[0_8px_20px_-8px_rgb(220_38_38/0.5)]"
               >
                 {isDeleting && <Loader2 className="w-4 h-4 animate-spin" />}
                 {t("chat.delete")}

@@ -3,7 +3,7 @@ import ReactMarkdown from 'react-markdown';
 import { useChat } from '../../context/ChatContext';
 import { useTranslation } from '../../hooks/useTranslation';
 import { Message } from '../../types';
-import { User, Volume2, Square, Copy, Check } from 'lucide-react';
+import { Volume2, Square, Copy, Check } from 'lucide-react';
 import ComplianceDashboard from '../compliance/ComplianceDashboard';
 
 interface MessageBubbleProps {
@@ -238,29 +238,29 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({ message }) => {
   };
 
   return (
-    <div className={`py-3 md:py-4 ${isAI ? 'bg-surface border-y border-border' : 'bg-surface-inactive'} transition-colors`}>
-      <div className="max-w-4xl mx-auto px-4 flex gap-4 md:gap-5 relative group">
-        <div className="flex-shrink-0 mt-1">
-          {isAI ? (
-            <div className="w-8 h-8 bg-primary text-surface rounded-sm flex items-center justify-center shadow-sm">
-              <span className="font-serif font-bold text-sm">§</span>
+    <div className="py-2.5 md:py-3 transition-colors">
+      <div className="max-w-4xl mx-auto px-4 flex gap-3.5 relative group">
+        {isAI && (
+          <div className="flex-shrink-0 pt-0.5">
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-accent to-accent-hover text-white flex items-center justify-center shadow-[var(--shadow-soft)]">
+              <span className="font-display font-semibold text-lg leading-none pt-0.5">§</span>
             </div>
-          ) : (
-            <div className="w-8 h-8 bg-accent text-surface rounded-sm flex items-center justify-center shadow-sm">
-              <User className="w-5 h-5" />
-            </div>
-          )}
-        </div>
+          </div>
+        )}
 
         {/* Content */}
-        <div className="flex-1 min-w-0 prose prose-slate prose-sm md:prose-base prose-p:my-1">
-          <div className="text-sm font-bold text-primary mb-0.5">
-            {isUser ? 'You' : 'LexJuris'}
-          </div>
+        <div className={`flex-1 min-w-0 ${isUser ? 'flex justify-end' : ''}`}>
+          <div className={isUser
+            ? 'max-w-[88%] md:max-w-[78%] bg-accent-light rounded-2xl rounded-br-md px-5 py-3.5 shadow-[var(--shadow-soft)]'
+            : 'min-w-0 flex-1'
+          }>
+          {isAI && (
+            <div className="eyebrow text-neutral mb-1.5">LexJuris</div>
+          )}
 
-          <div className="text-primary" ref={contentRef}>
+          <div ref={contentRef} className="prose prose-lex prose-sm md:prose-base max-w-none">
             {message.isGenerating ? (
-              <div className="flex items-center gap-1 text-neutral h-6 py-1">
+              <div className="flex items-center gap-1.5 text-neutral h-6 py-1 not-prose">
                 <div className="w-1.5 h-1.5 bg-current rounded-full animate-bounce [animation-delay:-0.3s]"></div>
                 <div className="w-1.5 h-1.5 bg-current rounded-full animate-bounce [animation-delay:-0.15s]"></div>
                 <div className="w-1.5 h-1.5 bg-current rounded-full animate-bounce"></div>
@@ -279,13 +279,13 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({ message }) => {
 
           {/* Citations (if any) */}
           {message.sources && message.sources.length > 0 && (
-            <div className="mt-4 pt-4 border-t border-border">
-              <span className="text-xs font-bold text-neutral uppercase tracking-wider mb-2 block">Sources</span>
+            <div className="mt-4 pt-4 border-t hairline">
+              <span className="eyebrow text-neutral mb-2.5 block">Sources</span>
               <div className="flex flex-wrap gap-2">
                 {message.sources.map((source, idx) => (
-                  <div key={idx} className="inline-flex items-center bg-canvas border border-border-strong rounded-sm px-3 py-1 text-xs text-primary shadow-sm cursor-help hover:border-primary transition-colors" title={source.text}>
-                    <span className="truncate max-w-[200px] font-bold">{source.filename}</span>
-                    {source.chunk_number && <span className="text-secondary ml-1">#p{source.chunk_number}</span>}
+                  <div key={idx} className="inline-flex items-center bg-surface border border-border rounded-full pl-3 pr-2.5 py-1 text-xs text-primary shadow-[var(--shadow-soft)] cursor-help hover:border-accent transition-colors" title={source.text}>
+                    <span className="truncate max-w-[200px] font-semibold">{source.filename}</span>
+                    {source.chunk_number && <span className="text-secondary ml-1 font-medium">#p{source.chunk_number}</span>}
                   </div>
                 ))}
               </div>
@@ -293,10 +293,10 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({ message }) => {
           )}
 
           {/* Message Actions */}
-          <div className="mt-4 flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity max-sm:opacity-100">
+          <div className="mt-3 flex items-center gap-1.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity max-sm:opacity-100">
             <button
               onClick={handleCopy}
-              className="p-1.5 rounded-sm text-neutral hover:text-primary hover:bg-border transition-colors flex items-center gap-1.5"
+              className="p-1.5 rounded-lg text-neutral hover:text-primary hover:bg-surface-inactive transition-colors flex items-center gap-1.5"
               title="Copy message"
             >
               {isCopied ? (
@@ -313,9 +313,9 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({ message }) => {
             </button>
             <button
               onClick={toggleSpeech}
-              className={`p-1.5 rounded-sm transition-colors flex items-center gap-1.5 ${isSpeaking
-                  ? 'text-primary bg-border-strong'
-                  : 'text-neutral hover:text-primary hover:bg-border'
+              className={`p-1.5 rounded-lg transition-colors flex items-center gap-1.5 ${isSpeaking
+                  ? 'text-accent bg-accent-light'
+                  : 'text-neutral hover:text-primary hover:bg-surface-inactive'
                 }`}
               title={isSpeaking ? "Stop Speaking" : "Read Aloud"}
             >
@@ -331,6 +331,7 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({ message }) => {
                 </>
               )}
             </button>
+          </div>
           </div>
         </div>
       </div>

@@ -8,7 +8,7 @@ test('Smoke Test: Application loads and navigation works', async ({ page }) => {
   await expect(page.locator('text=Legal AI').first()).toBeVisible();
 
   // 3. Navigate to login/signup
-  const loginLink = page.locator('text=Log in');
+  const loginLink = page.locator('text=Sign In').first();
   await loginLink.click();
 
   // 4. Confirm the browser can interact with the application

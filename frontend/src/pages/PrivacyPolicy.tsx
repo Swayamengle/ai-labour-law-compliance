@@ -1,39 +1,66 @@
 import React from 'react';
 import PublicPageLayout from '../components/public/PublicPageLayout';
 
+const toc = [
+  { id: 'privacy-1', label: '1. Introduction' },
+  { id: 'privacy-2', label: '2. Information We Collect' },
+  { id: 'privacy-3', label: '3. How We Use Your Information' },
+  { id: 'privacy-4', label: '4. AI Processing & Third Parties' },
+  { id: 'privacy-5', label: '5. Data Security' },
+  { id: 'privacy-6', label: '6. Your Rights' },
+];
+
 const PrivacyPolicy: React.FC = () => {
   return (
-    <PublicPageLayout 
-      title="Privacy Policy" 
+    <PublicPageLayout
+      title="Privacy Policy"
       description="Last updated: October 2026"
     >
-      <div className="bg-[#1E293B] border border-[#334155] rounded-md p-6 sm:p-8 space-y-8">
-        
-        <section>
-          <h2 className="text-xl font-bold text-white mb-3">1. Introduction</h2>
-          <p className="text-[#94A3B8] text-sm leading-relaxed">
+      {/* Mini table of contents */}
+      <nav aria-label="On this page" className="animate-fade-up" style={{ animationDelay: '80ms' }}>
+        <p className="eyebrow text-[#64748B] mb-4">On this page</p>
+        <div className="flex flex-wrap gap-2.5">
+          {toc.map((item) => (
+            <a
+              key={item.id}
+              href={`#${item.id}`}
+              className="rounded-full border border-border bg-[#0F172A]/60 px-4 py-1.5 text-xs font-semibold text-[#94A3B8] transition-colors hover:text-accent hover:border-accent/40"
+            >
+              {item.label}
+            </a>
+          ))}
+        </div>
+      </nav>
+
+      <article
+        className="card p-6 sm:p-10 animate-fade-up"
+        style={{ animationDelay: '160ms' }}
+      >
+        <section id="privacy-1" className="scroll-mt-24">
+          <h2 className="font-display text-xl sm:text-2xl tracking-tight text-white mb-4">1. Introduction</h2>
+          <p className="text-[#94A3B8] text-sm leading-7">
             Welcome to LexJuris ("we," "our," or "us"). We are committed to protecting your personal information and your right to privacy. This Privacy Policy outlines how we collect, use, and protect your information when you use our platform.
           </p>
         </section>
 
-        <section>
-          <h2 className="text-xl font-bold text-white mb-3">2. Information We Collect</h2>
-          <div className="space-y-4 text-sm text-[#94A3B8] leading-relaxed">
+        <section id="privacy-2" className="scroll-mt-24 border-t border-border mt-10 pt-10">
+          <h2 className="font-display text-xl sm:text-2xl tracking-tight text-white mb-4">2. Information We Collect</h2>
+          <div className="space-y-4 text-sm text-[#94A3B8] leading-7">
             <p>
-              <strong className="text-white">Account Information:</strong> When you register, we collect your full name, username, email address, date of birth, and an encrypted password.
+              <strong className="text-white font-semibold">Account Information:</strong> When you register, we collect your full name, username, email address, date of birth, and an encrypted password.
             </p>
             <p>
-              <strong className="text-white">Uploaded Documents:</strong> We temporarily store PDF documents that you explicitly upload to the platform for the purpose of Optical Character Recognition (OCR), text extraction, and compliance analysis.
+              <strong className="text-white font-semibold">Uploaded Documents:</strong> We temporarily store PDF documents that you explicitly upload to the platform for the purpose of Optical Character Recognition (OCR), text extraction, and compliance analysis.
             </p>
             <p>
-              <strong className="text-white">Usage Data:</strong> We may collect standard session information, such as IP addresses and browser types, to maintain platform security and performance.
+              <strong className="text-white font-semibold">Usage Data:</strong> We may collect standard session information, such as IP addresses and browser types, to maintain platform security and performance.
             </p>
           </div>
         </section>
 
-        <section>
-          <h2 className="text-xl font-bold text-white mb-3">3. How We Use Your Information</h2>
-          <ul className="list-disc list-inside text-sm text-[#94A3B8] leading-relaxed space-y-2">
+        <section id="privacy-3" className="scroll-mt-24 border-t border-border mt-10 pt-10">
+          <h2 className="font-display text-xl sm:text-2xl tracking-tight text-white mb-4">3. How We Use Your Information</h2>
+          <ul className="list-disc pl-5 text-sm text-[#94A3B8] leading-7 space-y-2.5 marker:text-accent">
             <li>To create, authenticate, and manage your account.</li>
             <li>To process and analyze your uploaded employment contracts using AI.</li>
             <li>To generate and provide compliance reports and chat responses.</li>
@@ -41,27 +68,27 @@ const PrivacyPolicy: React.FC = () => {
           </ul>
         </section>
 
-        <section>
-          <h2 className="text-xl font-bold text-white mb-3">4. AI Processing & Third Parties</h2>
-          <p className="text-[#94A3B8] text-sm leading-relaxed">
+        <section id="privacy-4" className="scroll-mt-24 border-t border-border mt-10 pt-10">
+          <h2 className="font-display text-xl sm:text-2xl tracking-tight text-white mb-4">4. AI Processing & Third Parties</h2>
+          <p className="text-[#94A3B8] text-sm leading-7">
             LexJuris utilizes external Large Language Models (LLMs) to perform its compliance analysis. When you analyze a document, extracted text segments from your uploaded documents are transmitted to these third-party AI providers (e.g., Google Gemini) to generate responses. We do not sell your personal data to third parties.
           </p>
         </section>
 
-        <section>
-          <h2 className="text-xl font-bold text-white mb-3">5. Data Security</h2>
-          <p className="text-[#94A3B8] text-sm leading-relaxed">
+        <section id="privacy-5" className="scroll-mt-24 border-t border-border mt-10 pt-10">
+          <h2 className="font-display text-xl sm:text-2xl tracking-tight text-white mb-4">5. Data Security</h2>
+          <p className="text-[#94A3B8] text-sm leading-7">
             We implement standard organizational and technical security measures to protect your data, including hashed passwords and isolated user workspaces. However, no electronic transmission over the internet or information storage technology can be guaranteed to be 100% secure. You upload confidential documents at your own risk.
           </p>
         </section>
 
-        <section>
-          <h2 className="text-xl font-bold text-white mb-3">6. Your Rights</h2>
-          <p className="text-[#94A3B8] text-sm leading-relaxed">
+        <section id="privacy-6" className="scroll-mt-24 border-t border-border mt-10 pt-10">
+          <h2 className="font-display text-xl sm:text-2xl tracking-tight text-white mb-4">6. Your Rights</h2>
+          <p className="text-[#94A3B8] text-sm leading-7">
             You have the right to access the personal information we hold about you and to request that your personal information be corrected, updated, or deleted. You can manage your account details through the platform dashboard.
           </p>
         </section>
-      </div>
+      </article>
     </PublicPageLayout>
   );
 };

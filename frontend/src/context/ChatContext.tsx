@@ -19,6 +19,7 @@ interface ChatContextType {
   sendMessage: (message: string) => Promise<void>;
   fetchChats: () => Promise<void>;
   refreshActiveChat: (isPolling?: boolean, overrideChatId?: number) => Promise<void>;
+  refreshActiveDocuments: (overrideChatId?: number) => Promise<void>;
   attachDocument: (documentId: number) => Promise<void>;
   detachDocument: (documentId: number) => Promise<void>;
   deleteChat: (chatId: number) => Promise<void>;
@@ -165,6 +166,18 @@ export const ChatProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
     }
   }, [activeChatId, navigate]);
+
+  const refreshActiveDocuments = useCallback(async (overrideChatId?: number) => {
+    const targetId = overrideChatId || activeChatId;
+    if (!targetId) return;
+
+    try {
+      const docs = await documentApi.getActiveDocumentForChat(targetId);
+      setActiveChatDocuments(docs);
+    } catch (error) {
+      console.warn(`Failed to fetch documents for chat ${targetId}`, error);
+    }
+  }, [activeChatId]);
 
   useEffect(() => {
     // Immediately clear state when active chat changes
@@ -364,6 +377,7 @@ export const ChatProvider: React.FC<{ children: React.ReactNode }> = ({ children
     sendMessage,
     fetchChats,
     refreshActiveChat,
+    refreshActiveDocuments,
     attachDocument,
     detachDocument,
     deleteChat,
