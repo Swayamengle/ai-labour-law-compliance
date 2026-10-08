@@ -194,6 +194,31 @@ def ocr_page(page: fitz.Page) -> str:
     return "\n".join(lines).strip()
 
 
+def ocr_image_file(image_path: Path) -> str:
+    """
+    Runs PaddleOCR directly on an image file.
+    """
+    _check_paddleocr_available()
+    engine = _get_paddleocr_engine()
+
+    image = Image.open(image_path).convert("RGB")
+    image_np = np.array(image)
+
+    logger.info("OCR image size: %dx%d", image.width, image.height)
+
+    start = time.perf_counter()
+    results = engine.predict(image_np)
+    logger.info("PaddleOCR (Image) finished in %.2f sec", time.perf_counter() - start)
+
+    res = results[0] if results else {}
+    texts, scores, bboxes = _extract_lines_from_result(res)
+
+    ordered = _sort_reading_order(texts, scores, bboxes)
+
+    lines = [text.strip() for _, text, _ in ordered if text.strip()]
+    return "\n".join(lines).strip()
+
+
 def perform_ocr_on_pdf(pdf_path: Path, filename_prefix: str) -> Tuple[str, int, str, List[Dict[str, Any]]]:
     """
     Runs OCR on every page of a PDF using PaddleOCR, via the shared

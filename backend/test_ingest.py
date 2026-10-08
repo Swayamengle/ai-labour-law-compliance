@@ -5,7 +5,8 @@ sys.path.insert(0, os.path.abspath('.'))
 sys.stdout.reconfigure(encoding='utf-8')
 
 from app.services.labour_law_ingest_service import ingest_single_labour_law, _infer_metadata
-from app.services.vector_store_service import _get_collection, LABOUR_LAW_COLLECTION_NAME
+from app.services.vector_store_service import _get_collection
+from app.services.rag_service import LABOUR_LAW_COLLECTION_NAME
 
 def run_tests():
     print("--- 1. Testing Metadata Inference ---")

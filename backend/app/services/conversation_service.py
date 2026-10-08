@@ -175,6 +175,55 @@ def send_message(
     if history and history[-1].id == user_message.id:
         history.pop()
 
+    active_chat_documents = (
+        db.query(ChatDocument)
+        .filter(ChatDocument.chat_id == chat.id)
+        .filter(ChatDocument.status == ChatDocumentStatus.ACTIVE)
+        .all()
+    )
+    
+    is_processing = False
+    processing_statuses = {"PENDING", "EXTRACTING_TEXT", "PROCESSING", "GENERATING_EMBEDDINGS", "STORING_DOCUMENT"}
+    
+    for cd in active_chat_documents:
+        if cd.document and cd.document.extraction_status in processing_statuses:
+            is_processing = True
+            break
+            
+    if is_processing:
+        # READINESS GATE
+        # Commit #2: assistant message with wait key
+        assistant_message = Message(
+            chat_id=chat.id,
+            role=MessageRole.ASSISTANT,
+            content="PROCESSING_WAIT_MESSAGE",
+            response_metadata={"mode": "system", "sources": []},
+        )
+        db.add(assistant_message)
+        chat.last_message_at = datetime.now(timezone.utc)
+        
+        try:
+            db.commit()
+            db.refresh(assistant_message)
+            db.refresh(chat)
+        except Exception:
+            db.rollback()
+            logger.exception("Failed to save assistant processing message for chat id=%s.", chat.id)
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail="Generated a response but failed to save it. Please try again.",
+            )
+            
+        return {
+            "message_id": assistant_message.id,
+            "chat_id": chat.id,
+            "content": "Please wait while your document is being scanned. I'll be able to answer questions about it once processing is complete.",
+            "mode": "system",
+            "sources": [],
+            "created_at": assistant_message.created_at,
+            "last_message_at": chat.last_message_at,
+        }
+
     active_document = _load_active_document(db, chat.id)
 
     try:

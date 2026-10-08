@@ -8,7 +8,7 @@ import fitz  # PyMuPDF
 # Reuse the shared PaddleOCR engine and the per-page OCR routine from
 # ocr_service.py, so pdf_extractor.py never renders/predicts on its own -
 # there is exactly one place that owns OCR.
-from app.services.ocr_service import ocr_page
+from app.services.ocr_service import ocr_page, ocr_image_file
 
 logger = logging.getLogger(__name__)
 
@@ -203,3 +203,44 @@ def extract_text_from_pdf(
             0,
             0.0,
         )
+
+
+def extract_text_from_image(
+    image_path: Path,
+    filename_prefix: str,
+    extracted_dir: Path = EXTRACTED_DIR,
+    progress_callback=None,
+) -> Tuple[str, int, str, int, int, float]:
+    """
+    Extract text from an image file using PaddleOCR directly.
+    """
+    extracted_dir.mkdir(parents=True, exist_ok=True)
+    txt_filename = f"{filename_prefix}.txt"
+    destination_txt_path = extracted_dir / txt_filename
+    relative_txt_path = str(destination_txt_path)
+    
+    extraction_start = time.perf_counter()
+    
+    try:
+        if progress_callback:
+            progress_callback(50)
+            
+        clean_text = ocr_image_file(image_path)
+        
+        extraction_time = time.perf_counter() - extraction_start
+        
+        if clean_text and len(clean_text) >= 5:
+            with open(destination_txt_path, "w", encoding="utf-8") as f:
+                f.write(clean_text)
+            return (relative_txt_path, 1, "TEXT_EXTRACTED", 0, 1, extraction_time)
+            
+        logger.warning("No text extracted from image '%s'.", image_path)
+        with open(destination_txt_path, "w", encoding="utf-8") as f:
+            f.write("")
+        return (relative_txt_path, 1, "FAILED", 0, 0, extraction_time)
+        
+    except Exception as e:
+        logger.exception("Extraction failed for image '%s': %s", image_path, e)
+        with open(destination_txt_path, "w", encoding="utf-8") as f:
+            f.write("")
+        return (relative_txt_path, 0, "FAILED", 0, 0, 0.0)

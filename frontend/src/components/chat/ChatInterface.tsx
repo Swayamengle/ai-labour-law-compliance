@@ -253,6 +253,7 @@ const ChatInterface: React.FC = () => {
     setComposerInput(activeChatId, ''); // Clear the composer synchronously
     
     const pdfsToUpload = [...stagedPdfs];
+    const imagesToUpload = [...imageAttachments];
     setStagedPdfs([]); // Clear the staged PDFs
     setImageAttachments([]); // Clear the image attachments for future pipeline
     setIsSending(true);
@@ -277,8 +278,32 @@ const ChatInterface: React.FC = () => {
       }
     }
 
-    if (message) {
-      await sendMessage(message);
+    for (const file of imagesToUpload) {
+      try {
+        const doc = await documentApi.uploadDocument(file);
+        if (activeChatId) {
+          await attachDocument(doc.id);
+          const currentChat = chats.find(c => c.id === activeChatId);
+          if (currentChat && currentChat.title === 'New Analysis') {
+            const title = file.name.replace(/\.[a-zA-Z0-9]+$/i, '');
+            await renameChat(activeChatId, title);
+          }
+        }
+      } catch(err) {
+        console.error("Image upload failed", err);
+        alert(t("doc.uploadError") || "Image upload failed");
+        setImageAttachments(prev => [...prev, file]); // Restore failed image to staged state
+      }
+    }
+
+    let finalMessage = message;
+    if (imagesToUpload.length > 0) {
+      const attachmentText = imagesToUpload.map(f => `📷 **${f.name}**`).join('  \n');
+      finalMessage = `${attachmentText}\n\n${message}`.trim();
+    }
+
+    if (finalMessage) {
+      await sendMessage(finalMessage);
     }
 
     setIsSending(false);

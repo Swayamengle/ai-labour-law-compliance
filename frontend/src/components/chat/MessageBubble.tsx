@@ -27,9 +27,13 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({ message }) => {
   const contentRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    const rawContent = message.content === 'PROCESSING_WAIT_MESSAGE' 
+      ? (t('chat.processingWaitMessage') || "Please wait while your document is being scanned. I'll be able to answer questions about it once processing is complete.")
+      : message.content;
+
     if (isTyping) {
       let i = displayedContent.length; // Start from where we are in case of remount
-      const fullText = message.content;
+      const fullText = rawContent;
       const chunkLength = Math.max(1, Math.floor(fullText.length / 40)); 
       
       const interval = setInterval(() => {
@@ -54,9 +58,9 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({ message }) => {
       
       return () => clearInterval(interval);
     } else {
-      setDisplayedContent(message.content);
+      setDisplayedContent(rawContent);
     }
-  }, [message.content, isTyping, setTypingMessageId]);
+  }, [message.content, isTyping, setTypingMessageId, t]);
 
   const ttsSessionIdRef = useRef<number>(0);
   const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);

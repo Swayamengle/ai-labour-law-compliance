@@ -10,7 +10,8 @@ sys.path.insert(0, os.path.abspath('.'))
 from app.main import app
 from app.auth.dependencies import get_admin_user
 from app.models.user import User
-from app.services.vector_store_service import _get_collection, LABOUR_LAW_COLLECTION_NAME
+from app.services.vector_store_service import _get_collection, COLLECTION_NAME
+from app.services.rag_service import LABOUR_LAW_COLLECTION_NAME
 from app.services.labour_law_ingest_service import LABOUR_LAW_REGISTRY_PATH
 
 # Override auth dependency

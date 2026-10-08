@@ -58,18 +58,36 @@ def process_document_background(
             except Exception:
                 pass
 
-        (
-            text_file_path,
-            page_count,
-            extraction_status,
-            digital_pages,
-            ocr_pages,
-            extraction_time,
-        ) = extract_text_from_pdf(
-            pdf_path=destination_path,
-            filename_prefix=unique_filename,
-            progress_callback=update_progress,
-        )
+        original_filename_lower = original_filename.lower()
+        is_image = any(original_filename_lower.endswith(ext) for ext in [".png", ".jpg", ".jpeg", ".webp"])
+
+        if is_image:
+            from app.services.pdf_extractor import extract_text_from_image
+            (
+                text_file_path,
+                page_count,
+                extraction_status,
+                digital_pages,
+                ocr_pages,
+                extraction_time,
+            ) = extract_text_from_image(
+                image_path=destination_path,
+                filename_prefix=unique_filename,
+                progress_callback=update_progress,
+            )
+        else:
+            (
+                text_file_path,
+                page_count,
+                extraction_status,
+                digital_pages,
+                ocr_pages,
+                extraction_time,
+            ) = extract_text_from_pdf(
+                pdf_path=destination_path,
+                filename_prefix=unique_filename,
+                progress_callback=update_progress,
+            )
         
         document.text_file_path = text_file_path
         document.page_count = page_count
@@ -172,11 +190,14 @@ def save_upload_file(background_tasks: BackgroundTasks, file: UploadFile, db: Se
     original_filename = file.filename or "contract.pdf"
     file_ext = os.path.splitext(original_filename)[1].lower()
 
-    # Validate PDF extension and content type
-    if file_ext != ".pdf" and file.content_type not in ["application/pdf", "application/x-pdf"]:
+    allowed_extensions = {".pdf", ".png", ".jpg", ".jpeg", ".webp"}
+    allowed_mime = {"application/pdf", "application/x-pdf", "image/png", "image/jpeg", "image/webp"}
+
+    # Validate PDF/Image extension and content type
+    if file_ext not in allowed_extensions and file.content_type not in allowed_mime:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Invalid file format. Only PDF documents are allowed."
+            detail="Invalid file format. Only PDF and image files are allowed."
         )
 
     # Ensure upload directory exists
@@ -223,7 +244,7 @@ def save_upload_file(background_tasks: BackgroundTasks, file: UploadFile, db: Se
         original_filename=original_filename,
         file_path=relative_file_path,
         file_size=file_size,
-        content_type=file.content_type or "application/pdf",
+        content_type=file.content_type or "application/octet-stream",
         text_file_path=None,
         page_count=None,
         extraction_status="PENDING",
