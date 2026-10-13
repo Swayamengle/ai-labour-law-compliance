@@ -79,5 +79,14 @@
     "ingested_at": "2026-08-19T08:37:38.633638+00:00",
     "page_count": 86,
     "sha256": "9ce8f68b88f725fbce4fadfb45d9ddc3ed7a5f59d92a2ebd3d5bd7ebb1c83891"
+  },
+  "test.pdf": {
+    "chunk_count": 2,
+    "document_id": 9651294,
+    "extraction_status": "TEXT_EXTRACTED",
+    "filename": "test.pdf",
+    "ingested_at": "2026-10-13T10:08:40.555179+00:00",
+    "page_count": 5,
+    "sha256": "mock_hash_123456"
   }
 }
