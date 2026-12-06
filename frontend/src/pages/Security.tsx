@@ -33,7 +33,7 @@ const Security: React.FC = () => {
     >
       <section className="animate-fade-up" style={{ animationDelay: '80ms' }}>
         <p className="eyebrow text-accent mb-3">Protection</p>
-        <h2 className="font-display text-3xl sm:text-4xl tracking-tight text-white mb-8">Security Infrastructure</h2>
+        <h2 className="font-display text-3xl sm:text-4xl tracking-tight text-primary mb-8">Security Infrastructure</h2>
 
         <div className="grid sm:grid-cols-2 gap-5">
           {measures.map((measure) => (
@@ -44,8 +44,8 @@ const Security: React.FC = () => {
               <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-accent/10 text-accent ring-1 ring-inset ring-accent/20 mb-5">
                 <measure.icon className="w-5 h-5" />
               </div>
-              <h3 className="font-semibold text-white mb-2">{measure.title}</h3>
-              <p className="text-sm text-[#94A3B8] leading-relaxed">{measure.body}</p>
+              <h3 className="font-semibold text-primary mb-2">{measure.title}</h3>
+              <p className="text-sm text-secondary leading-relaxed">{measure.body}</p>
             </div>
           ))}
         </div>
@@ -60,11 +60,11 @@ const Security: React.FC = () => {
             <ShieldAlert className="w-5 h-5" />
           </div>
           <div>
-            <h3 className="text-lg font-semibold text-white mb-3">Responsible AI Usage</h3>
-            <p className="text-[#94A3B8] text-sm leading-relaxed mb-4">
+            <h3 className="text-lg font-semibold text-primary mb-3">Responsible AI Usage</h3>
+            <p className="text-secondary text-sm leading-relaxed mb-4">
               LexJuris integrates with advanced large language models (such as Google Gemini) to perform complex analysis. When analyzing your contracts, text chunks extracted from your documents are securely transmitted to these external AI providers for processing.
             </p>
-            <p className="text-[#94A3B8] text-sm leading-relaxed">
+            <p className="text-secondary text-sm leading-relaxed">
               We recommend exercising caution when uploading documents containing highly sensitive personal identifiable information (PII) or confidential corporate secrets until you have reviewed our full Privacy Policy.
             </p>
           </div>

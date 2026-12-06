@@ -43,7 +43,7 @@ const Platform: React.FC = () => {
     >
       <section className="animate-fade-up" style={{ animationDelay: '80ms' }}>
         <p className="eyebrow text-accent mb-3">End-to-end pipeline</p>
-        <h2 className="font-display text-3xl sm:text-4xl tracking-tight text-white mb-8">How The Platform Works</h2>
+        <h2 className="font-display text-3xl sm:text-4xl tracking-tight text-primary mb-8">How The Platform Works</h2>
 
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
           {steps.map((step) => (
@@ -54,8 +54,8 @@ const Platform: React.FC = () => {
               <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-accent/10 text-accent ring-1 ring-inset ring-accent/20 mb-5">
                 <step.icon className="w-5 h-5" />
               </div>
-              <h3 className="font-semibold text-white mb-2">{step.title}</h3>
-              <p className="text-sm text-[#94A3B8] leading-relaxed">{step.body}</p>
+              <h3 className="font-semibold text-primary mb-2">{step.title}</h3>
+              <p className="text-sm text-secondary leading-relaxed">{step.body}</p>
             </div>
           ))}
         </div>
@@ -70,8 +70,8 @@ const Platform: React.FC = () => {
             <Landmark className="w-5 h-5" />
           </div>
           <div>
-            <h3 className="text-lg font-semibold text-white mb-2">Built for Indian Employment Law</h3>
-            <p className="text-[#94A3B8] text-sm leading-relaxed">
+            <h3 className="text-lg font-semibold text-primary mb-2">Built for Indian Employment Law</h3>
+            <p className="text-secondary text-sm leading-relaxed">
               The LexJuris AI platform's underlying RAG architecture is strictly constrained to utilize Indian employment and workplace legislations, ensuring highly localized, accurate context generation rather than generalized international advice.
             </p>
           </div>

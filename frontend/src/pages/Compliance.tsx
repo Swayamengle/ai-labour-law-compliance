@@ -45,17 +45,17 @@ const Compliance: React.FC = () => {
           </div>
           <div>
             <p className="eyebrow text-accent mb-2">Legal grounding</p>
-            <h2 className="font-display text-2xl sm:text-3xl tracking-tight text-white">Indian Employment Law Context</h2>
+            <h2 className="font-display text-2xl sm:text-3xl tracking-tight text-primary">Indian Employment Law Context</h2>
           </div>
         </div>
-        <p className="text-[#94A3B8] leading-relaxed">
+        <p className="text-secondary leading-relaxed">
           LexJuris evaluates employment contracts strictly against Indian employment and workplace laws. The platform leverages a specialized knowledge base of statutes, including but not limited to the Industrial Disputes Act, the Shops and Establishments Act, and various State-specific regulations to ensure relevant compliance checking.
         </p>
       </section>
 
       <section className="animate-fade-up" style={{ animationDelay: '160ms' }}>
         <p className="eyebrow text-accent mb-3">Capabilities</p>
-        <h2 className="font-display text-3xl sm:text-4xl tracking-tight text-white mb-8">Core Compliance Features</h2>
+        <h2 className="font-display text-3xl sm:text-4xl tracking-tight text-primary mb-8">Core Compliance Features</h2>
 
         <div className="grid sm:grid-cols-2 gap-5">
           {features.map((feature) => (
@@ -66,8 +66,8 @@ const Compliance: React.FC = () => {
               <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-accent/10 text-accent ring-1 ring-inset ring-accent/20 mb-5">
                 <feature.icon className="w-5 h-5" />
               </div>
-              <h3 className="font-semibold text-white mb-2">{feature.title}</h3>
-              <p className="text-sm text-[#94A3B8] leading-relaxed">{feature.body}</p>
+              <h3 className="font-semibold text-primary mb-2">{feature.title}</h3>
+              <p className="text-sm text-secondary leading-relaxed">{feature.body}</p>
             </div>
           ))}
         </div>

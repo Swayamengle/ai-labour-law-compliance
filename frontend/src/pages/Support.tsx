@@ -32,7 +32,7 @@ const Support: React.FC = () => {
     >
       <section className="animate-fade-up" style={{ animationDelay: '80ms' }}>
         <p className="eyebrow text-accent mb-3">FAQ</p>
-        <h2 className="font-display text-3xl sm:text-4xl tracking-tight text-white mb-8">Frequently Asked Questions</h2>
+        <h2 className="font-display text-3xl sm:text-4xl tracking-tight text-primary mb-8">Frequently Asked Questions</h2>
 
         <div className="space-y-4">
           {faqs.map((faq) => (
@@ -40,13 +40,13 @@ const Support: React.FC = () => {
               key={faq.question}
               className="card p-6 transition-all duration-300 hover:border-border-strong"
             >
-              <h3 className="font-semibold text-white mb-2.5 flex items-center gap-3">
+              <h3 className="font-semibold text-primary mb-2.5 flex items-center gap-3">
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent/10 text-accent ring-1 ring-inset ring-accent/20">
                   <faq.icon className="w-4 h-4" />
                 </span>
                 {faq.question}
               </h3>
-              <p className="text-sm text-[#94A3B8] leading-relaxed pl-12">{faq.answer}</p>
+              <p className="text-sm text-secondary leading-relaxed pl-12">{faq.answer}</p>
             </div>
           ))}
         </div>
@@ -61,8 +61,8 @@ const Support: React.FC = () => {
             <HelpCircle className="w-5 h-5" />
           </div>
           <div className="flex-1">
-            <h3 className="text-lg font-semibold text-white mb-2">Need further assistance?</h3>
-            <p className="text-[#94A3B8] text-sm leading-relaxed mb-6">
+            <h3 className="text-lg font-semibold text-primary mb-2">Need further assistance?</h3>
+            <p className="text-secondary text-sm leading-relaxed mb-6">
               If you are experiencing technical difficulties, bugs, or have questions that aren't answered here, you can manage your account through the platform dashboard. Note: As this is an academic/research project, direct email support is currently not monitored 24/7.
             </p>
             <Link to="/login" className="btn-primary px-5 py-2.5 text-sm">

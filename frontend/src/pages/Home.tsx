@@ -5,6 +5,7 @@ import { useSettings } from '../context/SettingsContext';
 import { useTranslation } from '../hooks/useTranslation';
 import PublicFooter from '../components/public/PublicFooter';
 import { LanguageDropdown } from '../components/layout/LanguageDropdown';
+import { ThemeToggle } from '../components/layout/ThemeToggle';
 import { 
   Scale, 
   FileSearch, 
@@ -97,8 +98,8 @@ const ProcessingCarousel = () => {
   }, [states.length]);
 
   return (
-    <div className="bg-[#0B1120] border border-[#334155] rounded-2xl h-full relative overflow-hidden flex flex-col p-6 shadow-inner">
-      <h3 className="text-sm font-bold text-[#94A3B8] uppercase tracking-widest mb-6 shrink-0">{t("pipeline.title")}</h3>
+    <div className="bg-surface-inactive border border-border rounded-2xl h-full relative overflow-hidden flex flex-col p-6 shadow-inner">
+      <h3 className="text-sm font-bold text-secondary uppercase tracking-widest mb-6 shrink-0">{t("pipeline.title")}</h3>
       
       <div className="flex-1 flex flex-col justify-center gap-4 relative z-10">
         {states.map((st, idx) => {
@@ -111,10 +112,10 @@ const ProcessingCarousel = () => {
               key={idx} 
               className={`flex items-center gap-4 transition-all duration-500 ${isActive ? 'opacity-100 scale-100' : isPast ? 'opacity-40 scale-95' : 'opacity-20 scale-95'}`}
             >
-              <div className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 border transition-colors duration-500 ${isActive ? st.color + ' ' + st.border : 'bg-[#1E293B] border-[#334155]'}`}>
-                <Icon className={`w-5 h-5 transition-colors duration-500 ${isActive ? st.text : 'text-[#64748B]'}`} />
+              <div className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 border transition-colors duration-500 ${isActive ? st.color + ' ' + st.border : 'bg-surface border-border'}`}>
+                <Icon className={`w-5 h-5 transition-colors duration-500 ${isActive ? st.text : 'text-neutral'}`} />
               </div>
-              <div className={`font-bold text-sm transition-colors duration-500 ${isActive ? 'text-white' : 'text-[#64748B]'}`}>
+              <div className={`font-bold text-sm transition-colors duration-500 ${isActive ? 'text-primary' : 'text-neutral'}`}>
                 {st.label}
               </div>
               {isActive && (
@@ -176,16 +177,16 @@ const WorkflowPipeline = () => {
             <div key={i} className="flex flex-col items-center text-center flex-1 transition-all duration-500">
               <div 
                 className={`w-16 h-16 rounded-full border-2 flex items-center justify-center font-bold text-xl mb-6 shadow-lg relative transition-all duration-500
-                  ${isActive ? 'bg-[#0F766E] border-accent text-white scale-110 shadow-[0_0_20px_rgba(20,184,166,0.3)]' : 'bg-[#1E293B] border-[#334155] text-[#64748B] scale-100'}
+                  ${isActive ? 'bg-[#0F766E] border-accent text-white scale-110 shadow-[0_0_20px_rgba(20,184,166,0.3)]' : 'bg-surface border-border text-neutral scale-100'}
                 `}
               >
                 {step.num}
                 {isActive && <div className="absolute inset-0 rounded-full bg-white opacity-20 animate-ping"></div>}
               </div>
-              <h3 className={`text-sm font-bold mb-2 tracking-wider transition-colors duration-500 ${isActive ? 'text-white' : 'text-[#64748B]'}`}>
+              <h3 className={`text-sm font-bold mb-2 tracking-wider transition-colors duration-500 ${isActive ? 'text-primary' : 'text-neutral'}`}>
                 {step.title}
               </h3>
-              <p className={`text-xs font-medium max-w-[140px] leading-relaxed transition-colors duration-500 ${isActive ? 'text-[#94A3B8]' : 'text-[#475569]'}`}>
+              <p className={`text-xs font-medium max-w-[140px] leading-relaxed transition-colors duration-500 ${isActive ? 'text-secondary' : 'text-[#475569]'}`}>
                 {step.desc}
               </p>
             </div>
@@ -213,39 +214,40 @@ const Home: React.FC = () => {
   }, []);
 
   return (
-    <div className="dark min-h-screen bg-[#0F172A] flex flex-col font-sans text-white selection:bg-accent/30 overflow-x-hidden">
+    <div className="min-h-screen bg-canvas flex flex-col font-sans text-primary selection:bg-accent/30 overflow-x-hidden transition-colors duration-200">
 
       {/* Navigation - Stable, transitions background on scroll */}
-      <header className={`fixed top-0 w-full z-50 transition-all duration-300 ${scrolled ? 'bg-[#0F172A]/95 backdrop-blur-md border-b border-[#1E293B] shadow-lg py-2' : 'bg-[#0F172A] md:bg-transparent py-4 border-b border-transparent'}`}>
+      <header className={`fixed top-0 w-full z-50 transition-all duration-300 ${scrolled ? 'bg-surface/95 backdrop-blur-md border-b border-border shadow-lg py-2' : 'bg-surface/80 md:bg-transparent py-4 border-b border-transparent'}`}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between">
           <div className="flex items-center gap-2 group cursor-pointer" onClick={() => window.scrollTo({top: 0, behavior: 'smooth'})}>
-            <div className="bg-[#F8FAFC] text-[#0F172A] p-1.5 rounded-lg shadow-sm transition-colors group-hover:bg-accent">
+            <div className="bg-primary text-canvas p-1.5 rounded-lg shadow-sm transition-colors group-hover:bg-accent">
               <Scale className="w-5 h-5" />
             </div>
-            <span className="font-bold text-xl tracking-tight text-white group-hover:text-accent transition-colors">LexJuris</span>
+            <span className="font-bold text-xl tracking-tight text-primary group-hover:text-accent transition-colors">LexJuris</span>
           </div>
           
-          <nav className="hidden md:flex items-center gap-8 text-sm font-bold text-[#94A3B8]">
+          <nav className="hidden md:flex items-center gap-8 text-sm font-bold text-secondary">
             {['why', 'how-it-works', 'capabilities', 'users'].map((id) => (
-              <a key={id} href={`#${id}`} className="hover:text-white transition-colors relative group">
+              <a key={id} href={`#${id}`} className="hover:text-primary transition-colors relative group">
                 {t(`nav.${id.replace(/-([a-z])/g, (g) => g[1].toUpperCase())}`)}
                 <span className="absolute -bottom-1.5 left-0 w-0 h-0.5 bg-accent transition-all duration-300 group-hover:w-full"></span>
               </a>
             ))}
             <div className="relative flex items-center gap-1">
-              <Globe className="w-4 h-4 text-[#94A3B8]" />
+              <Globe className="w-4 h-4 text-secondary" />
               <LanguageDropdown
                 value={user ? settings?.preferred_language || 'en' : guestLanguage}
                 onChange={changeLanguage}
-                className="bg-transparent text-[#94A3B8] hover:text-white transition-colors cursor-pointer outline-none appearance-none font-bold"
-                menuClassName="bg-[#0F172A] border-[#1E293B]"
-                itemClassName="text-[#94A3B8] hover:bg-accent hover:text-white"
-                activeItemClassName="bg-[#1E293B] text-white font-bold"
+                className="bg-transparent text-secondary hover:text-primary transition-colors cursor-pointer outline-none appearance-none font-bold"
+                menuClassName="bg-surface border-border"
+                itemClassName="text-secondary hover:bg-accent hover:text-white"
+                activeItemClassName="bg-surface-inactive text-primary font-bold"
               />
             </div>
           </nav>
 
           <div className="hidden md:flex items-center gap-4">
+            <ThemeToggle />
             {isAuthenticated ? (
               <button 
                 onClick={() => navigate('/app')}
@@ -255,7 +257,7 @@ const Home: React.FC = () => {
               </button>
             ) : (
               <>
-                <Link to="/login" className="text-[#94A3B8] hover:text-white font-bold text-sm transition-colors">{t("nav.signIn")}</Link>
+                <Link to="/login" className="text-secondary hover:text-primary font-bold text-sm transition-colors">{t("nav.signIn")}</Link>
                 <Link to="/signup" className="bg-accent hover:bg-accent-hover text-white px-5 py-2 rounded-xl text-sm font-bold transition-colors shadow-[0_4px_14px_0_rgba(20,184,166,0.39)]">
                   {t("nav.register")}
                 </Link>
@@ -263,36 +265,39 @@ const Home: React.FC = () => {
             )}
           </div>
 
-          <button className="md:hidden text-white" onClick={() => setMobileMenuOpen(!mobileMenuOpen)}>
-            {mobileMenuOpen ? <X /> : <Menu />}
-          </button>
+          <div className="flex items-center gap-2 md:hidden">
+            <ThemeToggle />
+            <button className="text-primary p-1" onClick={() => setMobileMenuOpen(!mobileMenuOpen)}>
+              {mobileMenuOpen ? <X /> : <Menu />}
+            </button>
+          </div>
         </div>
 
         {/* Mobile menu */}
-        <div className={`md:hidden absolute top-full left-0 w-full bg-[#0F172A] border-b border-[#1E293B] shadow-xl transition-all duration-300 origin-top overflow-hidden ${mobileMenuOpen ? 'max-h-[400px] py-4' : 'max-h-0 py-0 border-transparent'}`}>
+        <div className={`md:hidden absolute top-full left-0 w-full bg-surface border-b border-border shadow-xl transition-all duration-300 origin-top overflow-hidden ${mobileMenuOpen ? 'max-h-[400px] py-4' : 'max-h-0 py-0 border-transparent'}`}>
           <div className="px-4 space-y-4">
             {['why', 'how-it-works', 'capabilities', 'users'].map((id) => (
-              <a key={id} href={`#${id}`} className="block text-[#94A3B8] hover:text-white font-bold" onClick={() => setMobileMenuOpen(false)}>
+              <a key={id} href={`#${id}`} className="block text-secondary hover:text-primary font-bold" onClick={() => setMobileMenuOpen(false)}>
                 {t(`nav.${id.replace(/-([a-z])/g, (g) => g[1].toUpperCase())}`)}
               </a>
             ))}
-            <div className="pt-4 border-t border-[#1E293B] flex flex-col gap-3">
-              <div className="flex items-center justify-between py-2 border-b border-[#1E293B] mb-2">
-                <span className="text-white font-bold flex items-center gap-2"><Globe className="w-4 h-4 text-[#94A3B8]" /> {t("nav.language")}</span>
+            <div className="pt-4 border-t border-border flex flex-col gap-3">
+              <div className="flex items-center justify-between py-2 border-b border-border mb-2">
+                <span className="text-primary font-bold flex items-center gap-2"><Globe className="w-4 h-4 text-secondary" /> {t("nav.language")}</span>
                 <LanguageDropdown
                   value={user ? settings?.preferred_language || 'en' : guestLanguage}
                   onChange={changeLanguage}
                   className="bg-transparent text-accent cursor-pointer outline-none font-bold text-right"
-                  menuClassName="bg-[#0F172A] border-[#1E293B]"
-                  itemClassName="text-[#94A3B8] hover:bg-accent hover:text-white"
-                  activeItemClassName="bg-[#1E293B] text-white font-bold"
+                  menuClassName="bg-surface border-border"
+                  itemClassName="text-secondary hover:bg-accent hover:text-white"
+                  activeItemClassName="bg-surface-inactive text-primary font-bold"
                 />
               </div>
               {isAuthenticated ? (
                 <button onClick={() => navigate('/app')} className="bg-accent text-white py-2 rounded-xl font-bold w-full">{t("nav.goToWorkspace")}</button>
               ) : (
                 <>
-                  <Link to="/login" className="text-center text-white font-bold py-2 border border-[#334155] rounded-xl w-full">{t("nav.signIn")}</Link>
+                  <Link to="/login" className="text-center text-primary font-bold py-2 border border-border-strong rounded-xl w-full">{t("nav.signIn")}</Link>
                   <Link to="/signup" className="bg-accent text-white text-center py-2 rounded-xl font-bold w-full">{t("nav.register")}</Link>
                 </>
               )}
@@ -303,22 +308,22 @@ const Home: React.FC = () => {
 
       <main className="flex-1">
         {/* HERO SECTION - Initial subtle text fade + Continuous Document Visual */}
-        <section className="bg-[#0F172A] pt-32 pb-24 lg:pt-40 lg:pb-32 relative overflow-hidden">
-          <div className="absolute inset-0 bg-grid-dark opacity-60 pointer-events-none"></div>
+        <section className="bg-canvas pt-32 pb-24 lg:pt-40 lg:pb-32 relative overflow-hidden">
+          <div className="absolute inset-0 bg-grid-dark opacity-0 dark:opacity-60 pointer-events-none"></div>
           <div className="absolute top-1/4 right-0 w-96 h-96 bg-accent/20 rounded-full blur-[120px] -z-10 pointer-events-none"></div>
           
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid lg:grid-cols-2 gap-16 items-center relative z-10">
             {/* Subtle load animation for text only */}
             <div className="animate-fade-up">
-              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#1E293B] border border-[#334155] mb-6">
+              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface border border-border mb-6">
                 <span className="w-2 h-2 rounded-full bg-accent animate-pulse"></span>
-                <span className="text-xs font-bold tracking-wide text-[#CBD5E1]">LEGAL AI COMPLIANCE PLATFORM</span>
+                <span className="text-xs font-bold tracking-wide text-secondary">LEGAL AI COMPLIANCE PLATFORM</span>
               </div>
               
-              <h1 className="font-display text-[2.75rem] md:text-6xl lg:text-[4.35rem] font-semibold text-white leading-[1.06] tracking-[-0.01em] mb-6">
+              <h1 className="font-display text-[2.75rem] md:text-6xl lg:text-[4.35rem] font-semibold text-primary leading-[1.06] tracking-[-0.01em] mb-6">
                 {t("hero.title1")} <span className="italic text-transparent bg-clip-text bg-gradient-to-r from-accent to-[#2DD4BF]">{t("hero.title2")}</span> {t("hero.title3")}
               </h1>
-              <p className="text-lg text-[#94A3B8] mb-10 max-w-xl leading-relaxed font-medium">
+              <p className="text-lg text-secondary mb-10 max-w-xl leading-relaxed font-medium">
                 {t("hero.desc")}
               </p>
               
@@ -332,7 +337,7 @@ const Home: React.FC = () => {
                     <button onClick={() => navigate('/signup')} className="bg-accent hover:bg-accent-hover text-white px-8 py-3.5 rounded-xl font-bold flex items-center gap-2 transition-colors shadow-[0_0_20px_rgba(20,184,166,0.3)] group">
                       {t("hero.getStarted")} <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
                     </button>
-                    <button onClick={() => navigate('/login')} className="bg-[#1E293B] hover:bg-[#334155] border border-[#475569] text-white px-8 py-3.5 rounded-xl font-bold transition-colors">
+                    <button onClick={() => navigate('/login')} className="bg-surface hover:bg-surface-inactive border border-border-strong text-primary px-8 py-3.5 rounded-xl font-bold transition-colors">
                       Sign In
                     </button>
                   </>
@@ -343,14 +348,14 @@ const Home: React.FC = () => {
             {/* Animated Document Visual - Continuous */}
             <div className="hidden lg:block relative h-[450px]">
               {/* Back Document Layer */}
-              <div className="absolute right-12 top-8 w-72 h-[380px] bg-[#1E293B]/60 border border-[#334155] rounded-2xl shadow-2xl transform rotate-6 scale-95 opacity-50 backdrop-blur-sm"></div>
+              <div className="absolute right-12 top-8 w-72 h-[380px] bg-surface/60 border border-border rounded-2xl shadow-2xl transform rotate-6 scale-95 opacity-50 backdrop-blur-sm"></div>
               
               {/* Main Document */}
-              <div className="absolute right-20 top-0 w-[340px] h-[420px] bg-[#1E293B] border border-[#475569] rounded-2xl shadow-[0_20px_50px_rgba(0,0,0,0.5)] overflow-hidden flex flex-col animate-float">
+              <div className="absolute right-20 top-0 w-[340px] h-[420px] bg-surface border border-border-strong rounded-2xl shadow-[0_20px_50px_rgba(0,0,0,0.5)] overflow-hidden flex flex-col animate-float">
                 {/* Document Header */}
-                <div className="h-12 bg-[#0F172A] border-b border-[#334155] flex items-center justify-between px-4 shrink-0">
+                <div className="h-12 bg-canvas border-b border-border flex items-center justify-between px-4 shrink-0">
                   <div className="flex items-center gap-2">
-                    <FileText className="w-4 h-4 text-[#94A3B8]" />
+                    <FileText className="w-4 h-4 text-secondary" />
                     <div className="w-24 h-2 bg-[#334155] rounded-full"></div>
                   </div>
                   <div className="flex items-center gap-1.5 bg-[#0F766E]/20 px-2 py-1 rounded-xl border border-[#0F766E]/50">
@@ -371,7 +376,7 @@ const Home: React.FC = () => {
                     <div className="w-5/6 h-2 bg-[#334155]/50 rounded-xl"></div>
                     
                     {/* Highlighted Clause */}
-                    <div className="mt-8 p-3 bg-[#0B1120] border border-[#334155] rounded-xl relative overflow-hidden group">
+                    <div className="mt-8 p-3 bg-surface-inactive border border-border rounded-xl relative overflow-hidden group">
                       <div className="absolute inset-0 bg-[#0F766E]/10 animate-pulse-soft"></div>
                       <div className="flex justify-between items-start mb-3 relative z-10">
                         <div className="w-20 h-2.5 bg-[#64748B] rounded-xl"></div>
@@ -391,18 +396,18 @@ const Home: React.FC = () => {
         </section>
 
         {/* WHY LEGAL AI - Fade + Subtle Slide (Once) */}
-        <section id="why" className="py-24 bg-[#1E293B] border-y border-[#334155] relative scroll-mt-20">
+        <section id="why" className="py-24 bg-[#1E293B] border-y border-border relative scroll-mt-20">
           <div className="absolute inset-0 opacity-[0.03] bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAiIGhlaWdodD0iMjAiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGNpcmNsZSBjeD0iMiIgY3k9IjIiIHI9IjIiIGZpbGw9IiNmZmYiLz48L3N2Zz4=')] pointer-events-none"></div>
           
           <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
             <FadeUp>
               <div className="flex items-center gap-4 mb-8">
                 <div className="h-px bg-[#475569] flex-1"></div>
-                <h2 className="text-sm font-bold text-[#94A3B8] uppercase tracking-widest">Why Legal AI?</h2>
+                <h2 className="text-sm font-bold text-secondary uppercase tracking-widest">Why Legal AI?</h2>
                 <div className="h-px bg-[#475569] flex-1"></div>
               </div>
               
-              <h3 className="font-display text-3xl md:text-[2.75rem] font-medium text-center text-white mb-16 leading-[1.2] max-w-4xl mx-auto">
+              <h3 className="font-display text-3xl md:text-[2.75rem] font-medium text-center text-primary mb-16 leading-[1.2] max-w-4xl mx-auto">
                 Employment contracts can be difficult to review manually and expose organizations or individuals to hidden legal risks.
               </h3>
             </FadeUp>
@@ -415,18 +420,18 @@ const Home: React.FC = () => {
                 { icon: Gavel, title: "For legal consultants:", desc: "Use AI as an additional analysis layer for initial redlining." }
               ].map((item, i) => (
                 <FadeUp key={i} delay={(i + 1) * 150}>
-                  <div className="bg-[#0F172A] border border-[#334155] p-6 rounded-2xl h-full flex flex-col group hover:border-accent/50 hover:shadow-lg transition-all duration-300">
-                    <item.icon className="w-8 h-8 text-[#64748B] mb-4 group-hover:text-accent transition-colors duration-300" />
-                    <h4 className="text-lg font-bold text-white mb-2">{item.title}</h4>
-                    <p className="text-[#94A3B8] text-sm font-medium leading-relaxed">{item.desc}</p>
+                  <div className="bg-surface border border-border p-6 rounded-2xl h-full flex flex-col group hover:border-accent/50 hover:shadow-lg transition-all duration-300">
+                    <item.icon className="w-8 h-8 text-neutral mb-4 group-hover:text-accent transition-colors duration-300" />
+                    <h4 className="text-lg font-bold text-primary mb-2">{item.title}</h4>
+                    <p className="text-secondary text-sm font-medium leading-relaxed">{item.desc}</p>
                   </div>
                 </FadeUp>
               ))}
             </div>
 
             <FadeUp delay={800}>
-              <div className="bg-[#0B1120] border-l-4 border-accent p-6 rounded-r-md shadow-sm inline-block">
-                <p className="text-lg font-bold text-white italic">
+              <div className="bg-surface border-l-4 border-accent p-6 rounded-r-md shadow-sm inline-block">
+                <p className="text-lg font-bold text-primary italic">
                   "From document → legal context → risk → explanation."
                 </p>
               </div>
@@ -435,11 +440,11 @@ const Home: React.FC = () => {
         </section>
 
         {/* HOW IT WORKS - Workflow Progression Animation (NO FADE) */}
-        <section id="how-it-works" className="py-24 bg-[#0F172A] overflow-hidden scroll-mt-20">
+        <section id="how-it-works" className="py-24 bg-canvas overflow-hidden scroll-mt-20">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="text-center">
-              <h2 className="font-display text-3xl md:text-[2.75rem] font-medium text-white mb-4 tracking-[-0.01em]">How It Works</h2>
-              <p className="text-[#94A3B8] font-medium max-w-2xl mx-auto">A seamless pipeline from unstructured document to explainable legal insight.</p>
+              <h2 className="font-display text-3xl md:text-[2.75rem] font-medium text-primary mb-4 tracking-[-0.01em]">How It Works</h2>
+              <p className="text-secondary font-medium max-w-2xl mx-auto">A seamless pipeline from unstructured document to explainable legal insight.</p>
             </div>
             
             <WorkflowPipeline />
@@ -447,26 +452,26 @@ const Home: React.FC = () => {
         </section>
 
         {/* CAPABILITIES - Mixed Stagger & Carousel */}
-        <section id="capabilities" className="py-24 bg-[#1E293B] border-t border-[#334155] scroll-mt-20 overflow-hidden">
+        <section id="capabilities" className="py-24 bg-[#1E293B] border-t border-border scroll-mt-20 overflow-hidden">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-            <h2 className="font-display text-3xl md:text-[2.75rem] font-medium text-white mb-16 text-center tracking-[-0.01em]">Core Capabilities</h2>
+            <h2 className="font-display text-3xl md:text-[2.75rem] font-medium text-primary mb-16 text-center tracking-[-0.01em]">Core Capabilities</h2>
             
             <div className="space-y-6">
               {/* Top Row: 1 Large, 1 Rotating Visual */}
               <div className="grid md:grid-cols-5 gap-6">
                 <div className="md:col-span-3">
                   {/* Immediate reveal, hover interactive */}
-                  <div className="bg-[#0F172A] border border-[#334155] hover:border-[#475569] transition-all hover:-translate-y-1 hover:shadow-xl p-8 rounded-2xl h-full flex flex-col justify-center relative overflow-hidden group">
+                  <div className="bg-surface border border-border hover:border-border-strong transition-all hover:-translate-y-1 hover:shadow-xl p-8 rounded-2xl h-full flex flex-col justify-center relative overflow-hidden group">
                     <div className="absolute right-0 bottom-0 opacity-5 group-hover:opacity-10 group-hover:scale-110 transition-all duration-700">
-                      <FileSearch className="w-64 h-64 -mr-16 -mb-16 text-white" />
+                      <FileSearch className="w-64 h-64 -mr-16 -mb-16 text-primary" />
                     </div>
-                    <h3 className="text-2xl font-bold text-white mb-4 relative z-10">CONTRACT INTELLIGENCE</h3>
-                    <p className="text-[#94A3B8] font-medium leading-relaxed max-w-md mb-8 relative z-10">
+                    <h3 className="text-2xl font-bold text-primary mb-4 relative z-10">CONTRACT INTELLIGENCE</h3>
+                    <p className="text-secondary font-medium leading-relaxed max-w-md mb-8 relative z-10">
                       Upload employment documents and automatically extract relevant clauses, compensation details, and restrictive covenants.
                     </p>
                     <div className="flex gap-4 relative z-10">
-                      <span className="text-xs font-bold bg-[#1E293B] text-[#CBD5E1] px-3 py-1 rounded-full border border-[#475569]">PDF Processing</span>
-                      <span className="text-xs font-bold bg-[#1E293B] text-[#CBD5E1] px-3 py-1 rounded-full border border-[#475569]">Clause Extraction</span>
+                      <span className="text-xs font-bold bg-[#1E293B] text-secondary px-3 py-1 rounded-full border border-[#475569]">PDF Processing</span>
+                      <span className="text-xs font-bold bg-[#1E293B] text-secondary px-3 py-1 rounded-full border border-[#475569]">Clause Extraction</span>
                     </div>
                   </div>
                 </div>
@@ -479,24 +484,24 @@ const Home: React.FC = () => {
               {/* Bottom Row: 2 Medium */}
               <div className="grid md:grid-cols-2 gap-6">
                 <SlideIn direction="left" delay={200}>
-                  <div className="bg-[#0F172A] border border-[#334155] hover:border-accent/50 hover:shadow-lg transition-all duration-300 p-8 rounded-2xl h-full relative overflow-hidden group">
+                  <div className="bg-surface border border-border hover:border-accent/50 hover:shadow-lg transition-all duration-300 p-8 rounded-2xl h-full relative overflow-hidden group">
                     <div className="w-12 h-12 bg-[#1E293B] rounded-xl flex items-center justify-center mb-6 border border-[#475569] group-hover:bg-accent/10 transition-colors">
                       <AlertTriangle className="w-6 h-6 text-accent group-hover:scale-110 transition-transform" />
                     </div>
-                    <h3 className="text-lg font-bold text-white mb-3">RISK IDENTIFICATION</h3>
-                    <p className="text-[#94A3B8] font-medium text-sm leading-relaxed">
+                    <h3 className="text-lg font-bold text-primary mb-3">RISK IDENTIFICATION</h3>
+                    <p className="text-secondary font-medium text-sm leading-relaxed">
                       Highlight potential compliance concerns, missing statutory requirements, and ambiguous language found during the analysis.
                     </p>
                   </div>
                 </SlideIn>
                 
                 <SlideIn direction="right" delay={200}>
-                  <div className="bg-[#0F172A] border border-[#334155] hover:border-accent/50 hover:shadow-lg transition-all duration-300 p-8 rounded-2xl h-full relative overflow-hidden group">
+                  <div className="bg-surface border border-border hover:border-accent/50 hover:shadow-lg transition-all duration-300 p-8 rounded-2xl h-full relative overflow-hidden group">
                     <div className="w-12 h-12 bg-[#1E293B] rounded-xl flex items-center justify-center mb-6 border border-[#475569] group-hover:bg-accent/10 transition-colors">
                       <CheckCircle2 className="w-6 h-6 text-accent group-hover:scale-110 transition-transform" />
                     </div>
-                    <h3 className="text-lg font-bold text-white mb-3">EXPLAINABLE RESULTS</h3>
-                    <p className="text-[#94A3B8] font-medium text-sm leading-relaxed">
+                    <h3 className="text-lg font-bold text-primary mb-3">EXPLAINABLE RESULTS</h3>
+                    <p className="text-secondary font-medium text-sm leading-relaxed">
                       See exactly why an issue was identified alongside the corresponding contract evidence and actionable recommendations.
                     </p>
                   </div>
@@ -507,9 +512,9 @@ const Home: React.FC = () => {
         </section>
 
         {/* TARGET USERS - Alternating Subtle Slide (Once) */}
-        <section id="users" className="py-24 bg-[#0F172A] border-t border-[#1E293B] scroll-mt-20 overflow-hidden">
+        <section id="users" className="py-24 bg-canvas border-t border-border scroll-mt-20 overflow-hidden">
           <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-            <h2 className="font-display text-3xl md:text-[2.75rem] font-medium text-white mb-20 text-center tracking-[-0.01em]">Who is it for?</h2>
+            <h2 className="font-display text-3xl md:text-[2.75rem] font-medium text-primary mb-20 text-center tracking-[-0.01em]">Who is it for?</h2>
             
             <div className="space-y-12 relative">
               <div className="hidden md:block absolute left-1/2 top-0 bottom-0 w-px bg-[#1E293B] -translate-x-1/2"></div>
@@ -526,8 +531,8 @@ const Home: React.FC = () => {
                   <SlideIn key={i} direction={isLeft ? 'left' : 'right'} delay={i * 100}>
                     <div className={`flex flex-col md:flex-row items-center gap-8 md:gap-16 ${isLeft ? '' : 'md:flex-row-reverse'} group`}>
                       <div className={`w-full md:w-1/2 p-6 rounded-2xl bg-transparent transition-colors duration-500 group-hover:bg-[#1E293B]/60 ${isLeft ? 'md:text-right' : 'md:text-left'}`}>
-                        <h3 className="text-xl font-bold text-white mb-2">{user.title}</h3>
-                        <p className="text-[#94A3B8] font-medium leading-relaxed">{user.desc}</p>
+                        <h3 className="text-xl font-bold text-primary mb-2">{user.title}</h3>
+                        <p className="text-secondary font-medium leading-relaxed">{user.desc}</p>
                       </div>
                       <div className="hidden md:flex w-4 h-4 rounded-full bg-[#1E293B] border-2 border-[#475569] group-hover:border-accent group-hover:shadow-[0_0_10px_rgba(20,184,166,0.5)] transition-all duration-300 relative z-10 shrink-0"></div>
                       <div className="hidden md:block w-full md:w-1/2"></div>
@@ -540,15 +545,15 @@ const Home: React.FC = () => {
         </section>
 
         {/* FINAL CTA - Ambient Glow & Static Text */}
-        <section className="py-32 bg-[#0B1120] relative overflow-hidden border-t border-[#1E293B]">
+        <section className="py-32 bg-surface-inactive relative overflow-hidden border-t border-border">
           {/* Ambient Decor - Slow, continuous, non-distracting */}
           <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-accent/10 rounded-full blur-[100px] pointer-events-none animate-pulse-soft"></div>
           <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAiIGhlaWdodD0iNDAiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGNpcmNsZSBjeD0iMSIgY3k9IjEiIHI9IjEiIGZpbGw9IiNmZmYiLz48L3N2Zz4=')] opacity-5 pointer-events-none"></div>
           
           <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 text-center">
             {/* Stable Text */}
-            <h2 className="font-display text-4xl md:text-[3.25rem] font-medium text-white mb-6 leading-[1.1]">Start analyzing your employment contracts.</h2>
-            <p className="text-[#94A3B8] mb-10 text-lg font-medium max-w-2xl mx-auto">Create a secure workspace and experience predictive compliance.</p>
+            <h2 className="font-display text-4xl md:text-[3.25rem] font-medium text-primary mb-6 leading-[1.1]">Start analyzing your employment contracts.</h2>
+            <p className="text-secondary mb-10 text-lg font-medium max-w-2xl mx-auto">Create a secure workspace and experience predictive compliance.</p>
             
             {/* Interactive Button */}
             <button 
