@@ -29,6 +29,8 @@ import {
   Sparkles,
   UploadCloud,
   FileUp,
+  ChevronDown,
+  ChevronRight,
 } from 'lucide-react';
 import {
   adminKbApi,
@@ -45,8 +47,9 @@ import { useTranslation } from '../../hooks/useTranslation';
 export const AdminKBTab: React.FC = () => {
   const { t } = useTranslation();
 
-  // Navigation view within KB Tab: automated, coverage, active_kb, manual_upload
-  const [activeSubTab, setActiveSubTab] = useState<'automated' | 'coverage' | 'active_kb' | 'manual_upload'>('automated');
+  // Navigation view within KB Tab: active_kb (default), automated, coverage, manual_upload
+  const [activeSubTab, setActiveSubTab] = useState<'automated' | 'coverage' | 'active_kb' | 'manual_upload'>('active_kb');
+  const [showDiagnostics, setShowDiagnostics] = useState(false);
 
   // Repositories state
   const [repositories, setRepositories] = useState<LegalRepository[]>([]);
@@ -593,36 +596,102 @@ export const AdminKBTab: React.FC = () => {
     }
   };
 
-  // Helper badge renderers
-  const getReviewBadge = (status: string, indexingStatus?: string) => {
+  // Helper badge renderers (presentation-only mappings; backend enums remain unchanged)
+  const getReviewBadge = (status: string, indexingStatus?: string, source?: LegalSource) => {
+    const failCat = source?.failure_category || '';
+    const verStatus = source?.source_verification_status || '';
+    const procStatus = source?.processing_status || '';
+
+    if (failCat === 'AUTOMATIC_RETRIEVAL_DISABLED' || verStatus === 'UNVERIFIED_SEED') {
+      return (
+        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-surface-inactive text-secondary border border-border">
+          <Clock className="w-3 h-3" />
+          Manual Verification
+        </span>
+      );
+    }
+    if (verStatus === 'IDENTITY_MISMATCH' || failCat === 'IDENTITY_MISMATCH' || verStatus === 'METADATA_CONFLICT') {
+      return (
+        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+          <AlertCircle className="w-3 h-3" />
+          Verification Required
+        </span>
+      );
+    }
+    if (procStatus === 'EXTRACTION_FAILED') {
+      return (
+        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+          <AlertCircle className="w-3 h-3" />
+          Processing Requires Attention
+        </span>
+      );
+    }
+    if (procStatus === 'DOWNLOAD_FAILED') {
+      const label =
+        failCat === 'TIMEOUT_ERROR'
+          ? 'Source Temporarily Unavailable'
+          : failCat === 'HTTP_404_NOT_FOUND'
+          ? 'Source Requires Verification'
+          : 'Source Unavailable';
+      return (
+        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-surface-inactive text-secondary border border-border">
+          <Info className="w-3 h-3" />
+          {label}
+        </span>
+      );
+    }
     if (status === 'APPROVED') {
       if (indexingStatus === 'INDEX_FAILED') {
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300">
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
             <AlertCircle className="w-3 h-3" />
-            Approved (Indexing Failed)
+            Indexing Requires Attention
+          </span>
+        );
+      }
+      if (indexingStatus !== 'INDEXED') {
+        return (
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-surface-inactive text-secondary border border-border">
+            <Clock className="w-3 h-3" />
+            Approved (Not Indexed)
           </span>
         );
       }
       return (
         <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
           <CheckCircle2 className="w-3 h-3" />
-          Approved & Active
+          Active & Indexed
         </span>
       );
     }
     if (status === 'REJECTED') {
       return (
-        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300">
+        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-surface-inactive text-neutral border border-border">
           <Ban className="w-3 h-3" />
           Rejected
+        </span>
+      );
+    }
+    if (source?.document_type === 'Draft') {
+      return (
+        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-surface-inactive text-secondary border border-border">
+          <Info className="w-3 h-3" />
+          Draft — Inspection Only
+        </span>
+      );
+    }
+    if (source?.jurisdiction && source.jurisdiction.toLowerCase() !== 'central') {
+      return (
+        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+          <Clock className="w-3 h-3" />
+          Jurisdiction Review Required
         </span>
       );
     }
     return (
       <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-400">
         <Clock className="w-3 h-3" />
-        Pending Review
+        Pending Legal Review
       </span>
     );
   };
@@ -720,16 +789,6 @@ export const AdminKBTab: React.FC = () => {
           </button>
         </div>
       </div>
-
-      {/* Maintenance Status Banner */}
-      {maintenanceHistory.length > 0 && (
-        <div className="flex items-center gap-2 text-xs text-secondary bg-surface px-3.5 py-2 rounded-xl border border-border shadow-soft w-fit">
-          <Sparkles className="w-4 h-4 text-accent flex-shrink-0" />
-          <span>
-            <strong className="text-primary">{t('kb.lastMaintenanceRun', 'Last Maintenance')}:</strong> {new Date(maintenanceHistory[0].started_at).toLocaleString()} • Checked {maintenanceHistory[0].items_checked} • Recovered {maintenanceHistory[0].items_recovered} • Failed {maintenanceHistory[0].items_failed}
-          </span>
-        </div>
-      )}
 
       {/* Alerts */}
       {sourcesError && (
@@ -934,8 +993,22 @@ export const AdminKBTab: React.FC = () => {
         </div>
       )}
 
-      {/* View Sub-Tabs */}
-      <div className="flex border-b border-border space-x-2">
+      {/* View Sub-Tabs (Active Vector Index prioritized first) */}
+      <div className="flex flex-wrap border-b border-border gap-2">
+        <button
+          onClick={() => {
+            setActiveSubTab('active_kb');
+            fetchActiveIndex();
+          }}
+          className={`pb-3 px-3 text-sm font-bold flex items-center gap-2 border-b-2 transition-all ${
+            activeSubTab === 'active_kb'
+              ? 'border-accent text-accent'
+              : 'border-transparent text-secondary hover:text-primary'
+          }`}
+        >
+          <Layers className="w-4 h-4" />
+          {t('kb.activeVectorIndex', 'Active Vector Index')} ({activeSources.length})
+        </button>
         <button
           onClick={() => setActiveSubTab('automated')}
           className={`pb-3 px-3 text-sm font-bold flex items-center gap-2 border-b-2 transition-all ${
@@ -960,20 +1033,6 @@ export const AdminKBTab: React.FC = () => {
         >
           <ShieldCheck className="w-4 h-4" />
           {t('kb.coverageCatalogue', 'Statutory Coverage')} ({coverageOverview ? `${coverageOverview.coverage_percentage.toFixed(0)}%` : '...'})
-        </button>
-        <button
-          onClick={() => {
-            setActiveSubTab('active_kb');
-            fetchActiveIndex();
-          }}
-          className={`pb-3 px-3 text-sm font-bold flex items-center gap-2 border-b-2 transition-all ${
-            activeSubTab === 'active_kb'
-              ? 'border-accent text-accent'
-              : 'border-transparent text-secondary hover:text-primary'
-          }`}
-        >
-          <Layers className="w-4 h-4" />
-          {t('kb.activeVectorIndex', 'Active Vector Index')} ({activeSources.length})
         </button>
         <button
           onClick={() => setActiveSubTab('manual_upload')}
@@ -1189,20 +1248,17 @@ export const AdminKBTab: React.FC = () => {
                             )}
                           </div>
                           <div className="text-[10px] text-neutral font-mono mt-0.5" title={s.content_hash}>
-                            {s.content_hash.substring(0, 8)}...
+                            {s.content_hash && !['FAILED', 'INVALID', 'IDENTITY_MISMATCH'].includes(s.content_hash)
+                              ? `${s.content_hash.substring(0, 8)}...`
+                              : '—'}
                           </div>
                         </td>
 
                         {/* Review & Indexing Status */}
                         <td className="px-4 py-3.5 whitespace-nowrap">
                           <div>
-                            {getReviewBadge(s.legal_review_status, s.indexing_status)}
+                            {getReviewBadge(s.legal_review_status, s.indexing_status, s)}
                           </div>
-                          {s.error_message && (
-                            <div className="text-[10px] text-red-600 font-medium truncate max-w-[180px] mt-1" title={s.error_message}>
-                              {s.error_message}
-                            </div>
-                          )}
                         </td>
 
                         {/* Storage & Chunks */}
@@ -1211,28 +1267,21 @@ export const AdminKBTab: React.FC = () => {
                             {s.is_active && s.chunk_count > 0 ? (
                               <span className="text-accent">{s.chunk_count} chunks</span>
                             ) : s.indexing_status === 'INDEX_FAILED' ? (
-                              <span className="text-amber-600 font-bold">{t('kb.indexingFailed', 'Indexing Failed')}</span>
-                            ) : s.processing_status === 'DOWNLOAD_FAILED' ? (
-                              <div className="flex flex-col items-start gap-1">
-                                <span className="text-red-600 font-bold">{t('kb.downloadFailed', 'Download Failed')}</span>
-                                {s.failure_category && (
-                                  <span className="text-[10px] bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-400 border border-red-200 dark:border-red-800 px-1.5 py-0.5 rounded font-mono" title={`Failure Category: ${s.failure_category} (HTTP ${s.http_status || 'N/A'})`}>
-                                    {s.failure_category} {s.http_status ? `[${s.http_status}]` : ''}
-                                  </span>
-                                )}
-                              </div>
+                              <span className="text-amber-700 dark:text-amber-300 font-semibold">Pending Index</span>
+                            ) : s.processing_status === 'EXTRACTED' || s.processing_status === 'INDEXED' ? (
+                              <span className="text-secondary">Extracted</span>
                             ) : (
-                              s.processing_status
+                              <span className="text-neutral">—</span>
                             )}
                           </div>
                           <div className="text-[11px] text-neutral">
-                            {s.page_count} pages {s.download_attempts && s.download_attempts > 1 ? `• try #${s.download_attempts}` : ''}
+                            {s.page_count && s.page_count > 0 ? `${s.page_count} pages` : '—'}
                           </div>
                         </td>
 
                         {/* Actions */}
-                        <td className="px-5 py-3.5 whitespace-nowrap text-right">
-                          <div className="flex items-center justify-end gap-1.5">
+                        <td className="px-4 py-3.5 text-right min-w-[210px]">
+                          <div className="flex flex-wrap items-center justify-end gap-1.5">
                             {/* Inspect Detail */}
                             <button
                               onClick={() => handleOpenDetail(s.id)}
@@ -1274,8 +1323,8 @@ export const AdminKBTab: React.FC = () => {
                               </button>
                             )}
 
-                            {/* Recover from Alternative Source if failed */}
-                            {s.processing_status === 'DOWNLOAD_FAILED' && (
+                            {/* Recover from Alternative Source if failed (not disabled seeds) */}
+                            {s.processing_status === 'DOWNLOAD_FAILED' && s.failure_category !== 'AUTOMATIC_RETRIEVAL_DISABLED' && (
                               <button
                                 onClick={() => handleRecoverSource(s.id)}
                                 disabled={recoveringSourceId === s.id}
@@ -1303,8 +1352,8 @@ export const AdminKBTab: React.FC = () => {
                               </button>
                             )}
 
-                            {/* Retry Download if download failed */}
-                            {s.processing_status === 'DOWNLOAD_FAILED' && s.source_url && (
+                            {/* Retry Download if download failed (not disabled seeds) */}
+                            {s.processing_status === 'DOWNLOAD_FAILED' && s.source_url && s.failure_category !== 'AUTOMATIC_RETRIEVAL_DISABLED' && (
                               <button
                                 onClick={() => handleRetryDownload(s.id)}
                                 disabled={retryingDownloadId === s.id}
@@ -1337,8 +1386,13 @@ export const AdminKBTab: React.FC = () => {
                               </button>
                             )}
 
-                            {/* Approve */}
-                            {s.legal_review_status !== 'APPROVED' && (
+                            {/* Approve (only extracted, eligible Central non-Draft non-mismatched documents) */}
+                            {s.legal_review_status !== 'APPROVED' &&
+                              s.processing_status === 'EXTRACTED' &&
+                              s.document_type !== 'Draft' &&
+                              s.jurisdiction.toLowerCase() === 'central' &&
+                              s.source_verification_status !== 'IDENTITY_MISMATCH' &&
+                              s.source_verification_status !== 'METADATA_CONFLICT' && (
                               <button
                                 onClick={() => handleApprove(s.id)}
                                 disabled={processingSourceId === s.id}
@@ -1642,8 +1696,8 @@ export const AdminKBTab: React.FC = () => {
                     <div className="text-lg font-bold text-amber-600">{coverageOverview.pending_review_count}</div>
                   </div>
                   <div className="bg-surface p-3 rounded-xl border border-border text-center">
-                    <div className="text-xs text-neutral font-medium">{t('kb.statutoryGap', 'Statutory Gaps')}</div>
-                    <div className="text-lg font-bold text-red-600">{coverageOverview.missing_gaps_count}</div>
+                    <div className="text-xs text-neutral font-medium">{t('kb.statutoryGap', 'Pending Coverage')}</div>
+                    <div className="text-lg font-bold text-secondary">{coverageOverview.missing_gaps_count}</div>
                   </div>
                 </div>
               </div>
@@ -1695,7 +1749,7 @@ export const AdminKBTab: React.FC = () => {
                                 {req.instrument_type}
                               </span>
                               {req.is_mandatory && (
-                                <span className="text-[10px] px-1.5 py-0.5 rounded bg-red-100 text-red-800 dark:bg-red-950/60 dark:text-red-300 font-bold">
+                                <span className="text-[10px] px-1.5 py-0.5 rounded bg-surface-inactive text-secondary border border-border font-bold">
                                   Mandatory
                                 </span>
                               )}
@@ -1714,10 +1768,21 @@ export const AdminKBTab: React.FC = () => {
                             </div>
 
                             {req.matched_document_title && (
-                              <div className="text-xs text-emerald-700 dark:text-emerald-400 font-semibold flex items-center gap-1.5 mt-0.5">
-                                <CheckCircle2 className="w-3.5 h-3.5" />
-                                Matched Active Source: {req.matched_document_title}
-                              </div>
+                              req.status === 'APPROVED_INDEXED' ? (
+                                <div className="text-xs text-emerald-700 dark:text-emerald-400 font-semibold flex items-center gap-1.5 mt-0.5">
+                                  <CheckCircle2 className="w-3.5 h-3.5" />
+                                  Matched Active Source: {req.matched_document_title}
+                                </div>
+                              ) : (
+                                <div className="text-xs text-secondary font-medium flex items-center gap-1.5 mt-0.5">
+                                  <Info className="w-3.5 h-3.5 text-neutral" />
+                                  {req.status === 'DOWNLOAD_FAILED'
+                                    ? `Source Unavailable — ${req.matched_document_title}`
+                                    : req.status === 'PENDING_REVIEW'
+                                    ? `Candidate Pending Review — ${req.matched_document_title}`
+                                    : `Matched Candidate — ${req.matched_document_title}`}
+                                </div>
+                              )
                             )}
                           </div>
 
@@ -1728,20 +1793,30 @@ export const AdminKBTab: React.FC = () => {
                                 <CheckCircle2 className="w-3.5 h-3.5" />
                                 Active & Indexed
                               </span>
+                            ) : req.status === 'INDEX_FAILED' ? (
+                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+                                <AlertCircle className="w-3.5 h-3.5" />
+                                Indexing Requires Attention
+                              </span>
+                            ) : req.status === 'APPROVED_NOT_INDEXED' ? (
+                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-surface-inactive text-secondary border border-border">
+                                <Clock className="w-3.5 h-3.5" />
+                                Approved (Not Indexed)
+                              </span>
                             ) : req.status === 'PENDING_REVIEW' ? (
-                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300">
+                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
                                 <Clock className="w-3.5 h-3.5" />
                                 Pending Legal Review
                               </span>
                             ) : req.status === 'DOWNLOAD_FAILED' ? (
-                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300">
-                                <AlertCircle className="w-3.5 h-3.5" />
-                                Download Failed
+                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-surface-inactive text-secondary border border-border">
+                                <Info className="w-3.5 h-3.5" />
+                                Source Unavailable
                               </span>
                             ) : (
-                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300">
-                                <AlertCircle className="w-3.5 h-3.5" />
-                                Statutory Gap
+                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-surface-inactive text-secondary border border-border">
+                                <Info className="w-3.5 h-3.5" />
+                                Source Requires Verification
                               </span>
                             )}
 
@@ -1772,6 +1847,105 @@ export const AdminKBTab: React.FC = () => {
           )}
         </div>
       )}
+
+      {/* COLLAPSIBLE MAINTENANCE & DIAGNOSTICS SECTION (Collapsed by default) */}
+      <div className="card border-border overflow-hidden">
+        <button
+          type="button"
+          onClick={() => setShowDiagnostics((prev) => !prev)}
+          className="w-full px-5 py-3.5 bg-surface hover:bg-canvas transition-colors flex items-center justify-between text-left"
+        >
+          <div className="flex items-center gap-2.5">
+            <Wrench className="w-4 h-4 text-secondary" />
+            <span className="text-sm font-bold text-primary">Maintenance &amp; Diagnostics</span>
+            <span className="text-xs text-neutral font-medium">
+              ({sources.filter((s) => s.processing_status === 'DOWNLOAD_FAILED' || s.indexing_status === 'INDEX_FAILED' || s.failure_category).length} diagnostic item(s) • {maintenanceHistory.length} job log(s))
+            </span>
+          </div>
+          {showDiagnostics ? (
+            <ChevronDown className="w-4 h-4 text-neutral" />
+          ) : (
+            <ChevronRight className="w-4 h-4 text-neutral" />
+          )}
+        </button>
+
+        {showDiagnostics && (
+          <div className="p-5 border-t border-border bg-canvas/40 space-y-5">
+            {/* Source Technical Diagnostics */}
+            <div>
+              <h4 className="text-xs font-bold text-secondary uppercase tracking-wider mb-2.5">
+                External Source &amp; Indexing Diagnostics
+              </h4>
+              {sources.filter((s) => s.processing_status === 'DOWNLOAD_FAILED' || s.indexing_status === 'INDEX_FAILED' || s.failure_category || s.error_message).length === 0 ? (
+                <p className="text-xs text-neutral italic">No technical source diagnostics recorded.</p>
+              ) : (
+                <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
+                  {sources
+                    .filter((s) => s.processing_status === 'DOWNLOAD_FAILED' || s.indexing_status === 'INDEX_FAILED' || s.failure_category || s.error_message)
+                    .map((s) => (
+                      <div key={`diag-${s.id}`} className="bg-surface border border-border rounded-xl p-3 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div className="min-w-0 space-y-1">
+                          <div className="font-bold text-primary truncate">{s.document_title}</div>
+                          <div className="flex flex-wrap items-center gap-2 text-[11px] text-secondary">
+                            <span className="font-mono bg-surface-inactive px-1.5 py-0.5 rounded border border-border">
+                              {s.failure_category || s.indexing_status || s.processing_status}
+                              {s.http_status ? ` [${s.http_status}]` : ''}
+                            </span>
+                            {s.download_attempts ? <span>Attempts: {s.download_attempts}</span> : null}
+                          </div>
+                          {s.error_message && (
+                            <div className="text-[11px] font-mono text-secondary break-all">{s.error_message}</div>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <button
+                            onClick={() => handleOpenDetail(s.id)}
+                            className="btn-secondary px-2.5 py-1 text-xs"
+                          >
+                            Details
+                          </button>
+                          <button
+                            onClick={() => handleOpenManualUpload({ title: s.document_title, jurisdiction: s.jurisdiction, authority: s.source_name })}
+                            className="btn-secondary px-2.5 py-1 text-xs"
+                          >
+                            Upload PDF
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                </div>
+              )}
+            </div>
+
+            {/* Maintenance Job History */}
+            <div>
+              <h4 className="text-xs font-bold text-secondary uppercase tracking-wider mb-2.5">
+                Maintenance Job History
+              </h4>
+              {maintenanceHistory.length === 0 ? (
+                <p className="text-xs text-neutral italic">No maintenance cycles have been executed yet.</p>
+              ) : (
+                <div className="space-y-2">
+                  {maintenanceHistory.map((job) => (
+                    <div key={job.id} className="bg-surface border border-border rounded-xl px-3.5 py-2.5 text-xs flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <span className="font-bold text-primary">{job.job_type}</span>
+                        <span className="text-neutral ml-2">by {job.triggered_by}</span>
+                      </div>
+                      <div className="flex items-center gap-3 text-secondary">
+                        <span>Checked: {job.items_checked}</span>
+                        <span>Recovered: {job.items_recovered}</span>
+                        <span>Unresolved: {job.items_failed}</span>
+                        <span className="text-neutral">{new Date(job.started_at).toLocaleString()}</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
 
       {/* ADD / EDIT REPOSITORY MODAL */}
       {isRepoModalOpen && (
@@ -2071,7 +2245,7 @@ export const AdminKBTab: React.FC = () => {
                 </div>
                 <div>
                   <h4 className="text-xs font-bold text-neutral uppercase tracking-wider mb-1">Indexing Status</h4>
-                  <p className={`font-semibold ${selectedSourceDetail.source.indexing_status === 'INDEXED' ? 'text-emerald-600' : selectedSourceDetail.source.indexing_status === 'INDEX_FAILED' ? 'text-red-600' : 'text-neutral'}`}>
+                  <p className={`font-semibold ${selectedSourceDetail.source.indexing_status === 'INDEXED' ? 'text-emerald-600' : selectedSourceDetail.source.indexing_status === 'INDEX_FAILED' ? 'text-amber-600' : 'text-neutral'}`}>
                     {selectedSourceDetail.source.indexing_status || (selectedSourceDetail.source.is_active ? 'INDEXED' : 'NOT_INDEXED')}
                   </p>
                 </div>
@@ -2092,19 +2266,19 @@ export const AdminKBTab: React.FC = () => {
 
               {/* Section 2: Detailed Failure Diagnostics */}
               {(selectedSourceDetail.source.processing_status === 'DOWNLOAD_FAILED' || selectedSourceDetail.source.failure_category || selectedSourceDetail.source.error_message) && (
-                <div className="bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800 rounded-xl p-3.5 space-y-2">
-                  <h4 className="text-xs font-bold text-red-700 dark:text-red-300 uppercase tracking-wider flex items-center gap-1.5">
-                    <AlertCircle className="w-4 h-4 shrink-0" />
-                    Download & Ingestion Diagnostics
+                <div className="bg-surface-inactive border border-border rounded-xl p-3.5 space-y-2">
+                  <h4 className="text-xs font-bold text-secondary uppercase tracking-wider flex items-center gap-1.5">
+                    <Info className="w-4 h-4 shrink-0 text-neutral" />
+                    Technical Source &amp; Ingestion Diagnostics
                   </h4>
                   <div className="grid grid-cols-2 gap-2 text-xs">
                     <div>
-                      <span className="text-neutral font-medium">Failure Category:</span>{' '}
-                      <span className="font-mono font-bold text-red-700 dark:text-red-300">{selectedSourceDetail.source.failure_category || 'N/A'}</span>
+                      <span className="text-neutral font-medium">Diagnostic Category:</span>{' '}
+                      <span className="font-mono font-bold text-primary">{selectedSourceDetail.source.failure_category || 'N/A'}</span>
                     </div>
                     <div>
                       <span className="text-neutral font-medium">HTTP Status:</span>{' '}
-                      <span className="font-mono font-bold text-red-700 dark:text-red-300">{selectedSourceDetail.source.http_status ? `${selectedSourceDetail.source.http_status}` : 'N/A'}</span>
+                      <span className="font-mono font-bold text-primary">{selectedSourceDetail.source.http_status ? `${selectedSourceDetail.source.http_status}` : 'N/A'}</span>
                     </div>
                     <div>
                       <span className="text-neutral font-medium">Attempts:</span>{' '}
@@ -2116,7 +2290,7 @@ export const AdminKBTab: React.FC = () => {
                     </div>
                   </div>
                   {selectedSourceDetail.source.error_message && (
-                    <div className="text-xs text-red-700 dark:text-red-300 bg-canvas/80 p-2 rounded-lg font-mono break-all border border-red-200 dark:border-red-900/40">
+                    <div className="text-xs text-secondary bg-canvas p-2 rounded-lg font-mono break-all border border-border">
                       {selectedSourceDetail.source.error_message}
                     </div>
                   )}

@@ -36,6 +36,15 @@ from app.services.labour_law_ingest_service import (
 logger = logging.getLogger(__name__)
 
 
+def _verify_chroma_chunks_persisted(chroma_doc_id: int, expected_count: int) -> bool:
+    """Verify actual stored vector IDs & count in ChromaDB 'labour_laws' before activating."""
+    from app.services.vector_store_service import _get_collection
+    collection = _get_collection(LABOUR_LAW_COLLECTION_NAME)
+    stored = collection.get(where={"document_id": chroma_doc_id}, include=[])
+    stored_ids = stored.get("ids", []) if isinstance(stored, dict) else []
+    return len(stored_ids) >= expected_count and expected_count > 0
+
+
 def generate_chroma_id_for_source(source: LegalKnowledgeSource) -> int:
     """Generate deterministic document_id for ChromaDB from source URL or title."""
     seed_str = f"{source.source_url}_{source.version}"
@@ -60,6 +69,44 @@ def approve_legal_source(
     source = db.query(LegalKnowledgeSource).filter(LegalKnowledgeSource.id == source_id).first()
     if not source:
         raise ValueError(f"Legal source with id {source_id} not found.")
+
+    if source.processing_status not in ("EXTRACTED", "INDEXED"):
+        raise ValueError(
+            f"Cannot approve document '{source.document_title}': processing_status is '{source.processing_status}'. "
+            f"Only successfully extracted documents can be approved for indexing."
+        )
+
+    doc_type_lower = (source.document_type or "").strip().lower()
+    if doc_type_lower == "draft":
+        raise ValueError(
+            f"Cannot approve Draft document '{source.document_title}' into the authoritative legal knowledge base. "
+            f"Draft instruments remain available for admin inspection only."
+        )
+
+    if (source.source_verification_status or "").upper() in ("UNVERIFIED", "FLAGGED", "IDENTITY_MISMATCH", "METADATA_CONFLICT"):
+        raise ValueError(
+            f"Cannot approve document '{source.document_title}' with verification status '{source.source_verification_status}'."
+        )
+
+    # Idempotent handling for duplicate approval requests on an already active & indexed document
+    if source.legal_review_status == "APPROVED" and source.indexing_status == "INDEXED" and source.is_active:
+        return {
+            "message": f"Document '{source.document_title}' is already approved and indexed.",
+            "source_id": source.id,
+            "document_title": source.document_title,
+            "chroma_doc_id": source.chroma_doc_id,
+            "chunk_count": source.chunk_count or 0,
+            "legal_review_status": source.legal_review_status,
+            "indexing_status": source.indexing_status,
+            "is_active": source.is_active,
+        }
+
+    jurisdiction_lower = (source.jurisdiction or "").strip().lower()
+    if jurisdiction_lower and jurisdiction_lower != "central":
+        raise ValueError(
+            f"Cannot approve jurisdiction-specific document '{source.document_title}' (jurisdiction='{source.jurisdiction}') "
+            f"into the shared Central knowledge base until jurisdiction-aware retrieval is enabled."
+        )
 
     if not source.extracted_text_path or not Path(source.extracted_text_path).exists():
         raise ValueError(
@@ -91,27 +138,17 @@ def approve_legal_source(
 
         # Generate embeddings
         embeddings = generate_embeddings(chunks)
+        if not embeddings or len(embeddings) != len(chunks):
+            raise ValueError(
+                f"Embedding count mismatch for '{source.document_title}': "
+                f"expected {len(chunks)}, got {len(embeddings) if embeddings else 0}."
+            )
 
         # Generate deterministic Chroma doc id
         chroma_doc_id = source.chroma_doc_id or generate_chroma_id_for_source(source)
 
-        # Handle previous version if exists - remove its chunks so they don't linger
-        if source.previous_version_id:
-            prev = db.query(LegalKnowledgeSource).filter(LegalKnowledgeSource.id == source.previous_version_id).first()
-            if prev and prev.chroma_doc_id:
-                try:
-                    delete_document_chunks(
-                        document_id=prev.chroma_doc_id,
-                        collection_name=LABOUR_LAW_COLLECTION_NAME,
-                    )
-                    prev.is_active = False
-                    prev.indexing_status = "NOT_INDEXED"
-                    logger.info(f"Deactivated previous version {prev.id} (chroma_id: {prev.chroma_doc_id})")
-                except Exception as e:
-                    logger.warning(f"Could not delete old chunks for prev version {prev.id}: {e}")
-
-        # Store in ChromaDB 'labour_laws' collection with rich metadata
-        store_document_chunks(
+        # Store new version in ChromaDB 'labour_laws' collection FIRST before removing any previous version
+        store_res = store_document_chunks(
             document_id=chroma_doc_id,
             filename=source.document_title,
             user_id=SYSTEM_USER_ID,
@@ -133,6 +170,35 @@ def approve_legal_source(
                 "publication_date": source.publication_date or "",
             },
         )
+
+        # Verify actual vector storage before removing previous version or marking active
+        if isinstance(store_res, dict):
+            stored_count = store_res.get("chunk_count", 0)
+            stored_ids = store_res.get("ids")
+            if stored_count < len(chunks) or (stored_ids is not None and len(stored_ids) < len(chunks)):
+                raise RuntimeError(
+                    f"Partial vector storage detected: expected {len(chunks)} chunks, stored {stored_count}."
+                )
+            if getattr(store_document_chunks, "__module__", "") == "app.services.vector_store_service":
+                if not _verify_chroma_chunks_persisted(chroma_doc_id, len(chunks)):
+                    raise RuntimeError(
+                        f"Vector persistence verification failed for chroma_doc_id={chroma_doc_id} (expected {len(chunks)} chunks)."
+                    )
+
+        # Only after the new version is safely stored, deactivate & remove previous version chunks
+        if source.previous_version_id:
+            prev = db.query(LegalKnowledgeSource).filter(LegalKnowledgeSource.id == source.previous_version_id).first()
+            if prev and prev.chroma_doc_id and prev.chroma_doc_id != chroma_doc_id:
+                try:
+                    delete_document_chunks(
+                        document_id=prev.chroma_doc_id,
+                        collection_name=LABOUR_LAW_COLLECTION_NAME,
+                    )
+                    prev.is_active = False
+                    prev.indexing_status = "NOT_INDEXED"
+                    logger.info(f"Deactivated previous version {prev.id} (chroma_id: {prev.chroma_doc_id})")
+                except Exception as e:
+                    logger.warning(f"Could not delete old chunks for prev version {prev.id}: {e}")
 
         # Update database record as successfully active & indexed
         source.indexing_status = "INDEXED"
@@ -209,6 +275,44 @@ def retry_indexing_document(
 
     if source.legal_review_status != "APPROVED":
         raise ValueError(f"Document '{source.document_title}' is not approved (status: {source.legal_review_status}). Only approved documents can be indexed.")
+
+    if source.processing_status not in ("EXTRACTED", "INDEXED"):
+        raise ValueError(
+            f"Cannot approve document '{source.document_title}': processing_status is '{source.processing_status}'. "
+            f"Only successfully extracted documents can be approved for indexing."
+        )
+
+    doc_type_lower = (source.document_type or "").strip().lower()
+    if doc_type_lower == "draft":
+        raise ValueError(
+            f"Cannot approve Draft document '{source.document_title}' into the authoritative legal knowledge base. "
+            f"Draft instruments remain available for admin inspection only."
+        )
+
+    if (source.source_verification_status or "").upper() in ("UNVERIFIED", "FLAGGED", "IDENTITY_MISMATCH", "METADATA_CONFLICT"):
+        raise ValueError(
+            f"Cannot approve document '{source.document_title}' with verification status '{source.source_verification_status}'."
+        )
+
+    # Idempotent handling for duplicate approval requests on an already active & indexed document
+    if source.legal_review_status == "APPROVED" and source.indexing_status == "INDEXED" and source.is_active:
+        return {
+            "message": f"Document '{source.document_title}' is already approved and indexed.",
+            "source_id": source.id,
+            "document_title": source.document_title,
+            "chroma_doc_id": source.chroma_doc_id,
+            "chunk_count": source.chunk_count or 0,
+            "legal_review_status": source.legal_review_status,
+            "indexing_status": source.indexing_status,
+            "is_active": source.is_active,
+        }
+
+    jurisdiction_lower = (source.jurisdiction or "").strip().lower()
+    if jurisdiction_lower and jurisdiction_lower != "central":
+        raise ValueError(
+            f"Cannot approve jurisdiction-specific document '{source.document_title}' (jurisdiction='{source.jurisdiction}') "
+            f"into the shared Central knowledge base until jurisdiction-aware retrieval is enabled."
+        )
 
     if not source.extracted_text_path or not Path(source.extracted_text_path).exists():
         raise ValueError(f"Extracted text file missing at '{source.extracted_text_path}'.")

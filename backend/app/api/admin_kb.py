@@ -34,6 +34,8 @@ from app.services.legal_discovery_service import (
     AUTOMATED_LEGAL_EXTRACTED_DIR,
     run_legal_discovery,
     sync_bundled_registry_into_db,
+    sync_disabled_seeds_into_db,
+    find_configured_seed_for_record,
     ingest_single_official_document,
     compute_sha256,
     sanitize_filename,
@@ -330,6 +332,7 @@ def get_legal_sources(
     Automatically syncs bundled sources on initial read if needed.
     """
     sync_bundled_registry_into_db(db)
+    sync_disabled_seeds_into_db(db)
 
     query = db.query(LegalKnowledgeSource)
 
@@ -339,6 +342,9 @@ def get_legal_sources(
         query = query.filter(LegalKnowledgeSource.document_type == document_type)
     if legal_review_status and legal_review_status.lower() != "all":
         query = query.filter(LegalKnowledgeSource.legal_review_status == legal_review_status)
+        # Failed or unextracted downloads must not appear as review-ready in the PENDING_REVIEW queue
+        if legal_review_status == "PENDING_REVIEW" and not processing_status:
+            query = query.filter(LegalKnowledgeSource.processing_status == "EXTRACTED")
     if processing_status and processing_status.lower() != "all":
         query = query.filter(LegalKnowledgeSource.processing_status == processing_status)
     if indexing_status and indexing_status.lower() != "all":
@@ -558,9 +564,26 @@ def retry_source_download(
     if not source.source_url:
         raise HTTPException(status_code=400, detail="Source has no external URL to download.")
 
+    match = find_configured_seed_for_record(source.document_title, source.source_url)
+    target_url = source.source_url
+    if match:
+        seed_cfg, _ = match
+        if seed_cfg.get("enabled") is False or source.failure_category == "AUTOMATIC_RETRIEVAL_DISABLED":
+            raise HTTPException(
+                status_code=400,
+                detail=(
+                    f"Automatic retrieval is disabled for '{source.document_title}' because its official "
+                    f"document identity could not be verified. Use Manual Upload if you have an authentic PDF."
+                ),
+            )
+        if seed_cfg.get("url") and seed_cfg["url"] != source.source_url:
+            target_url = seed_cfg["url"]
+            source.source_url = target_url
+            db.commit()
+
     res = ingest_single_official_document(
         db=db,
-        url=source.source_url,
+        url=target_url,
         title=source.document_title,
         source_name=source.source_name,
         jurisdiction=source.jurisdiction,

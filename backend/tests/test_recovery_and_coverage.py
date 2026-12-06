@@ -191,3 +191,211 @@ def test_maintenance_cycle_trigger(client, admin_headers, db):
     data = response.json()
     assert data["status"] == "COMPLETED"
     assert "job_id" in data
+
+
+# -----------------------------------------------------------------------------
+# Phase 1A Regression Tests: Downloader Security, HTML Resolution & Coverage
+# -----------------------------------------------------------------------------
+
+def test_safe_fetch_rejects_private_ips_and_non_https():
+    from app.services.legal_recovery_service import safe_fetch_document
+
+    for bad_url in [
+        "http://labour.gov.in/file.pdf",
+        "https://127.0.0.1/secret.pdf",
+        "https://10.0.0.1/internal.pdf",
+        "https://172.16.0.5/internal.pdf",
+        "https://192.168.1.1/router.pdf",
+        "https://[::1]/loopback.pdf",
+        "https://evil.example.com/fake.pdf",
+    ]:
+        res = safe_fetch_document(bad_url)
+        assert res.success is False
+        assert res.failure_category in ("UNSUPPORTED_SCHEME", "UNAPPROVED_DOMAIN", "SSRF_BLOCKED")
+
+
+def test_safe_fetch_blocks_redirect_to_unapproved_or_private_target():
+    from unittest.mock import MagicMock
+    from app.services.legal_recovery_service import safe_fetch_document
+
+    mock_resp = MagicMock()
+    mock_resp.status = 302
+    mock_resp.getheader.side_effect = lambda k: "https://127.0.0.1/admin" if k == "Location" else ""
+
+    mock_conn = MagicMock()
+    mock_conn.getresponse.return_value = mock_resp
+
+    with patch("app.services.legal_recovery_service._resolve_and_validate_host", return_value=(True, "164.100.1.1", None, None)), \
+         patch("app.services.legal_recovery_service._PinnedHTTPSConnection", return_value=mock_conn):
+        res = safe_fetch_document("https://labour.gov.in/redirect.pdf")
+
+    assert res.success is False
+    assert res.failure_category == "UNAPPROVED_DOMAIN"
+
+
+def test_safe_fetch_rejects_oversized_download():
+    from unittest.mock import MagicMock
+    from app.services.legal_recovery_service import safe_fetch_document
+
+    mock_resp = MagicMock()
+    mock_resp.status = 200
+    mock_resp.getheader.side_effect = lambda k: "999999999" if k == "Content-Length" else "application/pdf"
+
+    mock_conn = MagicMock()
+    mock_conn.getresponse.return_value = mock_resp
+
+    with patch("app.services.legal_recovery_service._resolve_and_validate_host", return_value=(True, "164.100.1.1", None, None)), \
+         patch("app.services.legal_recovery_service._PinnedHTTPSConnection", return_value=mock_conn):
+        res = safe_fetch_document("https://labour.gov.in/huge.pdf", max_bytes=1024)
+
+    assert res.success is False
+    assert res.failure_category == "FILE_TOO_LARGE"
+
+
+def test_html_landing_page_resolves_indiacode_bitstream_and_rejects_unrelated():
+    from app.services.legal_recovery_service import FetchResult, resolve_html_landing_page_pdf
+
+    html = b"""
+    <html><body>
+      <a href="/bitstream/123456789/1487/1/payment_of_gratuity_act_1972.pdf">Payment of Gratuity Act 1972 PDF</a>
+      <a href="https://labour.gov.in/unrelated_annual_report_2010.pdf">Annual Report</a>
+    </body></html>
+    """
+    import fitz
+    doc = fitz.open()
+    p = doc.new_page()
+    p.insert_text((72, 72), "THE PAYMENT OF GRATUITY ACT, 1972 ACT NO. 39 OF 1972")
+    valid_pdf = doc.tobytes()
+
+    def fake_fetcher(url):
+        if "payment_of_gratuity_act_1972.pdf" in url:
+            return FetchResult(success=True, content_bytes=valid_pdf, http_status=200, final_url=url)
+        return FetchResult(success=False, error_message="Not found", http_status=404)
+
+    res = resolve_html_landing_page_pdf(
+        landing_url="https://www.indiacode.nic.in/handle/123456789/1487",
+        html_bytes=html,
+        title="The Payment of Gratuity Act, 1972 (Act No. 39 of 1972)",
+        jurisdiction="Central",
+        document_type="Act",
+        fetcher=fake_fetcher,
+    )
+    assert res.success is True
+    assert res.content_bytes == valid_pdf
+    assert "bitstream" in (res.candidate_url or "")
+
+
+def test_coverage_does_not_count_download_failed_or_draft_as_covered(db):
+    from app.models.legal_coverage import LegalCoverageRequirement
+    from app.models.legal_source import LegalKnowledgeSource
+    from app.services.legal_coverage_service import sync_and_get_coverage_catalogue
+
+    failed_src = LegalKnowledgeSource(
+        source_url="https://indiacode.nic.in/handle/123456789/1487",
+        source_name="India Code",
+        source_verification_status="OFFICIAL_DOMAIN",
+        document_title="The Payment of Gratuity Act, 1972",
+        jurisdiction="Central",
+        document_type="Act",
+        content_hash="FAILED",
+        processing_status="DOWNLOAD_FAILED",
+        legal_review_status="PENDING_REVIEW",
+        indexing_status="NOT_INDEXED",
+        is_active=False,
+    )
+    req = LegalCoverageRequirement(
+        compliance_topic="Social Security & Welfare",
+        title="The Payment of Gratuity Act, 1972",
+        instrument_type="Act",
+        jurisdiction="Central",
+        issuing_authority="Parliament of India",
+        is_mandatory=True,
+    )
+    db.add_all([failed_src, req])
+    db.commit()
+
+    overview = sync_and_get_coverage_catalogue(db)
+    assert overview["covered_count"] == 0
+    assert overview["download_failed_count"] == 1
+    assert overview["topics"]["Social Security & Welfare"][0]["status"] == "DOWNLOAD_FAILED"
+
+
+def test_pdf_identity_verification_rejects_unrelated_pdf():
+    """verify_pdf_document_identity must reject a real PDF whose text belongs to an unrelated Act."""
+    import fitz
+    from app.services.legal_recovery_service import verify_pdf_document_identity
+
+    doc = fitz.open()
+    page = doc.new_page()
+    page.insert_text((72, 72), "THE CODE ON WAGES, 2019 NO. 29 OF 2019 An Act to amend laws relating to wages.")
+    wages_pdf = doc.tobytes()
+
+    ok_match, _ = verify_pdf_document_identity(
+        wages_pdf, expected_title="The Code on Wages, 2019 (Act No. 29 of 2019)", expected_doc_type="Act", expected_jurisdiction="Central"
+    )
+    ok_mismatch, reason = verify_pdf_document_identity(
+        wages_pdf, expected_title="Industrial Relations (Central) Rules, 2026", expected_doc_type="Rules", expected_jurisdiction="Central"
+    )
+    assert ok_match is True
+    assert ok_mismatch is False
+    assert "mismatch" in reason.lower()
+
+
+def test_extensionless_pdf_endpoint_detected_as_valid_pdf(db, tmp_path):
+    """Valid PDFs served from URLs without .pdf extension (e.g. India Code API bitstreams) must succeed."""
+    import fitz
+    from app.services.legal_discovery_service import process_seed_document
+
+    doc = fitz.open()
+    page = doc.new_page()
+    page.insert_text((72, 72), "The Code on Social Security, 2020 (ACT NO. 36 OF 2020) IndiaCode")
+    ss_pdf = doc.tobytes()
+
+    seed = {
+        "url": "https://indiacode.gov.in/server/api/core/bitstreams/0d5654a4-6119-4ef2-98d5-2a2fecd979dc/content",
+        "title": "The Code on Social Security, 2020 (Act No. 36 of 2020)",
+        "document_type": "Consolidated Legislation",
+        "jurisdiction": "Central",
+    }
+    with patch("app.services.legal_discovery_service.extract_text_from_pdf") as mock_extract:
+        mock_extract.return_value = (str(tmp_path / "ss.txt"), 113, "TEXT_EXTRACTED", 113, 0, 0.5)
+        res = process_seed_document(seed, {"name": "India Code", "jurisdiction": "Central"}, db, download_fn=lambda u: ss_pdf)
+
+    assert res["status"] == "NEW"
+    assert res["processing_status"] == "EXTRACTED"
+
+
+def test_scanned_pdf_triggers_ocr_identity_verification():
+    """Scanned image-only PDFs must invoke ocr_page to verify actual document identity."""
+    import fitz
+    from PIL import Image
+    import io
+    from app.services.legal_recovery_service import verify_pdf_document_identity
+
+    # Create a real 1-page PDF containing an embedded image and zero digital text
+    img_buf = io.BytesIO()
+    Image.new("RGB", (100, 100), color="white").save(img_buf, format="PNG")
+    doc = fitz.open()
+    page = doc.new_page()
+    page.insert_image(fitz.Rect(10, 10, 90, 90), stream=img_buf.getvalue())
+    scanned_pdf = doc.tobytes()
+
+    with patch("app.services.ocr_service.ocr_page", return_value="OFFICE OF THE COMMISSIONER LABOUR DELHI MINIMUM WAGES DEARNESS ALLOWANCE ORDER 2025") as mock_ocr:
+        ok, msg = verify_pdf_document_identity(
+            scanned_pdf,
+            expected_title="Revision of Dearness Allowance and Minimum Wages in Delhi",
+            expected_doc_type="Notification",
+            expected_jurisdiction="State - Delhi",
+        )
+    assert ok is True
+    mock_ocr.assert_called_once()
+
+    with patch("app.services.ocr_service.ocr_page", return_value="COMPLETELY UNRELATED MUNICIPAL TAX RECEIPT 2020"):
+        ok_bad, reason = verify_pdf_document_identity(
+            scanned_pdf,
+            expected_title="Revision of Dearness Allowance and Minimum Wages in Delhi",
+            expected_doc_type="Notification",
+            expected_jurisdiction="State - Delhi",
+        )
+    assert ok_bad is False
+    assert "mismatch" in reason.lower()

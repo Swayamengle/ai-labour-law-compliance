@@ -8,6 +8,15 @@
     "page_count": 69,
     "sha256": "39fd8e7c94ea7515c285f1a5e35fe77697adce4a0f557fe0f1393bb82d9b91aa"
   },
+  "Code on Wages, 2019": {
+    "chunk_count": 1,
+    "document_id": 9972866,
+    "extraction_status": "TEXT_EXTRACTED",
+    "filename": "Code on Wages, 2019",
+    "ingested_at": "2026-12-06T10:43:19.913107+00:00",
+    "page_count": 0,
+    "sha256": "idempotent_hash"
+  },
   "Industrial Relations (Central) Rules, 2026.pdf": {
     "chunk_count": 320,
     "document_id": 9325372,
@@ -85,7 +94,7 @@
     "document_id": 9651294,
     "extraction_status": "TEXT_EXTRACTED",
     "filename": "test.pdf",
-    "ingested_at": "2026-10-13T10:08:40.555179+00:00",
+    "ingested_at": "2026-12-06T10:43:15.334519+00:00",
     "page_count": 5,
     "sha256": "mock_hash_123456"
   }

@@ -51,23 +51,94 @@ def set_custom_downloader(downloader: Optional[Callable[[str], bytes]]) -> None:
 
 
 def default_download_bytes(url: str, timeout: int = 15) -> bytes:
-    """Download bytes from URL using safe network client with browser user agent, certifi CA, and NIC fallback."""
+    """Download bytes from an approved HTTPS official URL without masking failures with local files."""
     if _custom_downloader is not None:
         return _custom_downloader(url)
 
-    # Check if a matching bundled file exists locally (offline fallback)
-    local_match = find_local_bundled_pdf_for_url(url)
-    if local_match and local_match.exists():
-        with open(local_match, "rb") as f:
-            return f.read()
+    from app.services.legal_recovery_service import safe_fetch_document
+    res = safe_fetch_document(url, timeout=timeout)
+    if not res.success or res.content_bytes is None:
+        raise DownloadFetchError(
+            message=res.error_message or "Failed to download legal document.",
+            http_status=res.http_status,
+            failure_category=res.failure_category or "NETWORK_ERROR",
+            final_url=res.final_url or url,
+            content_type=res.content_type,
+        )
+    return res.content_bytes
 
-    from app.services.legal_recovery_service import safe_fetch_bytes
-    success, data, err, status = safe_fetch_bytes(url, timeout=timeout)
-    if not success or data is None:
-        if status is not None:
-            raise urllib.error.HTTPError(url, status, err or f"HTTP {status}", {}, None)
-        raise urllib.error.URLError(err or "Failed to download legal document.")
-    return data
+
+class DownloadFetchError(Exception):
+    """Structured download error preserving HTTP status and failure category."""
+
+    def __init__(
+        self,
+        message: str,
+        http_status: Optional[int] = None,
+        failure_category: str = "NETWORK_ERROR",
+        final_url: Optional[str] = None,
+        content_type: Optional[str] = None,
+    ):
+        super().__init__(message)
+        self.http_status = http_status
+        self.failure_category = failure_category
+        self.final_url = final_url
+        self.content_type = content_type
+
+
+def _classify_download_exception(exc: Exception) -> Tuple[Optional[int], str, str]:
+    """Classify download exception using structured types/codes rather than fragile substring matching."""
+    import socket
+    import ssl
+
+    if isinstance(exc, DownloadFetchError):
+        return exc.http_status, exc.failure_category, str(exc)
+
+    if isinstance(exc, urllib.error.HTTPError):
+        from app.services.legal_recovery_service import classify_http_status
+        return exc.code, classify_http_status(exc.code), f"HTTP Error {exc.code}: {exc.reason}"
+
+    if isinstance(exc, (ssl.SSLCertVerificationError, ssl.SSLError)):
+        return None, "SSL_CERTIFICATE_ERROR", str(exc)
+
+    if isinstance(exc, socket.gaierror):
+        return None, "DNS_RESOLUTION_ERROR", str(exc)
+
+    if isinstance(exc, (socket.timeout, TimeoutError)):
+        return None, "TIMEOUT_ERROR", str(exc)
+
+    if isinstance(exc, ConnectionError):
+        return None, "CONNECTION_ERROR", str(exc)
+
+    if isinstance(exc, urllib.error.URLError):
+        reason = exc.reason
+        if isinstance(reason, (ssl.SSLCertVerificationError, ssl.SSLError)):
+            return None, "SSL_CERTIFICATE_ERROR", str(reason)
+        if isinstance(reason, socket.gaierror):
+            return None, "DNS_RESOLUTION_ERROR", str(reason)
+        if isinstance(reason, (socket.timeout, TimeoutError)):
+            return None, "TIMEOUT_ERROR", str(reason)
+        if isinstance(reason, ConnectionError):
+            return None, "CONNECTION_ERROR", str(reason)
+        reason_str = str(reason)
+        if "CERTIFICATE_VERIFY_FAILED" in reason_str or "SSL" in reason_str.upper():
+            return None, "SSL_CERTIFICATE_ERROR", reason_str
+        if "timed out" in reason_str.lower():
+            return None, "TIMEOUT_ERROR", reason_str
+        return None, "NETWORK_ERROR", reason_str
+
+    err_str = str(exc)
+    if "404" in err_str and "HTTP" in err_str:
+        return 404, "HTTP_404_NOT_FOUND", err_str
+    if "403" in err_str and "HTTP" in err_str:
+        return 403, "HTTP_403_FORBIDDEN", err_str
+    if "429" in err_str and "HTTP" in err_str:
+        return 429, "HTTP_429_TOO_MANY_REQUESTS", err_str
+    if "CERTIFICATE_VERIFY_FAILED" in err_str:
+        return None, "SSL_CERTIFICATE_ERROR", err_str
+    if "timed out" in err_str.lower():
+        return None, "TIMEOUT_ERROR", err_str
+    return getattr(exc, "code", None), "NETWORK_ERROR", err_str
 
 
 def find_local_bundled_pdf_for_url(url: str) -> Optional[Path]:
@@ -259,30 +330,17 @@ def process_seed_document(
     recovered = False
     recovery_notes = None
     alternative_url = None
+    verification_status = "OFFICIAL_DOMAIN"
+    resolved_final_url = url
     content_bytes = None
     now = datetime.now(timezone.utc)
 
-    # 1. Download document content
+    # 1. Download document content from live official URL
     try:
         content_bytes = download_fn(url)
     except Exception as e:
         logger.error(f"Failed to download legal document from '{url}': {e}")
-        http_status = getattr(e, "code", None)
-        err_str = str(e)
-        if "404" in err_str:
-            fail_cat = "HTTP_404_NOT_FOUND"
-        elif "403" in err_str:
-            fail_cat = "HTTP_403_FORBIDDEN"
-        elif "429" in err_str:
-            fail_cat = "HTTP_429_TOO_MANY_REQUESTS"
-        elif "50" in err_str:
-            fail_cat = "HTTP_SERVER_ERROR"
-        elif "CERTIFICATE_VERIFY_FAILED" in err_str or "SSL" in err_str:
-            fail_cat = "SSL_CERTIFICATE_ERROR"
-        elif "timed out" in err_str.lower() or "timeout" in err_str.lower():
-            fail_cat = "TIMEOUT_ERROR"
-        else:
-            fail_cat = "NETWORK_ERROR"
+        http_status, fail_cat, err_str = _classify_download_exception(e)
 
         # Attempt Alternative-Source Recovery
         from app.services.legal_recovery_service import recover_from_alternative_official_source
@@ -296,8 +354,14 @@ def process_seed_document(
         if recovery.success and recovery.content_bytes:
             content_bytes = recovery.content_bytes
             alternative_url = recovery.candidate_url
+            resolved_final_url = recovery.resolved_url or url
             recovery_notes = recovery.provenance_notes
             recovered = True
+            verification_status = (
+                "RECOVERED_BUNDLED_LOCAL"
+                if (alternative_url or "").startswith("local://")
+                else "RECOVERED_ALTERNATIVE"
+            )
         else:
             existing = db.query(LegalKnowledgeSource).filter(LegalKnowledgeSource.source_url == url).first()
             upload_hint = "Download failed and alternative recovery found no match. Use Manual Upload to supply this document."
@@ -318,7 +382,7 @@ def process_seed_document(
                     processing_status="DOWNLOAD_FAILED",
                     legal_review_status="PENDING_REVIEW",
                     indexing_status="NOT_INDEXED",
-                    error_message=f"Download failed: {err_str}",
+                    error_message=f"Download failed ({fail_cat}): {err_str}",
                     http_status=http_status,
                     failure_category=fail_cat,
                     download_attempts=1,
@@ -331,7 +395,7 @@ def process_seed_document(
                 return {"status": "FAILED", "title": title, "url": url, "error": err_str, "failure_category": fail_cat}
             else:
                 existing.processing_status = "DOWNLOAD_FAILED"
-                existing.error_message = f"Download failed: {err_str}"
+                existing.error_message = f"Download failed ({fail_cat}): {err_str}"
                 existing.http_status = http_status
                 existing.failure_category = fail_cat
                 existing.download_attempts = (existing.download_attempts or 0) + 1
@@ -342,68 +406,147 @@ def process_seed_document(
                 db.commit()
                 return {"status": "FAILED", "title": title, "url": url, "error": err_str, "failure_category": fail_cat}
 
-    # 2. Content validation check: ensure genuine PDF, reject HTML error pages
+    # 2. Content validation check & bounded HTML landing-page resolution (e.g. India Code)
     is_valid_pdf, validation_reason = is_valid_pdf_payload(content_bytes)
     if not is_valid_pdf and not recovered:
-        logger.warning(f"Payload from '{url}' failed PDF check: {validation_reason}. Attempting alternative recovery...")
-        from app.services.legal_recovery_service import recover_from_alternative_official_source
-        recovery = recover_from_alternative_official_source(
-            title=title,
-            jurisdiction=jurisdiction,
-            document_type=doc_type,
-            failed_url=url,
-            db=db,
+        from app.services.legal_recovery_service import (
+            is_html_payload,
+            resolve_html_landing_page_pdf,
+            recover_from_alternative_official_source,
         )
-        if recovery.success and recovery.content_bytes:
-            content_bytes = recovery.content_bytes
-            alternative_url = recovery.candidate_url
-            recovery_notes = recovery.provenance_notes
-            recovered = True
-            is_valid_pdf = True
-        else:
-            err_msg = f"Invalid document: {validation_reason}"
-            existing = db.query(LegalKnowledgeSource).filter(LegalKnowledgeSource.source_url == url).first()
-            fail_cat = "HTML_ERROR_PAGE" if "html" in validation_reason.lower() else "INVALID_PDF_PAYLOAD"
-            upload_hint = "Downloaded payload is not a valid PDF. Use Manual Upload to supply this document."
-            if not existing:
-                failed_record = LegalKnowledgeSource(
-                    source_url=url,
-                    resolved_url=url,
-                    source_name=source_name,
-                    source_type=source_type,
-                    source_verification_status="OFFICIAL_DOMAIN",
-                    document_title=title,
-                    jurisdiction=jurisdiction,
-                    document_type=doc_type,
-                    publication_date=pub_date,
-                    effective_date=eff_date,
-                    content_hash="INVALID",
-                    repository_id=repository_id,
-                    processing_status="DOWNLOAD_FAILED",
-                    legal_review_status="PENDING_REVIEW",
-                    indexing_status="NOT_INDEXED",
-                    error_message=err_msg,
-                    http_status=200,
-                    failure_category=fail_cat,
-                    download_attempts=1,
-                    last_attempted_at=now,
-                    upload_reason=upload_hint,
-                    is_active=False,
+        if is_html_payload(content_bytes):
+            logger.info(f"URL '{url}' returned an HTML landing page; attempting bounded PDF link resolution...")
+            landing_res = resolve_html_landing_page_pdf(
+                landing_url=url,
+                html_bytes=content_bytes,
+                title=title,
+                jurisdiction=jurisdiction,
+                document_type=doc_type,
+            )
+            if landing_res.success and landing_res.content_bytes:
+                content_bytes = landing_res.content_bytes
+                resolved_final_url = landing_res.resolved_url or landing_res.candidate_url or url
+                recovery_notes = landing_res.provenance_notes
+                is_valid_pdf = True
+
+        if not is_valid_pdf:
+            logger.warning(f"Payload from '{url}' failed PDF check: {validation_reason}. Attempting alternative recovery...")
+            recovery = recover_from_alternative_official_source(
+                title=title,
+                jurisdiction=jurisdiction,
+                document_type=doc_type,
+                failed_url=url,
+                db=db,
+            )
+            if recovery.success and recovery.content_bytes:
+                content_bytes = recovery.content_bytes
+                alternative_url = recovery.candidate_url
+                resolved_final_url = recovery.resolved_url or url
+                recovery_notes = recovery.provenance_notes
+                recovered = True
+                verification_status = (
+                    "RECOVERED_BUNDLED_LOCAL"
+                    if (alternative_url or "").startswith("local://")
+                    else "RECOVERED_ALTERNATIVE"
                 )
-                db.add(failed_record)
-                db.commit()
+                is_valid_pdf = True
             else:
-                existing.processing_status = "DOWNLOAD_FAILED"
-                existing.error_message = err_msg
-                existing.http_status = 200
-                existing.failure_category = fail_cat
-                existing.download_attempts = (existing.download_attempts or 0) + 1
-                existing.last_attempted_at = now
-                existing.upload_reason = upload_hint
-                existing.indexing_status = "NOT_INDEXED"
-                existing.is_active = False
-                db.commit()
-            return {"status": "FAILED", "title": title, "url": url, "error": err_msg, "failure_category": fail_cat}
+                err_msg = f"Invalid document: {validation_reason}"
+                existing = db.query(LegalKnowledgeSource).filter(LegalKnowledgeSource.source_url == url).first()
+                fail_cat = "HTML_ERROR_PAGE" if "html" in validation_reason.lower() else "INVALID_PDF_PAYLOAD"
+                upload_hint = "Downloaded payload is not a valid PDF. Use Manual Upload to supply this document."
+                if not existing:
+                    failed_record = LegalKnowledgeSource(
+                        source_url=url,
+                        resolved_url=url,
+                        source_name=source_name,
+                        source_type=source_type,
+                        source_verification_status="OFFICIAL_DOMAIN",
+                        document_title=title,
+                        jurisdiction=jurisdiction,
+                        document_type=doc_type,
+                        publication_date=pub_date,
+                        effective_date=eff_date,
+                        content_hash="INVALID",
+                        repository_id=repository_id,
+                        processing_status="DOWNLOAD_FAILED",
+                        legal_review_status="PENDING_REVIEW",
+                        indexing_status="NOT_INDEXED",
+                        error_message=err_msg,
+                        http_status=200,
+                        failure_category=fail_cat,
+                        download_attempts=1,
+                        last_attempted_at=now,
+                        upload_reason=upload_hint,
+                        is_active=False,
+                    )
+                    db.add(failed_record)
+                    db.commit()
+                else:
+                    existing.processing_status = "DOWNLOAD_FAILED"
+                    existing.error_message = err_msg
+                    existing.http_status = 200
+                    existing.failure_category = fail_cat
+                    existing.download_attempts = (existing.download_attempts or 0) + 1
+                    existing.last_attempted_at = now
+                    existing.upload_reason = upload_hint
+                    existing.indexing_status = "NOT_INDEXED"
+                    existing.is_active = False
+                    db.commit()
+                return {"status": "FAILED", "title": title, "url": url, "error": err_msg, "failure_category": fail_cat}
+
+    # 2b. Verify extracted PDF identity matches expected legal instrument
+    from app.services.legal_recovery_service import verify_pdf_document_identity
+    id_ok, id_reason = verify_pdf_document_identity(
+        content_bytes,
+        expected_title=title,
+        expected_doc_type=doc_type,
+        expected_jurisdiction=jurisdiction,
+    )
+    if not id_ok:
+        err_msg = f"Identity mismatch: {id_reason}"
+        existing = db.query(LegalKnowledgeSource).filter(LegalKnowledgeSource.source_url == url).first()
+        upload_hint = "Downloaded PDF does not match the expected legal instrument. Use Manual Upload to supply the verified document."
+        if not existing:
+            failed_record = LegalKnowledgeSource(
+                source_url=url,
+                resolved_url=resolved_final_url,
+                source_name=source_name,
+                source_type=source_type,
+                source_verification_status="IDENTITY_MISMATCH",
+                document_title=title,
+                jurisdiction=jurisdiction,
+                document_type=doc_type,
+                publication_date=pub_date,
+                effective_date=eff_date,
+                content_hash="IDENTITY_MISMATCH",
+                repository_id=repository_id,
+                processing_status="DOWNLOAD_FAILED",
+                legal_review_status="PENDING_REVIEW",
+                indexing_status="NOT_INDEXED",
+                error_message=err_msg,
+                http_status=200,
+                failure_category="IDENTITY_MISMATCH",
+                download_attempts=1,
+                last_attempted_at=now,
+                upload_reason=upload_hint,
+                is_active=False,
+            )
+            db.add(failed_record)
+            db.commit()
+        else:
+            existing.processing_status = "DOWNLOAD_FAILED"
+            existing.source_verification_status = "IDENTITY_MISMATCH"
+            existing.error_message = err_msg
+            existing.http_status = 200
+            existing.failure_category = "IDENTITY_MISMATCH"
+            existing.download_attempts = (existing.download_attempts or 0) + 1
+            existing.last_attempted_at = now
+            existing.upload_reason = upload_hint
+            existing.indexing_status = "NOT_INDEXED"
+            existing.is_active = False
+            db.commit()
+        return {"status": "FAILED", "title": title, "url": url, "error": err_msg, "failure_category": "IDENTITY_MISMATCH"}
 
     content_hash = compute_sha256(content_bytes)
     local_ref = f"doc_{sanitize_filename(title)[:50]}_{content_hash[:8]}"
@@ -539,9 +682,9 @@ def process_seed_document(
             existing_record.failure_category = None
             existing_record.last_attempted_at = now
             existing_record.alternative_source_url = alternative_url
-            existing_record.resolved_url = alternative_url or existing_record.resolved_url or url
-            existing_record.source_verification_status = "RECOVERED_ALTERNATIVE" if recovered else "OFFICIAL_DOMAIN"
-            if recovered:
+            existing_record.resolved_url = alternative_url or resolved_final_url or existing_record.resolved_url or url
+            existing_record.source_verification_status = verification_status
+            if recovered or recovery_notes:
                 existing_record.upload_reason = recovery_notes
             db.commit()
             return {
@@ -553,6 +696,49 @@ def process_seed_document(
                 "processing_status": existing_record.processing_status,
                 "legal_review_status": existing_record.legal_review_status,
             }
+
+    # 3b. Cross-URL duplicate detection by SHA-256 content_hash (Scenarios B, E, F)
+    # Ignore failed/rejected rows (Scenario F: failed or rejected duplicates never mark active or skip valid discovery)
+    cross_url_matches = (
+        db.query(LegalKnowledgeSource)
+        .filter(
+            LegalKnowledgeSource.content_hash == content_hash,
+            LegalKnowledgeSource.processing_status.in_(("EXTRACTED", "INDEXED")),
+            LegalKnowledgeSource.legal_review_status != "REJECTED",
+        )
+        .order_by(desc(LegalKnowledgeSource.is_active), desc(LegalKnowledgeSource.id))
+        .all()
+    )
+    if cross_url_matches:
+        canonical = cross_url_matches[0]
+        # Scenario E: Same hash with conflicting jurisdiction or document_type
+        same_juris = (canonical.jurisdiction or "").strip().lower() == (jurisdiction or "").strip().lower()
+        same_dtype = (canonical.document_type or "").strip().lower() == (doc_type or "").strip().lower()
+        if same_juris and same_dtype:
+            # Record alternative official URL provenance without duplicating DB/Chroma records
+            if not canonical.alternative_source_url and canonical.source_url != url:
+                canonical.alternative_source_url = url
+                db.commit()
+            logger.info(
+                f"Cross-URL duplicate detected for '{url}' -> matches existing source id={canonical.id} "
+                f"('{canonical.document_title}', hash={content_hash[:8]}). Skipping duplicate registration."
+            )
+            return {
+                "status": "SKIPPED",
+                "title": canonical.document_title,
+                "url": url,
+                "document_id": canonical.id,
+                "legal_review_status": canonical.legal_review_status,
+                "reason": "Cross-URL duplicate (identical SHA-256 content already registered)",
+            }
+        else:
+            # Scenario E: Conflicting metadata -> flag for admin inspection without auto-merging or activating
+            verification_status = "METADATA_CONFLICT"
+            recovery_notes = (
+                f"SHA-256 matches existing source id={canonical.id} ('{canonical.document_title}', "
+                f"jurisdiction='{canonical.jurisdiction}', type='{canonical.document_type}'), "
+                f"but discovered metadata differs (jurisdiction='{jurisdiction}', type='{doc_type}')."
+            )
 
     # 4. Fresh document (New URL)
     safe_name = sanitize_filename(f"{title}_v1")
@@ -584,10 +770,10 @@ def process_seed_document(
 
     record = LegalKnowledgeSource(
         source_url=url,
-        resolved_url=alternative_url or url,
+        resolved_url=alternative_url or resolved_final_url or url,
         source_name=source_name,
         source_type=source_type,
-        source_verification_status="RECOVERED_ALTERNATIVE" if recovered else "OFFICIAL_DOMAIN",
+        source_verification_status=verification_status,
         document_title=title,
         jurisdiction=jurisdiction,
         document_type=doc_type,
@@ -609,7 +795,7 @@ def process_seed_document(
         download_attempts=1,
         last_attempted_at=now,
         alternative_source_url=alternative_url,
-        upload_reason=recovery_notes if recovered else None,
+        upload_reason=recovery_notes,
         page_count=page_count,
         chunk_count=0,
         is_active=False,
@@ -666,6 +852,75 @@ def ingest_single_official_document(
     )
 
 
+def find_configured_seed_for_record(
+    title: str,
+    current_url: Optional[str] = None,
+) -> Optional[Tuple[Dict[str, Any], Dict[str, Any]]]:
+    """
+    Find the matching configured seed and source metadata in APPROVED_OFFICIAL_SOURCES
+    by exact URL first, then by normalized document title.
+    """
+    title_norm = (title or "").strip().lower()
+    for src in APPROVED_OFFICIAL_SOURCES:
+        sinfo = {"name": src["name"], "jurisdiction": src["jurisdiction"], "base_url": src["base_url"]}
+        for seed in src.get("seeds", []):
+            if current_url and seed.get("url") == current_url:
+                return seed, sinfo
+    for src in APPROVED_OFFICIAL_SOURCES:
+        sinfo = {"name": src["name"], "jurisdiction": src["jurisdiction"], "base_url": src["base_url"]}
+        for seed in src.get("seeds", []):
+            if (seed.get("title") or "").strip().lower() == title_norm:
+                return seed, sinfo
+    return None
+
+
+def sync_disabled_seeds_into_db(db: Session) -> int:
+    """
+    Synchronize disabled/speculative seeds from APPROVED_OFFICIAL_SOURCES with existing
+    PostgreSQL records so they are clearly marked AUTOMATIC_RETRIEVAL_DISABLED instead of
+    appearing as active retryable failures. Preserves historical records and manual upload.
+    """
+    disabled_titles = set()
+    disabled_urls = set()
+    for src in APPROVED_OFFICIAL_SOURCES:
+        for seed in src.get("seeds", []):
+            if seed.get("enabled") is False:
+                disabled_titles.add((seed.get("title") or "").strip().lower())
+                if seed.get("url"):
+                    disabled_urls.add(seed["url"])
+
+    if not disabled_titles and not disabled_urls:
+        return 0
+
+    candidates = db.query(LegalKnowledgeSource).filter(
+        LegalKnowledgeSource.processing_status == "DOWNLOAD_FAILED"
+    ).all()
+    updated = 0
+    for rec in candidates:
+        title_match = (rec.document_title or "").strip().lower() in disabled_titles
+        url_match = (rec.source_url or "") in disabled_urls
+        if title_match or url_match:
+            changed = False
+            if rec.failure_category != "AUTOMATIC_RETRIEVAL_DISABLED":
+                rec.failure_category = "AUTOMATIC_RETRIEVAL_DISABLED"
+                changed = True
+            if rec.source_verification_status != "UNVERIFIED_SEED":
+                rec.source_verification_status = "UNVERIFIED_SEED"
+                changed = True
+            disabled_msg = (
+                "Automatic retrieval disabled: speculative or unverified official source identity. "
+                "Historical failure preserved; use Manual Upload if an official PDF is verified."
+            )
+            if rec.error_message != disabled_msg:
+                rec.error_message = disabled_msg
+                changed = True
+            if changed:
+                updated += 1
+    if updated:
+        db.commit()
+    return updated
+
+
 def run_legal_discovery(
     db: Session,
     source_ids: Optional[List[str]] = None,
@@ -716,6 +971,13 @@ def run_legal_discovery(
         }
 
         for seed in seeds:
+            if seed.get("enabled") is False:
+                logger.info(
+                    "Skipping disabled/unverified seed '%s' (%s).",
+                    seed.get("title"),
+                    seed.get("url"),
+                )
+                continue
             stats["total_checked"] += 1
             res = process_seed_document(
                 seed=seed,

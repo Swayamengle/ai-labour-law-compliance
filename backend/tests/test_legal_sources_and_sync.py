@@ -407,6 +407,7 @@ def test_successful_indexing_produces_active_record(db, admin_user, tmp_path):
     source = LegalKnowledgeSource(
         source_url="https://indiacode.nic.in/mock/gratuity.pdf",
         source_name="India Code",
+        source_verification_status="OFFICIAL_DOMAIN",
         document_title="The Payment of Gratuity Act",
         jurisdiction="Central",
         document_type="Act",
@@ -451,6 +452,7 @@ def test_failed_embedding_generation_does_not_produce_active_record(db, admin_us
     source = LegalKnowledgeSource(
         source_url="https://indiacode.nic.in/mock/fail.pdf",
         source_name="India Code",
+        source_verification_status="OFFICIAL_DOMAIN",
         document_title="Failed Embed Act",
         jurisdiction="Central",
         document_type="Act",
@@ -494,6 +496,7 @@ def test_retry_indexing_for_failed_document(db, admin_user, tmp_path):
     source = LegalKnowledgeSource(
         source_url="https://indiacode.nic.in/mock/retry.pdf",
         source_name="India Code",
+        source_verification_status="OFFICIAL_DOMAIN",
         document_title="Retry Act",
         jurisdiction="Central",
         document_type="Act",
