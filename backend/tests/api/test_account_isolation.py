@@ -63,3 +63,34 @@ def test_admin_dashboard_access_allowed_for_admin(client, admin_user):
     response = client.get("/admin/users", headers=headers)
     assert response.status_code == status.HTTP_200_OK
     assert isinstance(response.json(), list)
+
+
+@patch("app.auth.dependencies.DEV_MODE", False)
+def test_admin_deletion_isolation(client, db, admin_user, test_user_a, test_user_b):
+    from app.models.user import User
+
+    admin_token = get_token_for_user(client, admin_user.email)
+    user_b_token = get_token_for_user(client, test_user_b.email)
+    headers_admin = {"Authorization": f"Bearer {admin_token}"}
+    headers_b = {"Authorization": f"Bearer {user_b_token}"}
+
+    # Normal user cannot delete another user
+    res = client.delete(f"/admin/users/{test_user_a.id}", headers=headers_b)
+    assert res.status_code == status.HTTP_403_FORBIDDEN
+
+    # Unauthenticated request rejected
+    res = client.delete(f"/admin/users/{test_user_a.id}")
+    assert res.status_code == status.HTTP_401_UNAUTHORIZED
+
+    # Admin cannot delete themselves
+    res = client.delete(f"/admin/users/{admin_user.id}", headers=headers_admin)
+    assert res.status_code == status.HTTP_400_BAD_REQUEST
+
+    # Admin deletes User A while User B remains intact
+    with patch("app.services.document_cleanup_service.delete_document_chunks"):
+        res = client.delete(f"/admin/users/{test_user_a.id}", headers=headers_admin)
+    assert res.status_code == status.HTTP_200_OK
+
+    db.expire_all()
+    assert db.query(User).filter(User.id == test_user_a.id).first() is None
+    assert db.query(User).filter(User.id == test_user_b.id).first() is not None

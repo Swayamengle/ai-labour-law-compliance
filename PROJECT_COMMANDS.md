@@ -451,16 +451,18 @@ Official Indian labour-law PDFs should be downloaded from authoritative governme
 
 Place the PDFs in:
 
-    backend/indian_labour_law_sources/
+    backend/data/legal/sources/
 
 Example:
 
     backend/
-    ├── indian_labour_law_sources/
-    │   ├── The Code on Wages, 2019 (No. 29 of 2019).pdf
-    │   └── The Industrial Relations Code, 2020 (No. 35 of 2020).pdf
-    │
-    └── labour_law_registry.json
+    └── data/
+        └── legal/
+            ├── sources/
+            │   ├── The Code on Wages, 2019 (No. 29 of 2019).pdf
+            │   └── The Industrial Relations Code, 2020 (No. 35 of 2020).pdf
+            ├── cleaned/
+            └── registry.json
 
 ## Ingest Labour Law PDFs
 
@@ -478,7 +480,7 @@ This command scans the labour-law source directory and updates the `labour_laws`
 
 Simply place the new official PDF inside:
 
-    backend/indian_labour_law_sources/
+    backend/data/legal/sources/
 
 Then run:
 
@@ -511,7 +513,7 @@ The extraction, OCR, chunking, embedding, and ChromaDB storage pipeline will not
 
 If an official PDF is replaced or updated, keep the same filename and replace the old PDF inside:
 
-    backend/indian_labour_law_sources/
+    backend/data/legal/sources/
 
 Then run:
 
@@ -565,7 +567,7 @@ The registry is not updated as a successful ingestion, so the PDF can be retried
 
 The ingestion system maintains:
 
-    backend/labour_law_registry.json
+    backend/data/legal/registry.json
 
 The registry records information about successfully ingested PDFs, including:
 
@@ -607,13 +609,13 @@ It does NOT delete the physical PDF.
 
 The physical PDF remains inside:
 
-    backend/indian_labour_law_sources/
+    backend/data/legal/sources/
 
 ## Find a Document ID
 
 Open:
 
-    backend/labour_law_registry.json
+    backend/data/legal/registry.json
 
 Example:
 
@@ -649,7 +651,7 @@ To completely remove a labour-law source:
 
 Delete the corresponding PDF from:
 
-    backend/indian_labour_law_sources/
+    backend/data/legal/sources/
 
 ### 3. Verify
 
@@ -662,7 +664,7 @@ The removed PDF should no longer be detected.
 ## Important Labour Law Ingestion Rules
 
 - Use official Indian government/legal sources whenever possible.
-- Put labour-law PDFs only inside `indian_labour_law_sources`.
+- Put labour-law PDFs only inside `backend/data/legal/sources/`.
 - Use `python scripts\ingest_labour_laws.py` after adding or replacing PDFs.
 - Do not manually add chunks to ChromaDB.
 - Do not manually create embeddings.

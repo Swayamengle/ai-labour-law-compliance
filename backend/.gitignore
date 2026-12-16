@@ -6,35 +6,48 @@ __pycache__/
 
 # Virtual Environment
 venv/
+.venv/
 
 # Environment Variables
 .env
+.env.*
+!.env.example
 
-# IDE
+# IDE & OS Files
 .vscode/
-
-# OS Files
+.idea/
 .DS_Store
 Thumbs.db
 
-# Pytest
+# Pytest & Coverage
 .pytest_cache/
-
-# Coverage
 .coverage
-htmlcov/
+/htmlcov/
+/coverage/
 
-# Runtime Uploads
-backend/uploads/
+# Runtime User Documents, Uploads, Temp Extractions & Exports
+data/documents/*
+!data/documents/cleaned/
+!data/documents/uploads/
+data/documents/cleaned/*
+!data/documents/cleaned/.gitkeep
+data/documents/uploads/*
+!data/documents/uploads/.gitkeep
 
-# Extracted & Cleaned Text
-backend/extracted/
-backend/cleaned/
+data/tmp/*
+!data/tmp/extracted/
+data/tmp/extracted/*
+!data/tmp/extracted/.gitkeep
+
+/uploads/*
+!/uploads/.gitkeep
+/extracted/
+/cleaned/
+/exports/
 
 # ChromaDB Vector Store
-backend/chroma_db/
+chroma_db/
 
-# Logs
+# Logs & Backups
 *.log
-
-.env.local
+*.zip

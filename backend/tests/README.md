@@ -1,15 +1,14 @@
 # Backend Tests
 
-All backend tests and verification scripts live under `backend/tests/`.
+All backend automated tests live under `backend/tests/`.
 
 ## Structure
 
-- `unit/` — Pure unit tests with mocked dependencies (`test_compliance_engine.py`)
+- `unit/` — Fast deterministic unit tests (`test_compliance_engine.py`, `test_pdf_report.py`)
 - `api/` — FastAPI route/endpoint tests using `TestClient` and in-memory SQLite (`test_auth.py`, `test_account_isolation.py`, `test_chat_documents.py`, `test_recovery.py`, `test_support.py`)
-- `integration/` — Multi-component service, ingestion, recovery, and admin KB integration tests (`test_legal_discovery_ingest.py`, `test_legal_sources_and_sync.py`, `test_recovery_and_coverage.py`)
-- `fixtures/` — Shared static test fixture files (`dummy_20_page.pdf`)
-- `manual/` — Standalone manual verification and diagnostic scripts (excluded from `pytest` discovery via `pytest.ini` because many execute against live PostgreSQL, ChromaDB, or Gemini APIs at import/run time)
-- `conftest.py` — Shared `pytest` fixtures (`db_engine`, `db`, `client`, `test_user_a`, `test_user_b`, `admin_user`)
+- `integration/` — Multi-component service, ingestion, recovery, and pipeline tests (`test_legal_discovery_ingest.py`, `test_legal_sources_and_sync.py`, `test_recovery_and_coverage.py`, `test_data_pipeline_cleanup.py`)
+- `fixtures/` — Shared static test fixture files
+- `conftest.py` — Shared `pytest` fixtures and `autouse` `tmp_path` data directory isolation
 
 ## Running Automated Tests (`pytest`)
 
@@ -26,12 +25,4 @@ From the `backend/` directory:
 .\venv\Scripts\python.exe -m pytest tests/unit -q
 .\venv\Scripts\python.exe -m pytest tests/api -q
 .\venv\Scripts\python.exe -m pytest tests/integration -q
-```
-
-## Running Manual Verification Scripts
-
-Run individual scripts explicitly from `backend/` when needed (ensure PostgreSQL, `.env`, and ChromaDB data are ready):
-
-```powershell
-.\venv\Scripts\python.exe tests/manual/test_retrieval.py
 ```

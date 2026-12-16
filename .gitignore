@@ -7,50 +7,69 @@ venv/
 __pycache__/
 *.py[cod]
 
-# Environment variables
+# Environment variables & secrets
 .env
+.env.*
+!.env.example
 
-# VS Code
+# VS Code & JetBrains IDEs
 .vscode/
-
-# JetBrains IDEs
 .idea/
 
 # Build folders
 dist/
 build/
 
-# Windows
+# OS files
 Thumbs.db
-
-# macOS
 .DS_Store
 
-# Backend generated files
-backend/uploads/
+# Logs & temporary artifacts
+*.log
+*.timestamp-*.mjs
+
+# Local user documents, uploads, temp extractions & exports (never commit)
+backend/data/documents/*
+!backend/data/documents/cleaned/
+!backend/data/documents/uploads/
+backend/data/documents/cleaned/*
+!backend/data/documents/cleaned/.gitkeep
+backend/data/documents/uploads/*
+!backend/data/documents/uploads/.gitkeep
+
+backend/data/tmp/*
+!backend/data/tmp/extracted/
+backend/data/tmp/extracted/*
+!backend/data/tmp/extracted/.gitkeep
+
+backend/uploads/*
+!backend/uploads/.gitkeep
 backend/extracted/
 backend/cleaned/
+backend/exports/
+
+# Vector databases
+chroma_db/
 backend/chroma_db/
 
 # Consolidated test results and artifacts
 test-results/*
 !test-results/README.md
+!test-results/*/
+test-results/*/*
 !test-results/*/.gitkeep
+
+# Legacy/tool-default report & coverage paths
 frontend/playwright-report/
+playwright-report/
 frontend/test-results/
 frontend/test-results-*/
-*.timestamp-*.mjs
-
-# Python test and coverage artifacts
 .pytest_cache/
 htmlcov/
+/coverage/
 .coverage
-coverage/
 
-.env.local
-# Local employment contract test files
+# Local sample contracts & backup zips
 Employment contracts/
-
-# Frontend ui zip file 
-frontend/frontend-ui.zip
-frontend/LexJuris-frontend-redesign.zip
+backend/*.zip
+frontend/*.zip

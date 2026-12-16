@@ -194,9 +194,10 @@ The collections are separated so user documents cannot modify the developer-main
 │   ├── src/
 │   ├── tests/e2e/              # Playwright end-to-end tests
 │   └── playwright.config.ts
-├── test-results/               # Consolidated frontend, playwright, backend, manual & coverage outputs
+├── test-results/               # Consolidated frontend, playwright, backend & coverage outputs
 ├── scripts/                    # Frontend i18n translation utilities
-├── 03_Research/ … 09_Database/ # Architecture & design documentation
+├── docs/                       # Research, architecture, UI, backend & database documentation
+├── PROJECT_STRUCTURE.md        # Directory layout & data-flow guide
 └── README.md
 ```
 # Document Processing & Data Storage
@@ -232,7 +233,7 @@ User Question → employment_contracts + labour_laws
   npx playwright test --list
   npx playwright test
   ```
-- **Consolidated outputs**: All Playwright reports, failure artifacts, pytest cache, coverage, and manual script outputs go to root `test-results/`.
+- **Consolidated outputs**: All Playwright reports, failure artifacts, pytest cache, and coverage reports go to root `test-results/`.
 ---
 # Tech Stack
 ## Frontend

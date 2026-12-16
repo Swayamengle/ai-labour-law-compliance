@@ -28,4 +28,4 @@ uvicorn app.main:app --reload --reload-dir app
 .\venv\Scripts\python.exe -m pytest -q
 ```
 
-See [tests/README.md](tests/README.md) for test suites (`unit/`, `api/`, `integration/`, `manual/`, `fixtures/`).
+See [tests/README.md](tests/README.md) for test suites (`unit/`, `api/`, `integration/`, `fixtures/`).
