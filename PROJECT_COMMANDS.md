@@ -62,9 +62,9 @@ WHERE email = 'yourgmail@gmail.com';
 
 pip install package_name
 
-Update requirements:
+Maintain direct dependencies in `backend/requirements.txt` (encoded as UTF-8, not UTF-16). If capturing installed versions in PowerShell, specify UTF-8 explicitly rather than raw `>` redirection:
 
-pip freeze > requirements.txt
+pip freeze | Out-File -FilePath requirements-lock.txt -Encoding utf8
 
 ## Restart Backend
 
@@ -470,9 +470,9 @@ First activate the virtual environment:
 
     .\venv\Scripts\Activate.ps1
 
-Then run:
+Then run from `backend/` (or from repo root with `.\backend\venv\Scripts\python.exe backend\scripts\ingest_labour_laws.py`):
 
-    python scripts\ingest_labour_laws.py
+    .\venv\Scripts\python.exe scripts\ingest_labour_laws.py
 
 This command scans the labour-law source directory and updates the `labour_laws` ChromaDB collection.
 
@@ -482,9 +482,9 @@ Simply place the new official PDF inside:
 
     backend/data/legal/sources/
 
-Then run:
+Then run from `backend/` (or from repo root with `.\backend\venv\Scripts\python.exe backend\scripts\ingest_labour_laws.py`):
 
-    python scripts\ingest_labour_laws.py
+    .\venv\Scripts\python.exe scripts\ingest_labour_laws.py
 
 The system automatically detects that the PDF is new.
 
@@ -515,9 +515,9 @@ If an official PDF is replaced or updated, keep the same filename and replace th
 
     backend/data/legal/sources/
 
-Then run:
+Then run from `backend/` (or from repo root with `.\backend\venv\Scripts\python.exe backend\scripts\ingest_labour_laws.py`):
 
-    python scripts\ingest_labour_laws.py
+    .\venv\Scripts\python.exe scripts\ingest_labour_laws.py
 
 The system calculates the PDF's SHA-256 hash.
 
@@ -655,9 +655,9 @@ Delete the corresponding PDF from:
 
 ### 3. Verify
 
-Run:
+Run from `backend/`:
 
-    python scripts\ingest_labour_laws.py
+    .\venv\Scripts\python.exe scripts\ingest_labour_laws.py
 
 The removed PDF should no longer be detected.
 
@@ -665,7 +665,7 @@ The removed PDF should no longer be detected.
 
 - Use official Indian government/legal sources whenever possible.
 - Put labour-law PDFs only inside `backend/data/legal/sources/`.
-- Use `python scripts\ingest_labour_laws.py` after adding or replacing PDFs.
+- Use `.\venv\Scripts\python.exe scripts\ingest_labour_laws.py` from `backend/` after adding or replacing PDFs.
 - Do not manually add chunks to ChromaDB.
 - Do not manually create embeddings.
 - Do not manually delete ChromaDB files.

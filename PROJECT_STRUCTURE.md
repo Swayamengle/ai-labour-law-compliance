@@ -105,7 +105,7 @@ This guide explains where everything lives in **LexJuris (AI Labour Law Complian
 - **Backend service / AI logic**: `backend/app/services/<feature>_service.py`
 - **SQLAlchemy model / Pydantic schema**: `backend/app/models/<entity>.py` & `backend/app/schemas/<entity>.py` (+ Alembic migration in `backend/alembic/versions/`)
 - **Frontend page / component**: `frontend/src/pages/<Page>.tsx` or `frontend/src/components/<area>/<Component>.tsx`
-- **Official Indian legal source PDF**: `backend/data/legal/sources/` (then ingest via `python scripts/ingest_labour_laws.py` or Admin KB UI)
+- **Official Indian legal source PDF**: `backend/data/legal/sources/` (then ingest from `backend/` via `.\venv\Scripts\python.exe scripts\ingest_labour_laws.py` or Admin KB UI)
 - **Automated backend test**: `backend/tests/unit/`, `backend/tests/api/`, or `backend/tests/integration/`
 - **Automated frontend E2E test**: `frontend/tests/e2e/<spec>.spec.ts`
 - **Maintained operational script**: `backend/scripts/` (backend) or `scripts/` (repo-wide)

@@ -50,14 +50,18 @@ User Question → Query Embedding → employment_contracts
 ```
 # Developer-Maintained Labour Law Knowledge Base
 Indian labour-law documents are developer-managed. Normal users cannot upload, modify, or trigger ingestion of documents into the labour-law knowledge base.
-Official labour-law PDFs are placed inside `indian_labour_law_sources/`. The developer can then run:
-```bash
-python scripts/ingest_labour_laws.py
+Official labour-law PDFs are placed inside `backend/data/legal/sources/`. From the `backend/` directory in Windows PowerShell, the developer can run:
+```powershell
+.\venv\Scripts\python.exe scripts\ingest_labour_laws.py
 ```
+(Or from the repository root: `.\backend\venv\Scripts\python.exe backend\scripts\ingest_labour_laws.py`.)
 Ingestion reuses the existing PDF extraction, OCR, chunking, embedding, and ChromaDB services. Labour-law documents are stored separately in the `labour_laws` ChromaDB collection.
 ```text
-Official PDFs → Extraction / OCR → extracted/labour_laws/
-→ Chunking → BGE Embeddings → ChromaDB → labour_laws
+Official PDFs (backend/data/legal/sources/)
+→ Extraction / OCR (backend/data/tmp/extracted/, temporary)
+→ Cleaning (backend/data/legal/cleaned/)
+→ Chunking → BGE Embeddings → ChromaDB (labour_laws)
+→ Auto-delete temporary extracted file on success (retained on failure)
 ```
 This keeps the legal knowledge base separate from user-uploaded documents.
 # Labour Law RAG
@@ -122,20 +126,21 @@ The compliance engine evaluates nine fixed topics:
 Each topic uses one of these statuses: `COMPLIANT`, `POTENTIALLY_NON_COMPLIANT`, `POTENTIALLY_MISSING`, `INSUFFICIENT_EVIDENCE`, or `UNDETERMINED`.
 Implemented analysis includes clause analysis, labour-law comparison, compliance-gap detection, legal-risk identification, structured classification, explainable findings, AI recommendations, report generation, and PDF export.
 # Developer Labour Law Ingestion
-Labour-law PDFs are not uploaded through the normal user document system. The developer places official legal PDFs into `indian_labour_law_sources/` and runs:
-```bash
-python scripts/ingest_labour_laws.py
+Labour-law PDFs are not uploaded through the normal user document system. The developer places official legal PDFs into `backend/data/legal/sources/` and runs from `backend/`:
+```powershell
+.\venv\Scripts\python.exe scripts\ingest_labour_laws.py
 ```
 The ingestion pipeline is:
 ```text
-PDF → PyMuPDF / PaddleOCR → Extracted Text → Chunking
-→ BGE Embeddings → ChromaDB → labour_laws
+PDF → PyMuPDF / PaddleOCR (backend/data/tmp/extracted/, auto-deleted on success)
+→ Text Cleaning → Chunking → BGE Embeddings → ChromaDB → labour_laws
 ```
-Extracted labour-law text is kept separately from user document extraction:
+Cleaned legal texts and cleaned user document texts are stored in separate directories (`data/documents/` and `data/tmp/` are local-only and Git-ignored):
 ```text
-extracted/
-├── employment/
-└── labour_laws/
+backend/data/
+├── legal/cleaned/      # TRACKED: cleaned Indian labour-law texts
+├── documents/cleaned/  # LOCAL-ONLY: cleaned user contract/document texts
+└── tmp/extracted/      # LOCAL-ONLY: temporary raw extracted text (auto-deleted on success)
 ```
 The ingestion script does not duplicate extraction, OCR, chunking, embedding, or vector-storage logic.
 # Automated Legal Discovery
@@ -146,15 +151,15 @@ Discover → Download → Validate → Review → Index
 Monitored sources include India Code, the Ministry of Labour and Employment, e-Gazette of India, and the Delhi, Maharashtra, and Karnataka Labour Departments.
 The system re-checks these portals, downloads new or updated material, validates it before ingestion, and re-indexes approved documents so answers remain grounded in the law currently in force.
 # Current Labour Law Sources
-The current knowledge base includes:
-- Code on Wages, 2019
-- Industrial Relations Code, 2020
-- Code on Social Security, 2020
-- Occupational Safety, Health and Working Conditions Code, 2020
-- Central Rules notified in 2026
-- Industrial Relations Code (Amendment) Act, 2026
-Current knowledge-base size: **8 documents, 1,027 pages, and 3,548 chunks**.
-Additional official rules, amendments, notifications, and authoritative labour-law material can be added through the discovery and ingestion workflow.
+The legal knowledge directory (`backend/data/legal/`) currently holds:
+- **10 official source PDFs** in `backend/data/legal/sources/` and **10 cleaned legal texts** in `backend/data/legal/cleaned/`:
+  - Code on Wages, 2019 & Code on Wages (Central) Rules, 2026
+  - Industrial Relations Code, 2020, Industrial Relations (Central) Rules, 2026 & Industrial Relations Code (Amendment) Act, 2026
+  - Code on Social Security, 2020 & Social Security (Central) Rules, 2026
+  - Occupational Safety, Health and Working Conditions Code, 2020 & Central Rules, 2026
+  - Maharashtra Shops and Establishments (Regulation of Employment and Conditions of Service) Act, 2017 *(stored in `sources/` and cleaned in `cleaned/`, not yet registered or indexed)*
+- **Registry & ChromaDB (`labour_laws` collection)**: **9 registered documents** (`1,027` pages in `backend/data/legal/registry.json` and **3,548 chunks** across 9 unique `document_id`s verified in ChromaDB `labour_laws`).
+- Additional official rules, amendments, notifications, and authoritative labour-law material can be added through the discovery and ingestion workflow.
 # ChromaDB Collections
 ## User Documents
 `employment_contracts` contains chunks from user-uploaded employment documents.
@@ -163,6 +168,7 @@ Additional official rules, amendments, notifications, and authoritative labour-l
 The collections are separated so user documents cannot modify the developer-maintained legal knowledge base.
 ---
 # Project Structure
+See [PROJECT_STRUCTURE.md](PROJECT_STRUCTURE.md) for the complete repository map, tracked vs. local-only data rules, and where to add new files.
 ```text
 .
 ├── backend/
@@ -186,7 +192,7 @@ The collections are separated so user documents cannot modify the developer-main
 │   │   └── tmp/
 │   │       └── extracted/      # Temporary raw extracted text (auto-deleted on success)
 │   ├── scripts/
-│   ├── tests/                  # Backend pytest (unit, api, integration, fixtures, manual)
+│   ├── tests/                  # Backend pytest (unit, api, integration, fixtures)
 │   ├── chroma_db/
 │   ├── pytest.ini
 │   └── requirements.txt
@@ -201,9 +207,9 @@ The collections are separated so user documents cannot modify the developer-main
 └── README.md
 ```
 # Document Processing & Data Storage
-- **Legal sources & cleaned text**: All official Indian labour-law PDFs (bundled, automatically discovered, or manually uploaded) are stored in `backend/data/legal/sources/` with provenance tracked in PostgreSQL and `backend/data/legal/registry.json`. Cleaned legal texts live in `backend/data/legal/cleaned/`.
-- **User contracts & documents**: User-uploaded contracts/documents are isolated from legal sources; originals live under `backend/data/documents/uploads/` (and legacy `backend/uploads/`) and cleaned texts live in `backend/data/documents/cleaned/`.
-- **Temporary raw extraction (`backend/data/tmp/extracted/`)**: PyMuPDF/PaddleOCR writes raw extracted text here temporarily. Once cleaned text is verified non-empty and chunking/embedding/ChromaDB storage succeeds, the raw temp file is auto-deleted (`KEEP_RAW_EXTRACTED=false` by default). On any failure, the raw temp file is retained for retry/debugging.
+- **Tracked legal data (`backend/data/legal/`)**: Official Indian labour-law PDFs (bundled, automatically discovered, or manually uploaded) are tracked in Git under `backend/data/legal/sources/`, with provenance recorded in PostgreSQL and `backend/data/legal/registry.json`, and cleaned legal texts saved in `backend/data/legal/cleaned/`.
+- **Local-only user data & vector store (Git-ignored)**: User-uploaded contracts/documents live under `backend/data/documents/uploads/` (and legacy `backend/uploads/`), cleaned user texts live under `backend/data/documents/cleaned/`, persistent ChromaDB vectors live in `backend/chroma_db/`, secrets stay in `backend/.env` / `frontend/.env.local`, and generated test outputs go to root `test-results/`. Never commit user documents, uploads, ChromaDB files, or `.env` files.
+- **Temporary raw extraction (`backend/data/tmp/extracted/`)**: Local-only temporary text written during PyMuPDF/PaddleOCR extraction. Once cleaned text is verified non-empty and chunking/embedding/ChromaDB storage succeeds, the raw temp file is auto-deleted (`KEEP_RAW_EXTRACTED=false` by default). On any failure, the raw temp file is retained for retry/debugging.
 # User Document Workflow
 ```text
 Login → Upload Document → PDF Validation → Page-Level Extraction (data/tmp/extracted/)
@@ -222,15 +228,17 @@ User Question → employment_contracts + labour_laws
 → Hybrid Retrieval → Source-Aware Context → Gemini
 → Compliance Analysis → Risk Assessment → Recommendations
 ```
-# Running Tests
-- **Backend (`backend/`)**:
+# Running Tests & Frontend Build
+- **Backend (`backend/`)** (requires `backend/requirements.txt` installed, which includes `pytest` and `httpx`):
   ```powershell
   .\venv\Scripts\python.exe -m pytest --collect-only -q
   .\venv\Scripts\python.exe -m pytest -q
   ```
 - **Frontend (`frontend/`)**:
   ```powershell
+  npm run build
   npx playwright test --list
+  npx playwright test tests/e2e/smoke.spec.ts
   npx playwright test
   ```
 - **Consolidated outputs**: All Playwright reports, failure artifacts, pytest cache, and coverage reports go to root `test-results/`.
@@ -260,24 +268,25 @@ git clone https://github.com/Swayamengle/ai-labour-law-compliance.git
 cd ai-labour-law-compliance
 ```
 ## Create Virtual Environment
-```bash
-python -m venv venv
-```
-Windows PowerShell:
+From `backend/` in Windows PowerShell:
 ```powershell
-venv\Scripts\Activate.ps1
+cd backend
+python -m venv venv
+.\venv\Scripts\Activate.ps1
 ```
 Linux / macOS:
 ```bash
+cd backend
+python -m venv venv
 source venv/bin/activate
 ```
 ## Install Dependencies
-From `backend/`:
-```bash
-pip install -r requirements.txt
+From `backend/` (includes runtime and backend `pytest` test dependencies):
+```powershell
+.\venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 ## Environment Variables
-Create a `.env` file inside the backend directory:
+Create a `.env` file inside `backend/`:
 ```env
 DATABASE_URL=postgresql://username:password@localhost:5432/legal_ai
 SECRET_KEY=replace_with_a_long_random_secret
@@ -287,26 +296,26 @@ GEMINI_API_KEY=replace_with_your_gemini_api_key
 ```
 Do not commit `.env` or expose API keys publicly.
 ## Running the Backend
-```bash
-cd backend
-uvicorn app.main:app --reload
+From `backend/` in Windows PowerShell:
+```powershell
+.\venv\Scripts\python.exe -m uvicorn app.main:app --reload
 ```
 ## API Documentation
 After starting the server, Swagger UI is available at `http://127.0.0.1:8000/docs`.
 ## Running the Frontend
 Open a second terminal from the repository root:
-```bash
+```powershell
 cd frontend
 npm install
 npm run dev
 ```
 Vite will print the local frontend URL, usually `http://localhost:5173`.
 # Developer Labour Law Ingestion
-From the backend directory:
-```bash
-python scripts/ingest_labour_laws.py
+From `backend/` in Windows PowerShell (or from repo root with `.\backend\venv\Scripts\python.exe backend\scripts\ingest_labour_laws.py`):
+```powershell
+.\venv\Scripts\python.exe scripts\ingest_labour_laws.py
 ```
-The workflow reads official PDFs, extracts text or applies OCR, stores extracted legal text separately, chunks it, generates BGE embeddings, and stores them in `labour_laws`.
+The workflow reads official PDFs from `backend/data/legal/sources/`, writes temporary raw extraction to `backend/data/tmp/extracted/`, saves cleaned text to `backend/data/legal/cleaned/`, chunks and embeds with BGE, indexes into ChromaDB `labour_laws`, updates `backend/data/legal/registry.json`, and auto-deletes the temporary extracted file on success (retaining it on failure).
 The exact number of pages and chunks depends on the source documents and processing configuration.
 # RAG Testing
 ## Labour Law RAG
@@ -363,4 +372,4 @@ The core architecture behind this workflow is Hybrid Retrieval-Augmented Generat
 Project guide: **Deepika Patil**, Shah & Anchor Kutchhi Engineering College (SAKEC).
 ---
 # License
-This project was developed as a final-year engineering major project for educational purposes.
+Licensed under the **MIT License** — see [LICENSE](LICENSE) for details. Developed as a final-year engineering major project for educational purposes.
