@@ -30,6 +30,75 @@ engine = create_engine(
 TestingSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 
+@pytest.fixture(autouse=True)
+def isolate_data_dirs(tmp_path, monkeypatch):
+    """
+    Isolate all filesystem data paths per test so pytest never modifies real
+    backend/data/legal/registry.json, legal sources, uploads, or test-results/.
+    """
+    data_dir = tmp_path / "data"
+    legal_dir = data_dir / "legal"
+    legal_sources = legal_dir / "sources"
+    legal_cleaned = legal_dir / "cleaned"
+    legal_registry = legal_dir / "registry.json"
+    doc_uploads = data_dir / "documents" / "uploads"
+    doc_cleaned = data_dir / "documents" / "cleaned"
+    extracted_tmp = data_dir / "tmp" / "extracted"
+    for d in (legal_sources, legal_cleaned, doc_uploads, doc_cleaned, extracted_tmp):
+        d.mkdir(parents=True, exist_ok=True)
+
+    import app.core.config as cfg
+    import app.services.pdf_extractor as pdf_extractor
+    import app.services.document_service as doc_service
+    import app.services.document_cleanup_service as cleanup_service
+    import app.services.labour_law_ingest_service as ingest_service
+    import app.services.legal_discovery_service as discovery_service
+    import app.services.legal_review_service as review_service
+    import app.api.admin_kb as admin_kb
+
+    monkeypatch.setattr(cfg, "DATA_DIR", data_dir)
+    monkeypatch.setattr(cfg, "LEGAL_DATA_DIR", legal_dir)
+    monkeypatch.setattr(cfg, "LEGAL_SOURCES_DIR", legal_sources)
+    monkeypatch.setattr(cfg, "LEGAL_CLEANED_DIR", legal_cleaned)
+    monkeypatch.setattr(cfg, "LEGAL_REGISTRY_PATH", legal_registry)
+    monkeypatch.setattr(cfg, "DOCUMENT_UPLOADS_DIR", doc_uploads)
+    monkeypatch.setattr(cfg, "DOCUMENT_CLEANED_DIR", doc_cleaned)
+    monkeypatch.setattr(cfg, "EXTRACTED_TMP_DIR", extracted_tmp)
+
+    monkeypatch.setattr(pdf_extractor, "EXTRACTED_DIR", extracted_tmp)
+    monkeypatch.setattr(doc_service, "UPLOAD_DIR", doc_uploads)
+    monkeypatch.setattr(doc_service, "EXTRACTED_DIR", extracted_tmp)
+    monkeypatch.setattr(doc_service, "CLEANED_DIR", doc_cleaned)
+    monkeypatch.setattr(doc_service, "DOCUMENT_UPLOADS_DIR", doc_uploads)
+    monkeypatch.setattr(doc_service, "DOCUMENT_CLEANED_DIR", doc_cleaned)
+    monkeypatch.setattr(doc_service, "EXTRACTED_TMP_DIR", extracted_tmp)
+
+    monkeypatch.setattr(cleanup_service, "DOCUMENT_UPLOADS_DIR", doc_uploads)
+    monkeypatch.setattr(cleanup_service, "DOCUMENT_CLEANED_DIR", doc_cleaned)
+    monkeypatch.setattr(cleanup_service, "EXTRACTED_TMP_DIR", extracted_tmp)
+
+    monkeypatch.setattr(ingest_service, "LABOUR_LAW_SOURCE_DIR", legal_sources)
+    monkeypatch.setattr(ingest_service, "LABOUR_LAW_CLEANED_DIR", legal_cleaned)
+    monkeypatch.setattr(ingest_service, "LABOUR_LAW_EXTRACTED_DIR", extracted_tmp)
+    monkeypatch.setattr(ingest_service, "LABOUR_LAW_REGISTRY_PATH", legal_registry)
+
+    monkeypatch.setattr(discovery_service, "AUTOMATED_LEGAL_SOURCE_DIR", legal_sources)
+    monkeypatch.setattr(discovery_service, "BUNDLED_LEGAL_SOURCE_DIR", legal_sources)
+    monkeypatch.setattr(discovery_service, "LEGAL_CLEANED_DIR", legal_cleaned)
+    monkeypatch.setattr(discovery_service, "LEGAL_REGISTRY_PATH", legal_registry)
+    monkeypatch.setattr(discovery_service, "AUTOMATED_LEGAL_EXTRACTED_DIR", extracted_tmp)
+
+    monkeypatch.setattr(review_service, "LEGAL_CLEANED_DIR", legal_cleaned)
+
+    monkeypatch.setattr(admin_kb, "LEGAL_SOURCES_DIR", legal_sources)
+    monkeypatch.setattr(admin_kb, "LEGAL_CLEANED_DIR", legal_cleaned)
+    monkeypatch.setattr(admin_kb, "LABOUR_LAW_SOURCE_DIR", legal_sources)
+    monkeypatch.setattr(admin_kb, "LABOUR_LAW_REGISTRY_PATH", legal_registry)
+    monkeypatch.setattr(admin_kb, "LABOUR_LAW_EXTRACTED_DIR", extracted_tmp)
+    monkeypatch.setattr(admin_kb, "AUTOMATED_LEGAL_SOURCE_DIR", legal_sources)
+    monkeypatch.setattr(admin_kb, "AUTOMATED_LEGAL_EXTRACTED_DIR", extracted_tmp)
+
+
 @pytest.fixture(scope="session")
 def db_engine():
     Base.metadata.create_all(bind=engine)

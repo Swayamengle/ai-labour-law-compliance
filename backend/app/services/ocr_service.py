@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 import fitz  # PyMuPDF
+from app.core.config import EXTRACTED_TMP_DIR
 import numpy as np
 from paddleocr import PaddleOCR
 from PIL import Image
@@ -236,12 +237,12 @@ def perform_ocr_on_pdf(pdf_path: Path, filename_prefix: str) -> Tuple[str, int, 
           now always an empty list, since ocr_page() no longer collects
           per-line confidence data (see its docstring).
     """
-    extracted_dir = Path("extracted")
+    extracted_dir = EXTRACTED_TMP_DIR
     extracted_dir.mkdir(parents=True, exist_ok=True)
 
     txt_filename = f"{filename_prefix}.txt"
     destination_txt_path = extracted_dir / txt_filename
-    relative_txt_path = str(Path("extracted") / txt_filename)
+    relative_txt_path = str(destination_txt_path)
 
     confidence_details: List[Dict[str, Any]] = []
 

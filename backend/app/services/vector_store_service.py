@@ -22,10 +22,10 @@ from chromadb.api.models.Collection import Collection
 
 logger = logging.getLogger(__name__)
 
-# Directory where ChromaDB persists its data. Relative to the process's
-# working directory, consistent with UPLOAD_DIR/EXTRACTED_DIR conventions
-# used elsewhere in this project (uploads/, extracted/).
-CHROMA_PERSIST_DIR = "chroma_db"
+from app.core.config import CHROMA_PERSIST_DIR as APP_CHROMA_PERSIST_DIR
+
+# Directory where ChromaDB persists its data.
+CHROMA_PERSIST_DIR = str(APP_CHROMA_PERSIST_DIR)
 
 COLLECTION_NAME = "employment_contracts"
 

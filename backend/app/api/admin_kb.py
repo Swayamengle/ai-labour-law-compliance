@@ -9,6 +9,12 @@ from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 from sqlalchemy import desc
 
+from app.core.config import (
+    BACKEND_ROOT,
+    LEGAL_CLEANED_DIR,
+    LEGAL_SOURCES_DIR,
+    resolve_backend_path,
+)
 from app.auth.dependencies import get_admin_user, get_db
 from app.models.user import User
 from app.models.legal_source import LegalKnowledgeSource
@@ -32,6 +38,7 @@ from app.services.legal_sources_config import list_approved_sources
 from app.services.legal_discovery_service import (
     AUTOMATED_LEGAL_SOURCE_DIR,
     AUTOMATED_LEGAL_EXTRACTED_DIR,
+    extract_and_clean_legal_pdf,
     run_legal_discovery,
     sync_bundled_registry_into_db,
     sync_disabled_seeds_into_db,
@@ -51,7 +58,6 @@ from app.services.legal_review_service import (
 from app.services.legal_coverage_service import sync_and_get_coverage_catalogue
 from app.services.maintenance_service import execute_maintenance_cycle
 from app.services.legal_recovery_service import recover_from_alternative_official_source
-from app.services.pdf_extractor import extract_text_from_pdf
 from app.services.labour_law_ingest_service import (
     LABOUR_LAW_SOURCE_DIR,
     LABOUR_LAW_REGISTRY_PATH,
@@ -99,17 +105,17 @@ def _resolve_and_validate_document_file(source: LegalKnowledgeSource) -> Path:
     if not source.file_path:
         raise HTTPException(status_code=404, detail="No stored document file recorded for this entry.")
 
-    target = Path(source.file_path).resolve()
+    target = resolve_backend_path(source.file_path).resolve()
     if not target.exists() or not target.is_file():
         raise HTTPException(status_code=404, detail=f"Document file not found on disk at '{source.file_path}'.")
 
     # Confine to approved application storage directories to prevent traversal
-    backend_root = Path(__file__).resolve().parent.parent.parent
     allowed_roots = [
+        LEGAL_SOURCES_DIR.resolve(),
         Path(LABOUR_LAW_SOURCE_DIR).resolve(),
         Path(AUTOMATED_LEGAL_SOURCE_DIR).resolve(),
-        (backend_root / "app" / "knowledge_base").resolve(),
-        (backend_root / "downloads").resolve(),
+        (BACKEND_ROOT / "app" / "knowledge_base").resolve(),
+        (BACKEND_ROOT / "downloads").resolve(),
     ]
 
     is_safe = any(
@@ -603,11 +609,8 @@ def retry_source_download(
 @router.get("")
 def get_knowledge_base(admin_user: User = Depends(get_admin_user)):
     """Returns the current labour law registry."""
-    if not LABOUR_LAW_REGISTRY_PATH.exists():
-        return {}
     try:
-        with open(LABOUR_LAW_REGISTRY_PATH, "r", encoding="utf-8") as f:
-            return json.load(f)
+        return _load_registry()
     except Exception as e:
         logger.error(f"Failed to read registry: {e}")
         return {}
@@ -633,7 +636,7 @@ def upload_labour_laws(
         content = file.file.read()
         file_hash = hashlib.sha256(content).hexdigest()
         
-        # Check against registry
+        # Check against registry by filename or content hash
         existing_entry = registry.get(file.filename)
         if existing_entry is not None and existing_entry.get("sha256") == file_hash:
             skipped_files.append({
@@ -642,8 +645,17 @@ def upload_labour_laws(
                 "extraction_status": existing_entry.get("extraction_status", "UNKNOWN")
             })
             continue
-        
-        file_path = LABOUR_LAW_SOURCE_DIR / file.filename
+
+        dup_by_hash = next((e for e in registry.values() if e.get("sha256") == file_hash), None)
+        if dup_by_hash is not None:
+            skipped_files.append({
+                "filename": file.filename,
+                "chunk_count": dup_by_hash.get("chunk_count", 0),
+                "extraction_status": dup_by_hash.get("extraction_status", "UNKNOWN")
+            })
+            continue
+
+        file_path = LEGAL_SOURCES_DIR / file.filename
         with open(file_path, "wb") as buffer:
             buffer.write(content)
         saved_files.append(file.filename)
@@ -737,20 +749,23 @@ def delete_knowledge_base_pdf(
         # Delete physical file if it exists
         registry_key = result.get("registry_key")
         if registry_key:
-            physical_path = LABOUR_LAW_SOURCE_DIR / registry_key
+            physical_path = LEGAL_SOURCES_DIR / registry_key
             if physical_path.exists():
                 physical_path.unlink()
                 logger.info(f"Deleted physical file {physical_path}")
-                
-            # Delete extracted txt file if it exists
+
+            # Delete cleaned and temp extracted txt files if they exist
             try:
                 stem = Path(registry_key).stem
+                if LEGAL_CLEANED_DIR.exists():
+                    for cleaned_file in LEGAL_CLEANED_DIR.glob(f"*{stem.lower()[:30]}*.cleaned.txt"):
+                        cleaned_file.unlink()
                 extracted_path = LABOUR_LAW_EXTRACTED_DIR / f"labourlaw_{stem}.txt"
                 if extracted_path.exists():
                     extracted_path.unlink()
                     logger.info(f"Deleted extracted file {extracted_path}")
             except Exception as e:
-                logger.warning(f"Failed to delete extracted file for {registry_key}: {e}")
+                logger.warning(f"Failed to delete extracted/cleaned file for {registry_key}: {e}")
                 
         return {"message": "Document successfully deleted.", "result": result}
     except Exception as e:
@@ -804,13 +819,11 @@ async def upload_manual_legal_document(
             detail=f"Duplicate document already exists with ID {dup.id} ('{dup.document_title}')."
         )
 
-    manual_dir = Path(LABOUR_LAW_SOURCE_DIR) / "manual_uploads"
-    manual_dir.mkdir(parents=True, exist_ok=True)
-    extracted_dir = Path(AUTOMATED_LEGAL_EXTRACTED_DIR)
-    extracted_dir.mkdir(parents=True, exist_ok=True)
+    sources_dir = Path(LEGAL_SOURCES_DIR)
+    sources_dir.mkdir(parents=True, exist_ok=True)
 
     safe_title = sanitize_filename(document_title)
-    saved_pdf = manual_dir / f"{safe_title}_{content_hash[:8]}.pdf"
+    saved_pdf = sources_dir / f"{safe_title}_{content_hash[:8]}.pdf"
     with open(saved_pdf, "wb") as f:
         f.write(content)
 
@@ -823,13 +836,11 @@ async def upload_manual_legal_document(
             text_file_path,
             page_count,
             extraction_status,
-            _,
-            _,
-            _,
-        ) = extract_text_from_pdf(
+            error_msg,
+        ) = extract_and_clean_legal_pdf(
             pdf_path=saved_pdf,
-            filename_prefix=f"labourlaw_manual_{safe_title}",
-            extracted_dir=extracted_dir,
+            title_or_stem=f"manual_{safe_title}",
+            content_hash=content_hash,
         )
     except Exception as e:
         extraction_status = "FAILED"
@@ -946,20 +957,19 @@ def recover_single_failed_source(
 
     # Process recovered bytes safely
     safe_name = sanitize_filename(f"{source.document_title}_recovered")
-    pdf_path = Path(AUTOMATED_LEGAL_SOURCE_DIR) / f"{safe_name}.pdf"
+    content_hash = compute_sha256(recovery.content_bytes)
+    pdf_path = Path(LEGAL_SOURCES_DIR) / f"{safe_name}.pdf"
     pdf_path.parent.mkdir(parents=True, exist_ok=True)
     with open(pdf_path, "wb") as f:
         f.write(recovery.content_bytes)
 
-    extracted_dir = Path(AUTOMATED_LEGAL_EXTRACTED_DIR)
-    extracted_dir.mkdir(parents=True, exist_ok=True)
-    (text_file, pages, ext_status, _, _, _) = extract_text_from_pdf(
+    (text_file, pages, ext_status, _) = extract_and_clean_legal_pdf(
         pdf_path=pdf_path,
-        filename_prefix=f"labourlaw_{safe_name}",
-        extracted_dir=extracted_dir,
+        title_or_stem=safe_name,
+        content_hash=content_hash,
     )
 
-    source.content_hash = compute_sha256(recovery.content_bytes)
+    source.content_hash = content_hash
     source.file_path = str(pdf_path)
     source.extracted_text_path = str(text_file) if text_file else None
     source.resolved_url = recovery.resolved_url or recovery.candidate_url

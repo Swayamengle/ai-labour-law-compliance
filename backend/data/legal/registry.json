@@ -1,0 +1,110 @@
+{
+  "Code on Wages (Central) Rules, 2026.pdf": {
+    "chunk_count": 204,
+    "cleaned_text_path": "data\\legal\\cleaned\\code_on_wages_central_rules_2026_39fd8e7c.cleaned.txt",
+    "document_id": 9442641,
+    "extraction_status": "TEXT_EXTRACTED",
+    "filename": "Code on Wages (Central) Rules, 2026.pdf",
+    "ingested_at": "2026-08-19T08:23:04.288919+00:00",
+    "page_count": 69,
+    "sha256": "39fd8e7c94ea7515c285f1a5e35fe77697adce4a0f557fe0f1393bb82d9b91aa",
+    "source_origin": "BUNDLED",
+    "source_path": "data\\legal\\sources\\Code on Wages (Central) Rules, 2026.pdf"
+  },
+  "Industrial Relations (Central) Rules, 2026.pdf": {
+    "chunk_count": 320,
+    "cleaned_text_path": "data\\legal\\cleaned\\industrial_relations_central_rules_2026_368c4a48.cleaned.txt",
+    "document_id": 9325372,
+    "extraction_status": "TEXT_EXTRACTED",
+    "filename": "Industrial Relations (Central) Rules, 2026.pdf",
+    "ingested_at": "2026-08-19T08:24:36.476293+00:00",
+    "page_count": 92,
+    "sha256": "368c4a4836deb7d1a23d424412ff039254b51327b14361a7d69ea959336f7d32",
+    "source_origin": "BUNDLED",
+    "source_path": "data\\legal\\sources\\Industrial Relations (Central) Rules, 2026.pdf"
+  },
+  "Occupational Safety, Health and Working Conditions (Central) Rules, 2026.pdf": {
+    "chunk_count": 904,
+    "cleaned_text_path": "data\\legal\\cleaned\\occupational_safety_health_and_working_conditions_central_rules_2026_e70b1398.cleaned.txt",
+    "document_id": 9180980,
+    "extraction_status": "TEXT_EXTRACTED",
+    "filename": "Occupational Safety, Health and Working Conditions (Central) Rules, 2026.pdf",
+    "ingested_at": "2026-08-19T08:29:01.985170+00:00",
+    "page_count": 318,
+    "sha256": "e70b1398caedc1f28f0e135bbed9fd942d5435669eeffdef04ef2050b3665fae",
+    "source_origin": "BUNDLED",
+    "source_path": "data\\legal\\sources\\Occupational Safety, Health and Working Conditions (Central) Rules, 2026.pdf"
+  },
+  "Social Security (Central) Rules, 2026.pdf": {
+    "chunk_count": 862,
+    "cleaned_text_path": "data\\legal\\cleaned\\social_security_central_rules_2026_37c5a8cd.cleaned.txt",
+    "document_id": 9026774,
+    "extraction_status": "TEXT_EXTRACTED",
+    "filename": "Social Security (Central) Rules, 2026.pdf",
+    "ingested_at": "2026-08-19T08:35:16.044399+00:00",
+    "page_count": 259,
+    "sha256": "37c5a8cd8684e9362f86a1a72642174045a302234fa1918e8a73a30296b43878",
+    "source_origin": "BUNDLED",
+    "source_path": "data\\legal\\sources\\Social Security (Central) Rules, 2026.pdf"
+  },
+  "The Code on Social Security, 2020 (No. 36 of 2020).pdf": {
+    "chunk_count": 499,
+    "cleaned_text_path": "data\\legal\\cleaned\\the_code_on_social_security_2020_no_36_of_2020_975235e5.cleaned.txt",
+    "document_id": 9521937,
+    "extraction_status": "TEXT_EXTRACTED",
+    "filename": "The Code on Social Security, 2020 (No. 36 of 2020).pdf",
+    "ingested_at": "2026-08-19T08:36:47.000905+00:00",
+    "page_count": 116,
+    "sha256": "975235e57b8b8c3f4a09f6c9f0dbb2bfc663c15faf3715108ea33113ef565be7",
+    "source_origin": "BUNDLED",
+    "source_path": "data\\legal\\sources\\The Code on Social Security, 2020 (No. 36 of 2020).pdf"
+  },
+  "The Code on Wages, 2019 (No. 29 of 2019).pdf": {
+    "chunk_count": 124,
+    "cleaned_text_path": "data\\legal\\cleaned\\the_code_on_wages_2019_no_29_of_2019_0d17b967.cleaned.txt",
+    "document_id": 9384001,
+    "extraction_status": "TEXT_EXTRACTED",
+    "filename": "The Code on Wages, 2019 (No. 29 of 2019).pdf",
+    "ingested_at": "2026-08-18T08:27:13.401707+00:00",
+    "page_count": 29,
+    "sha256": "0d17b967a528da2d6b827655ba9a701dc15d78b4d4f58b9bbc21d6789a680c85",
+    "source_origin": "BUNDLED",
+    "source_path": "data\\legal\\sources\\The Code on Wages, 2019 (No. 29 of 2019).pdf"
+  },
+  "The Industrial Relations Code (Amendment) Act, 2026.pdf": {
+    "chunk_count": 4,
+    "cleaned_text_path": "data\\legal\\cleaned\\the_industrial_relations_code_amendment_act_2026_0fa0cba3.cleaned.txt",
+    "document_id": 9999606,
+    "extraction_status": "TEXT_EXTRACTED",
+    "filename": "The Industrial Relations Code (Amendment) Act, 2026.pdf",
+    "ingested_at": "2026-08-19T08:36:47.999580+00:00",
+    "page_count": 2,
+    "sha256": "0fa0cba369edf54e9432d9851b9c326154a2b7965942b2e32412fc635b84aaa9",
+    "source_origin": "BUNDLED",
+    "source_path": "data\\legal\\sources\\The Industrial Relations Code (Amendment) Act, 2026.pdf"
+  },
+  "The Industrial Relations Code, 2020 (No. 35 of 2020).pdf": {
+    "chunk_count": 260,
+    "cleaned_text_path": "data\\legal\\cleaned\\the_industrial_relations_code_2020_no_35_of_2020_43cadbd9.cleaned.txt",
+    "document_id": 9132293,
+    "extraction_status": "TEXT_EXTRACTED",
+    "filename": "The Industrial Relations Code, 2020 (No. 35 of 2020).pdf",
+    "ingested_at": "2026-08-18T08:33:17.136817+00:00",
+    "page_count": 56,
+    "sha256": "43cadbd9ed08dd00dfba43571253eaf63d655f9fc411df5b9a1059de8d40ce09",
+    "source_origin": "BUNDLED",
+    "source_path": "data\\legal\\sources\\The Industrial Relations Code, 2020 (No. 35 of 2020).pdf"
+  },
+  "The Occupational Safety, Health and Working Conditions Code, 2020 (No. 37 of 2020).pdf": {
+    "chunk_count": 371,
+    "cleaned_text_path": "data\\legal\\cleaned\\the_occupational_safety_health_and_working_conditions_code_2020_no_37_of_2020_9ce8f68b.cleaned.txt",
+    "document_id": 9713764,
+    "extraction_status": "TEXT_EXTRACTED",
+    "filename": "The Occupational Safety, Health and Working Conditions Code, 2020 (No. 37 of 2020).pdf",
+    "ingested_at": "2026-08-19T08:37:38.633638+00:00",
+    "page_count": 86,
+    "sha256": "9ce8f68b88f725fbce4fadfb45d9ddc3ed7a5f59d92a2ebd3d5bd7ebb1c83891",
+    "source_origin": "BUNDLED",
+    "source_path": "data\\legal\\sources\\The Occupational Safety, Health and Working Conditions Code, 2020 (No. 37 of 2020).pdf"
+  }
+}

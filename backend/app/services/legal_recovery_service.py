@@ -763,7 +763,8 @@ def recover_from_alternative_official_source(
     logger.info(f"Initiating alternative source recovery for '{title}' (keywords={identity.keywords})")
 
     # Step 1: Check offline / bundled repository library
-    bundled_dir = Path("indian_labour_law_sources")
+    from app.core.config import LEGAL_SOURCES_DIR
+    bundled_dir = LEGAL_SOURCES_DIR
     if bundled_dir.exists():
         for pdf in bundled_dir.glob("*.pdf"):
             if is_compatible_legal_candidate(identity, pdf.name, candidate_doc_type="Act", candidate_jurisdiction="Central"):
@@ -777,7 +778,7 @@ def recover_from_alternative_official_source(
                         logger.info(f"Recovered '{title}' from authentic local repository copy: {pdf.name}")
                         return RecoveryResult(
                             success=True,
-                            candidate_url=f"local://indian_labour_law_sources/{pdf.name}",
+                            candidate_url=f"local://legal_sources/{pdf.name}",
                             resolved_url=failed_url,
                             content_bytes=data,
                             source_name="Official Bundled Enactment Library",

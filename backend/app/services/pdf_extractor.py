@@ -8,12 +8,13 @@ import fitz  # PyMuPDF
 # Reuse the shared PaddleOCR engine and the per-page OCR routine from
 # ocr_service.py, so pdf_extractor.py never renders/predicts on its own -
 # there is exactly one place that owns OCR.
+from app.core.config import EXTRACTED_TMP_DIR
 from app.services.ocr_service import ocr_page, ocr_image_file
 
 logger = logging.getLogger(__name__)
 
-# Project-relative extracted text directory
-EXTRACTED_DIR = Path("extracted")
+# Temporary extracted text directory
+EXTRACTED_DIR = EXTRACTED_TMP_DIR
 
 # ---------------------------------------------------------------------------
 # Page-level extraction strategy

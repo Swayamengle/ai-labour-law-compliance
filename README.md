@@ -168,50 +168,52 @@ The collections are separated so user documents cannot modify the developer-main
 ├── backend/
 │   ├── app/
 │   │   ├── api/
-│   │   ├── models/
-│   │   ├── schemas/
-│   │   ├── services/
-│   │   │   ├── pdf_extractor.py
-│   │   │   ├── ocr_service.py
-│   │   │   ├── chunk_service.py
-│   │   │   ├── embedding_service.py
-│   │   │   ├── query_service.py
-│   │   │   ├── vector_store_service.py
-│   │   │   ├── rag_service.py
-│   │   │   ├── gemini_service.py
-│   │   │   └── labour_law_ingest_service.py
+│   │   ├── auth/
+│   │   ├── core/
 │   │   ├── database/
-│   │   └── core/
-│   ├── scripts/ingest_labour_laws.py
-│   ├── uploads/
-│   ├── extracted/
-│   │   ├── employment/
-│   │   └── labour_laws/
-│   ├── indian_labour_law_sources/
-│   └── chroma_db/
+│   │   ├── models/
+│   │   ├── prompts/
+│   │   ├── schemas/
+│   │   └── services/
+│   ├── data/
+│   │   ├── legal/
+│   │   │   ├── sources/        # Canonical legal source PDFs (manual + automated)
+│   │   │   ├── cleaned/        # Cleaned legal texts
+│   │   │   └── registry.json   # Legal ingestion registry & provenance
+│   │   ├── documents/
+│   │   │   ├── uploads/        # User-uploaded originals
+│   │   │   └── cleaned/        # Cleaned user contract/document texts
+│   │   └── tmp/
+│   │       └── extracted/      # Temporary raw extracted text (auto-deleted on success)
+│   ├── scripts/
+│   ├── tests/                  # Backend pytest (unit, api, integration, fixtures, manual)
+│   ├── chroma_db/
+│   ├── pytest.ini
+│   └── requirements.txt
 ├── frontend/
-├── ai_engine/
-├── database/
-├── scripts/
-├── assets/
-├── 01_Project_Proposal/ … 12_Documentation/
-├── requirements.txt
+│   ├── src/
+│   ├── tests/e2e/              # Playwright end-to-end tests
+│   └── playwright.config.ts
+├── test-results/               # Consolidated frontend, playwright, backend, manual & coverage outputs
+├── scripts/                    # Frontend i18n translation utilities
+├── 03_Research/ … 09_Database/ # Architecture & design documentation
 └── README.md
 ```
-# Document Processing Workflow
-The PDF extractor uses a page-level strategy: digital pages are processed with PyMuPDF, while scanned or image-heavy pages are processed with PaddleOCR.
-Extracted user-document text is stored under `backend/extracted/employment/`. Labour-law PDFs are extracted separately under `backend/extracted/labour_laws/`.
+# Document Processing & Data Storage
+- **Legal sources & cleaned text**: All official Indian labour-law PDFs (bundled, automatically discovered, or manually uploaded) are stored in `backend/data/legal/sources/` with provenance tracked in PostgreSQL and `backend/data/legal/registry.json`. Cleaned legal texts live in `backend/data/legal/cleaned/`.
+- **User contracts & documents**: User-uploaded contracts/documents are isolated from legal sources; originals live under `backend/data/documents/uploads/` (and legacy `backend/uploads/`) and cleaned texts live in `backend/data/documents/cleaned/`.
+- **Temporary raw extraction (`backend/data/tmp/extracted/`)**: PyMuPDF/PaddleOCR writes raw extracted text here temporarily. Once cleaned text is verified non-empty and chunking/embedding/ChromaDB storage succeeds, the raw temp file is auto-deleted (`KEEP_RAW_EXTRACTED=false` by default). On any failure, the raw temp file is retained for retry/debugging.
 # User Document Workflow
 ```text
-Login → Upload Document → PDF Validation → Page-Level Extraction
-→ PyMuPDF / PaddleOCR → Extracted Text → Chunking
-→ BGE Embeddings → employment_contracts → Document RAG
+Login → Upload Document → PDF Validation → Page-Level Extraction (data/tmp/extracted/)
+→ Text Cleaning (data/documents/cleaned/) → Chunking → BGE Embeddings
+→ employment_contracts (ChromaDB) → Auto-delete raw temp → Document RAG
 ```
 # Labour Law Knowledge Workflow
 ```text
-Official PDFs → indian_labour_law_sources/ → Ingestion
-→ Extraction / OCR → extracted/labour_laws/ → Chunking
-→ BGE Embeddings → labour_laws → Labour Law RAG
+Official PDFs (data/legal/sources/) → Page-Level Extraction (data/tmp/extracted/)
+→ Text Cleaning (data/legal/cleaned/) → Chunking → BGE Embeddings
+→ labour_laws (ChromaDB) → Auto-delete raw temp → Labour Law RAG
 ```
 # Hybrid Workflow
 ```text
@@ -219,6 +221,18 @@ User Question → employment_contracts + labour_laws
 → Hybrid Retrieval → Source-Aware Context → Gemini
 → Compliance Analysis → Risk Assessment → Recommendations
 ```
+# Running Tests
+- **Backend (`backend/`)**:
+  ```powershell
+  .\venv\Scripts\python.exe -m pytest --collect-only -q
+  .\venv\Scripts\python.exe -m pytest -q
+  ```
+- **Frontend (`frontend/`)**:
+  ```powershell
+  npx playwright test --list
+  npx playwright test
+  ```
+- **Consolidated outputs**: All Playwright reports, failure artifacts, pytest cache, coverage, and manual script outputs go to root `test-results/`.
 ---
 # Tech Stack
 ## Frontend
@@ -257,6 +271,7 @@ Linux / macOS:
 source venv/bin/activate
 ```
 ## Install Dependencies
+From `backend/`:
 ```bash
 pip install -r requirements.txt
 ```

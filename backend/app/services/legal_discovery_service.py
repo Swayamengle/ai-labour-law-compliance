@@ -27,16 +27,28 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 from sqlalchemy.orm import Session
 from sqlalchemy import desc
 
+from app.core.config import (
+    BACKEND_ROOT,
+    EXTRACTED_TMP_DIR,
+    LEGAL_CLEANED_DIR,
+    LEGAL_REGISTRY_PATH,
+    LEGAL_SOURCES_DIR,
+    cleanup_raw_extracted_file,
+    resolve_backend_path,
+)
 from app.models.legal_repository import LegalRepository
 from app.models.legal_source import LegalKnowledgeSource
 from app.services.legal_sources_config import APPROVED_OFFICIAL_SOURCES
 from app.services.pdf_extractor import extract_text_from_pdf
+from app.services.text_cleaner import clean_text
+
+_ORIGINAL_EXTRACT_FN = extract_text_from_pdf
 
 logger = logging.getLogger(__name__)
 
-AUTOMATED_LEGAL_SOURCE_DIR = Path("indian_labour_law_sources/automated")
-AUTOMATED_LEGAL_EXTRACTED_DIR = Path("extracted/labour_laws")
-BUNDLED_LEGAL_SOURCE_DIR = Path("indian_labour_law_sources")
+AUTOMATED_LEGAL_SOURCE_DIR = LEGAL_SOURCES_DIR
+AUTOMATED_LEGAL_EXTRACTED_DIR = EXTRACTED_TMP_DIR
+BUNDLED_LEGAL_SOURCE_DIR = LEGAL_SOURCES_DIR
 
 USER_AGENT = "LexJuris-LegalComplianceBot/1.0 (+https://lexjuris.gov.in/bot; automated legal source discovery)"
 
@@ -225,14 +237,83 @@ def sanitize_filename(filename: str) -> str:
     return cleaned.replace(" ", "_")[:120]
 
 
+def _legal_cleaned_file_path(title_or_stem: str, content_hash: str) -> Path:
+    slug = re.sub(r"[^a-z0-9]+", "_", title_or_stem.lower()).strip("_")[:80] or "legal_doc"
+    return LEGAL_CLEANED_DIR / f"{slug}_{content_hash[:8]}.cleaned.txt"
+
+
+def _to_stored_path(path: Path) -> str:
+    try:
+        return str(path.resolve().relative_to(BACKEND_ROOT.resolve()))
+    except ValueError:
+        return str(path)
+
+
+def extract_and_clean_legal_pdf(
+    pdf_path: Path,
+    title_or_stem: str,
+    content_hash: str,
+) -> Tuple[Optional[str], int, str, Optional[str]]:
+    """
+    Extract raw text into EXTRACTED_TMP_DIR, clean it into LEGAL_CLEANED_DIR,
+    verify non-empty cleaned output, and auto-delete the raw temp file on success.
+    Retains the raw temp file on failure for retry/debug.
+    """
+    import app.services.pdf_extractor as _pdf_extractor_mod
+    extract_fn = (
+        extract_text_from_pdf
+        if extract_text_from_pdf is not _ORIGINAL_EXTRACT_FN
+        else _pdf_extractor_mod.extract_text_from_pdf
+    )
+    (
+        text_file_path,
+        page_count,
+        extraction_status,
+        _,
+        _,
+        _,
+    ) = extract_fn(
+        pdf_path=pdf_path,
+        filename_prefix=f"legal_{sanitize_filename(title_or_stem)[:60]}_{content_hash[:8]}",
+        extracted_dir=AUTOMATED_LEGAL_EXTRACTED_DIR,
+    )
+
+    if extraction_status == "TEXT_EXTRACTED" and text_file_path:
+        raw_path = resolve_backend_path(text_file_path)
+        if raw_path.exists():
+            with open(raw_path, "r", encoding="utf-8") as f:
+                raw_text = f.read()
+
+            cleaned_text = clean_text(raw_text)
+            if not cleaned_text or not cleaned_text.strip():
+                logger.warning("Legal cleaning yielded empty text for '%s'; keeping raw temp file.", title_or_stem)
+                return str(raw_path), page_count, "FAILED", "Cleaned text is empty"
+
+            LEGAL_CLEANED_DIR.mkdir(parents=True, exist_ok=True)
+            cleaned_file = _legal_cleaned_file_path(title_or_stem, content_hash)
+            with open(cleaned_file, "w", encoding="utf-8") as f:
+                f.write(cleaned_text)
+
+            if not cleaned_file.exists() or cleaned_file.stat().st_size == 0:
+                logger.warning("Cleaned legal file verification failed for '%s'; keeping raw temp file.", title_or_stem)
+                return str(raw_path), page_count, "FAILED", "Cleaned text file verification failed"
+
+            cleanup_raw_extracted_file(raw_path, stage=f"legal_extract:{content_hash[:8]}")
+            return _to_stored_path(cleaned_file), page_count, "TEXT_EXTRACTED", None
+
+        return str(text_file_path), page_count, "TEXT_EXTRACTED", None
+
+    return (str(text_file_path) if text_file_path else None), page_count, extraction_status, None
+
+
 def sync_bundled_registry_into_db(db: Session) -> int:
     """
-    Synchronize legacy labour_law_registry.json bundled sources into the database
+    Synchronize legacy labour_law registry bundled sources into the database
     if they do not already exist, marking them as APPROVED, BUNDLED, and active.
     Does NOT store internal bundled:// paths in source_url.
     """
     import json
-    registry_path = Path("labour_law_registry.json")
+    registry_path = LEGAL_REGISTRY_PATH
     if not registry_path.exists():
         return 0
 
@@ -265,7 +346,15 @@ def sync_bundled_registry_into_db(db: Session) -> int:
             continue
 
         pdf_path = BUNDLED_LEGAL_SOURCE_DIR / filename
-        extracted_txt = AUTOMATED_LEGAL_EXTRACTED_DIR / f"labourlaw_{pdf_path.stem}.txt"
+        cleaned_txt = None
+        if data.get("cleaned_text_path"):
+            candidate_txt = resolve_backend_path(data["cleaned_text_path"])
+            if candidate_txt.exists():
+                cleaned_txt = candidate_txt
+        if cleaned_txt is None and sha256:
+            candidate_txt = _legal_cleaned_file_path(Path(filename).stem, sha256)
+            if candidate_txt.exists():
+                cleaned_txt = candidate_txt
 
         source_record = LegalKnowledgeSource(
             source_url=None,  # Do NOT store internal bundled:// in source_url
@@ -279,8 +368,8 @@ def sync_bundled_registry_into_db(db: Session) -> int:
             effective_date=None,
             content_hash=sha256 or (compute_sha256(open(pdf_path, "rb").read()) if pdf_path.exists() else "0"*64),
             local_document_ref=f"doc_{doc_id}",
-            file_path=str(pdf_path) if pdf_path.exists() else None,
-            extracted_text_path=str(extracted_txt) if extracted_txt.exists() else None,
+            file_path=_to_stored_path(pdf_path) if pdf_path.exists() else None,
+            extracted_text_path=_to_stored_path(cleaned_txt) if cleaned_txt else None,
             version=1,
             processing_status="EXTRACTED",
             legal_review_status="APPROVED",
@@ -592,13 +681,11 @@ def process_seed_document(
                     text_file_path,
                     page_count,
                     extraction_status,
-                    _,
-                    _,
-                    _,
-                ) = extract_text_from_pdf(
+                    error_msg,
+                ) = extract_and_clean_legal_pdf(
                     pdf_path=pdf_path,
-                    filename_prefix=f"labourlaw_{safe_name}",
-                    extracted_dir=AUTOMATED_LEGAL_EXTRACTED_DIR,
+                    title_or_stem=safe_name,
+                    content_hash=content_hash,
                 )
             except Exception as e:
                 extraction_status = "FAILED"
@@ -656,13 +743,11 @@ def process_seed_document(
                     text_file_path,
                     page_count,
                     extraction_status,
-                    _,
-                    _,
-                    _,
-                ) = extract_text_from_pdf(
+                    error_msg,
+                ) = extract_and_clean_legal_pdf(
                     pdf_path=pdf_path,
-                    filename_prefix=f"labourlaw_{safe_name}",
-                    extracted_dir=AUTOMATED_LEGAL_EXTRACTED_DIR,
+                    title_or_stem=safe_name,
+                    content_hash=content_hash,
                 )
             except Exception as e:
                 extraction_status = "FAILED"
@@ -756,13 +841,11 @@ def process_seed_document(
             text_file_path,
             page_count,
             extraction_status,
-            _,
-            _,
-            _,
-        ) = extract_text_from_pdf(
+            error_msg,
+        ) = extract_and_clean_legal_pdf(
             pdf_path=pdf_path,
-            filename_prefix=f"labourlaw_{safe_name}",
-            extracted_dir=AUTOMATED_LEGAL_EXTRACTED_DIR,
+            title_or_stem=safe_name,
+            content_hash=content_hash,
         )
     except Exception as e:
         extraction_status = "FAILED"

@@ -211,11 +211,11 @@ Press:
 
 ### Run Playwright Smoke Test
 
-    npx playwright test tests/smoke.spec.ts
+    npx playwright test tests/e2e/smoke.spec.ts
 
 ### Run Full E2E Test
 
-    npx playwright test tests/full_e2e.spec.ts
+    npx playwright test tests/e2e/full_e2e.spec.ts
 
 ### Install Playwright Chromium
 

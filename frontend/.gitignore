@@ -24,3 +24,10 @@ dist-ssr
 *.sw?
 
 .env.local
+
+# Test & coverage outputs
+playwright-report/
+test-results/
+test-results-*/
+coverage/
+*.timestamp-*.mjs

@@ -1,0 +1,1510 @@
+Shri Vile Parle Kelavani Mandal's
+UNIT-4
+Visual System & Medical Imaging
+(Prepared by: Prof Monali Sankhe, Dr. Leena Sahu)
+2026-27
+61 lPaa e
+
+Shri Vile Parle Kelavani Mandal's
+DWARKADAS J.SANGHVI COLLEGE OF ENGINEERING
+(Empowered Autonomous College Affiliated to the University of Mumbai)
+Unit 4
+Visual System & Medical Imaging:
+Structure and functioning of the human eye, Vision and image perception, Rods and cones,
+Basics of medical imaging modalities: X-ray, CT, MRI and Ultrasound, Basics of digitalimaging and medical image analysis, Introduction to AI-assisted diagnosis and computervision in healthcare.
+Case Study: Medical image interpretation and healthcare imaging applications
+STRUCTURE AND FUNCTIONING OF THE HUMAN EYE
+The human eye is a specialized sensory organ that allows us to perceive light and convert itinto meaningful visual information. It functions similarly to a camera, where the cornea andlens focus light onto the retina, and the brain interprets the resulting signals.
+Anterior chamber
+Sclera
+Aqueous body
+Choroid
+Cornea
+Retina
+Pupil
+Fovea
+Lens
+Optic disc
+Iris
+Blind Spot
+Ciliary body
+Blood vessels
+Suspensory ligament
+Optic nerve
+Vitreous body
+Fig 1. Human Eye Anatomy
+Main Parts of the Eye
+1. Cornea
+Transparent outermost layer.
+First structure that light encounters.
+Provides approximately 70% of the eye's focusing power.
+2. Iris
+Colored part of the eye.
+Controls the size of the pupil.
+Regulates the amount of light entering the eye.
+3. Pupil
+• Circular opening at the center of the iris.
+Expands in darkness and contracts in bright light.
+4. Lens
+Transparent, flexible structure behind the iris.
+Changes shape to focus objects at different distances.
+2026-27
+62 | P a g e
+
+Shri Vile Parle Kelavani Mandal's
+DWARKADAS J.SANGHVI COLLEGE OF ENGINEERING
+(Empowered Autonomous College Affiliated to the University of Mumbai)
+5. Retina
+• Thin layer containing photoreceptor cells.
+Converts light into electrical signals.
+6. Optic Nerve
+Carries visual signals from retina to brain.
+7. Vitreous Humor
+Transparent gel filling the eye.
+Maintains eye shape.
+VISION AND IMAGE PERCEPTION
+Introduction
+Vision is the physiological process through which humans detect, process, and interpret lightfrom the environment. It is one of the most important sensory functions, allowing us torecognize objects, colors, movements, distances, and spatial relationships.
+Image perception is the cognitive process by which the brain interprets the visual informationreceived from the eyes and transforms it into meaningful understanding.
+In simple terms:
+• Vision = Capturing visual information.
+• Image Perception = Understanding visual information.
+For example, when you look at a red apple:
+Your eyes detect reflected light from the apple.
+The retina converts light into electrical signals.
+• The brain processes these signals.
+• You recognize the object as an apple and identify its color as red.
+Thus, vision involves both the eye (sensory organ) and the brain (processing center).
+PROCESS OF VISION
+Vision occurs through a series of biological and neurological processes.
+63 | P a g e
+2026-27
+
+Shri Vile Parle Kelavani Mandal's
+DWARKADAS J.SANGHVI COLLEGE OF ENGINEERING
+(Empowered Autonomous College Affiliated to the University of Mumbai)
+Visual
+Cornea
+Cortex
+999999
+Visual
+Rods
+Pupil
+Cortex
+Optic Nerve
+Retina
+Optic Nerve
+Fig 2. Vision Process
+Step 1: Light Reflection from Objects
+Objects do not produce visible light on their own (except light sources).
+They reflect light falling on them.
+For example:
+A book reflects light.
+A tree reflects sunlight.
+The reflected light enters the eye.
+Step 2: Light Enters the Eye
+Light first enters through the cornea.
+The cornea bends (refracts) the incoming light toward the retina.
+The amount of light entering is controlled by:
+Iris
+• Pupil
+Step 3: Formation of Retinal Image
+The lens focuses the incoming light onto the retina.
+Important point:
+The image formed on the retina is:
+Real
+Inverted
+Reduced in size
+Although the retinal image is upside down, the brain interprets it correctly.
+Step 4: Phototransduction
+Phototransduction is the process of converting light energy into electrical signals.
+This occurs in photoreceptor cells:
+Rods
+Cones
+When photons strike these cells:
+2026-27
+64 | Pag e
+
+Shri Vile Parle Kelavani Mandal's
+DWARKADAS J.SANGHVI COLLEGE OF ENGINEERING
+(Empowered Autonomous College Affiliated to the University of Mumbai)
+1. Visual pigments absorb light.
+2. Chemical reactions occur.
+3. Electrical impulses are generated.
+This is the first stage of neural vision.
+Step 5: Signal Processing in Retina
+The retina is not just a light detector.
+It also performs preliminary image processing.
+Several retinal neurons participate:
+Bipolar Cells
+Transmit signals from photoreceptors.
+Horizontal Cells
+Improve contrast.
+Amacrine Cells
+Help detect movement.
+Ganglion Cells
+Generate action potentials that travel to the brain.
+Step 6: Transmission Through Optic Nerve
+Signals generated by ganglion cells travel through the optic nerve.
+The optic nerve contains approximately:
+1 million nerve fibers
+These fibers transmit visual information from the eye to the brain.
+Step 7: Processing in the Brain
+Signals reach the:
+Visual Cortex
+Located in the occipital lobe of the brain.
+The visual cortex performs:
+Object recognition
+Color analysis
+Motion analysis
+Shape recognition
+Depth estimation
+Only after cortical processing do we consciously "see" an object.
+IMAGE PERCEPTION
+Image perception refers to the process by which the human visual system interprets andmakes sense of visual information from the environment. This involves several stages,
+including:
+65 | Pa g e
+2026-27
+
+Shri Vile Parle Kelavani Mandal's
+DWARKADAS J.SANGHVI COLLEGE OF ENGINEERING
+(Empowered Autonomous College Affiliated to the University of Mumbai)
+brighter light.
+Transduction: The photoreceptor cells convert light into electrical signals. Thesesignals are then processed by different layers of neurons in the retina.
+Transmission: The electrical signals are transmitted through the optic nerve to thebrain. The optic nerve fibers converge at the optic chiasm, where some of them crossto the opposite side of the brain.
+Processing in the Brain:
+Perception and Recognition: The final stage involves recognizing and interpreting the visualstimuli. This includes identifying objects, faces, and scenes, and understanding theirsignificance or context.
+Why is Image Perception Important?
+The visual world contains enormous amounts of information. Every second, the eyes receivemillions of light signals from the environment.
+If the brain simply recorded these signals without interpretation, visual information would bemeaningless.
+Image perception enables humans to:
+Recognize faces
+Identify objects
+Read text
+Estimate distance
+Detect movement
+Understand visual scenes
+Interpret medical images
+Therefore, image perception transforms visual stimuli into useful knowledge.
+Factors Influencing Image Perception
+Context: The context in which an image is seen can greatly influence perception. Forexample, an ambiguous shape may be interpreted differently depending onsurrounding visual cues.
+Experience and Memory: Previous experiences and memories can shape how weperceive images. Familiar objects are recognized more quickly and accurately.
+Attention: What we focus on can affect perception. Attention can enhance theprocessing of certain parts of an image while ignoring others.
+66 | P a g e
+2026-27
+
+Shri Vile Parle Kelavani Mandal's
+DWARKADAS J.SANGHVI COLLEGE OF ENGINEERING
+(Empowered Autonomous Colleg Affiliated to the University of Mumbai)
+how we interpret visual information.
+Biological Factors: Individual differences in visual acuity, color vision, and otherphysiological factors can also affect image perception.
+Relationship Between Vision and Image Perception
+Many students confuse vision and image perception.
+Vision
+Vision refers to the physiological process of detecting light.
+It involves:
+• Eye
+Retina
+Optic nerve
+Image Perception
+Image perception refers to the interpretation of visual information.
+It mainly involves:
+Visual cortex
+Memory centers
+Cognitive processing
+Example
+Suppose two people observe the same MRI scan:
+•A common person sees only a grayscale image.
+• A radiologist identifies a brain tumor.
+Both individuals have vision.
+Only the trained radiologist has the necessary perceptual knowledge to interpret the imagecorrectly.
+This demonstrates that perception depends on experience and learning.
+RODS AND CONES
+The retina is the light-sensitive inner layer of the eye. It contains specialized cells calledbrain through the optic nerve.
+There are two types of photoreceptors:
+1. Rods
+2. Cones
+Both work together to provide vision, but they perform different functions.
+Cones
+Cones are photoreceptor cells responsible for daylight vision, color perception, and fine detailrecognition.
+Structure and Location
+Approximately 6–7 million cones are present in each eye.
+2026-27
+67 | P a g e
+
+Shri Vile Parle Kelavani Mandal's
+DWARKADAS J.SANGHVI COLLEGE OF ENGINEERING
+(Empowered Autonomous College Affiliated to the University of Mumbai)
+Each cone is connected almost individually to a nerve fiber.
+information.
+Function of Cones
+Cones help us:
+See colors.
+Read text clearly.
+Recognize faces.
+Distinguish fine details.
+Perform tasks requiring sharp vision.
+Working of Cones
+When bright light enters the eye:
+• Light falls on the retina.
+Cone cells absorb the light.
+Chemical reactions occur inside the cones.
+Electrical impulses are generated.
+Signals travel through the optic nerve.
+The brain interprets these signals as colored and detailed images.
+Types of Cones
+Humans normally have three types of cones:
+Sensitive Color
+Cone Type
+Blue
+S-cones
+Green
+M-cones
+Red
+L-cones
+The brain combines signals from these three cone types to produce millions of colors.
+Example
+Suppose you are looking at a colorful flower garden in daylight:
+Red roses stimulate red-sensitive cones.
+Green leaves stimulate green-sensitive cones.
+Blue flowers stimulate blue-sensitive cones.
+The brain combines all these signals and creates a colorful image.
+68 | Pa g e
+2026-27
+
+Shri Vile Parle Kelavani Mandal's
+DWARKADAS J.SANGHVI COLLEGE OF ENGINEERING
+(Empowered Autonomous College Affiliated to the University of Mumbai)
+Rodsconditions.
+Structure and Location
+Approximately 75-150 million rods are present in each eye.
+Rods are distributed throughout the retina.
+Very few rods are present in the fovea.
+Many rods share a single nerve fiber.
+Because several rods connect to one nerve cell, visual detail decreases but light sensitivityincreases.
+Function of Rods
+Rods help us:
+• See in darkness.
+Detect movement.
+Observe objects in dim light.
+Maintain peripheral vision.
+Working of Rods
+When light levels are low:
+• Small amounts of light reach the retina.
+Rod cells become activated.
+Rods generate electrical signals.
+Signals are sent to the brain.
+The brain forms an image.
+Because rods cannot distinguish colors, the image appears mostly gray.
+BASICS OF MEDICAL IMAGING MODALITIES: X-RAY, CT, MRI AND
+ULTRASOUND
+Introduction
+Medical imaging is the process of creating visual representations of the internal structures ofthe human body for diagnosis, treatment, and monitoring of diseases. In biology for
+69 | P a g e
+2026-27
+
+Shri Vile Parle Kelavani Mandal's
+DWARKADAS J.SANGHVI COLLEGE OF ENGINEERING
+(Empowered Autonomous College Affiliated to the University of Mumbai)
+science, and image processing. Digital images obtained from imaging systems are analyzedusing algorithms, artificial intelligence (AI), and computer vision techniques.
+1. X-ray Imaging
+Plain film x-ray is the most common diagnostic radiological modality used in hospitals today.
+They were first discovered and used for imaging purposes by Wilhelm Röntgen on 8th
+November 1895, when he took an image of his wife's hand.
+In this article, we shall look at the basic science underpinning x-rays, and the principles oftheir interpretation.
+Basic Principles
+X-rays are a type of electromagnetic radiation (just like visible light). There are three criteriathat must be met to allow electromagnetic radiation to be used for imaging purposes:
+Ability to create to the electromagnetic radiation at the wavelength required
+Ability to focus the radiation on a particular area
+Ability to detect the radiation once it has passed through the patient.
+The radiation is created when an electric current is generated from a high voltage generator.
+This causes electrons to "boil-off’ from the cathode end of an X-ray tube assembly. Theseelectrons are emitted from a filament on the cathode and rush towards a target materialknown as the anode. This process is known as thermionic emission.
+The electrons emitted by the cathode rush towards the anode, which holds a disc made oftungsten. When the electrons collide with the tungsten, several interactions occur at theatomic level. One of these interactions causes electrons to be expelled from the outer orbits ofthe atoms releasing a X-ray photon. Energy levels of the X-ray photon will vary and can beadjusted when selecting a parameter known as kVP or kilovolts peak.
+These X-rays then travel through a focusing cup, focusing and accelerating the photonstowards the area of the body to be imaged. Traditionally, radiographic film was used knownas double emulsion film containing silver nitrate. With technological advancements, manyinstutions will be using a cassette receptor or if newer technology is available, a digital platereceptor may be used instead. These receptors are placed behind the patient to capture the x-
+ray photons that are transmitted through the patient and ultimately form the image
+70 | P age
+2026-27
+
+Shri Vile Parle Kelavani Mandal's
+DWARKADAS J.SANGHVI COLLEGE OF ENGINEERING
+(Empowered Autonomous College Affiliated to the University of Mumbai)
+tungsten rotatingvacuum
+/anode
+- highbearings
+voltagefilament
+supply
++ highvoltage
+focusing
+X-Raysrotor
+glassmotor
+cathodeenvelope
+producedwindings
+lead housing towhen highabsorb X-raysenergy
+rotoremitted inbeam of electronselectrons
+supportproduced byunwanted
+hit thedirections
+thermionicmetal
+emission fromtarget
+heated cathode
+Fig 1
+How an x-ray is generated.
+Interpreting an X-Ray
+The interpretation of an x-ray film requires sound anatomical knowledge, and anunderstanding that different tissue types absorb x-rays to varying degrees:
+film.
+film.
+injury.
+2026-27
+
+Shri Vile Parle Kelavani Mandal's
+DWARKADAS J.SANGHVI COLLEGE OF ENGINEERING
+(Empowered Autonomous College Affiliated to the University of Mumbai)
+Fig. Highly dense tissues(Bones)
+Fig. Viral Pneumonia Chest X Ray shows opacified(change in tissue texture) infection (upperleft lobe) air filled lung black in colour.
+X-ray Imaging and Computing
+Digital X-ray systems convert captured images into digital format, allowing computers toprocess and enhance image quality. Computing techniques help improve image contrast,
+reduce noise, and automatically detect abnormalities such as fractures, pneumonia, or tumors.
+Artificial intelligence models are increasingly being used to analyze chest X-rays for diseasessuch as tuberculosis and lung cancer. Digital X-rays are also stored and shared electronicallythrough hospital information systems, enabling faster diagnosis and remote consultation.
+Computing Applications:
+Digital image enhancement
+Noise reduction and edge detection
+AI-based fracture and disease detection
+Computer-Aided Diagnosis (CAD)
+2026-27
+72 |Page
+
+Shri Vile Parle Kelavani Mandal's
+DWARKADAS J.SANGHVI COLLEGE OF ENGINEERING
+(Empowered Autonomous College Affiliated to the University of Mumbai)
+Diseases detected :
+lung cancer, pleural effusion, chronic obstructive pulmonary disease (COPD), enlarged heart
+(cardiomegaly), heart failure, dental cavities, impacted teeth, gum disease, kidney stones,
+intestinal obstruction, scoliosis, vertebral fractures, degenerative disc disease, and thepresence of foreign objects in the body. X-rays are primarily used for diagnosing bonedisorders, chest diseases, dental problems, and certain abdominal conditions.
+Two-Dimensional Image
+X-rays produce a 2D projection of a 3D body structure.
+Different organs, bones, and tissues overlap, making interpretation difficult.
+Poor Soft Tissue Visualization
+Soft tissues such as the brain, liver, pancreas, blood vessels, and tumors may not beclearly visible.
+X-rays are best suited for bones and dense structures.
+Superimposition of Structures
+Multiple anatomical structures appear on top of each other.
+Small fractures, lesions, or abnormalities can be hidden.
+Limited Detection of Small Lesions
+• Tiny tumors, internal bleeding, and early-stage diseases may not be detected.
+Diagnostic accuracy is lower for complex conditions.
+No Depth Information
+X-rays cannot accurately determine the exact location of an abnormality inside thebody.
+It is difficult to know whether a lesion is in front of, behind, or within a structure.
+Lower Contrast Resolution
+Similar soft tissues often appear nearly identical.
+Distinguishing between normal and diseased tissue can be challenging.
+2. Computed Tomography (CT) Scanning
+Computed tomography (CT) scanning is an extremely common imaging modality in modernmedicine. With advancements in technology, it is rapidly replacing many diagnosticradiographic procedures.
+73 | Page
+2026-27
+
+Shri Vile Parle Kelavani Mandal's
+DWARKADAS J.SANGHVI COLLEGE OF ENGINEERING
+(Empowered Autonomous College Affiliated to the University of Mumbai)
+techniques.
+P
+Fig. CT Scan image
+A CT (Computed Tomography) scan overcomes many X-ray limitations:
+1. Produces Cross-Sectional Images
+Creates slice-by-slice views of the body.
+Eliminates overlap of structures.
+O
+2. Provides 3D Visualization
+Multiple slices can be reconstructed into a 3D model.
+Helps in surgical planning and diagnosis.
+3. Better Soft Tissue Contrast
+o Clearly differentiates muscles, organs, blood vessels, and tumors.
+4. More Accurate Disease Detection
+o Detects small tumors, internal bleeding, infections, and organ damage.
+5. Precise Localization
+o Shows the exact size, shape, and location of abnormalities.
+6. Useful in Emergency Situations
+Rapidly identifies stroke, traumatic injuries, internal hemorrhage, andfractures.
+Depending on the structure being imaged, CT scans can be used with and/or without contrast.
+The introduction of an intravenous radiofluorescent contrast into the bloodstream can be usedfor a variety of diagnostic purposes, for example:
+Used to visualise the cardiovascular system (e.g. investigating for suspected aneurysms,
+dissections, or atherosclerotic diseases).
+Used to identify whether a tumour is malignant.
+After approximately 7 minutes after an intravenous injection with iodinated CT contrast, thecontrast begins to expel from the body via the urinary system. The contrast can be seen in theureters going into the bladder creating a CT Urogram; a procedure that is commonlyreplacing the traditional intravenous pyelogram seen in radiography.
+2026-27
+74 | P a g e
+
+Shri Vile Parle Kelavani Mandal's
+DWARKADAS J.SANGHVI COLLEGE OF ENGINEERING
+(Empowered Autonomous College Affiliated to the University of Mumbai)
+(Crohn's disease, bowel obstruction, diverticulitis, appendicits).
+Computed Tomography (CT) and Computing
+CT imaging depends extensively on computing because raw X-ray projection data must bereconstructed into detailed cross-sectional images using advanced mathematical algorithms.
+High-performance computers perform image reconstruction, segmentation, and three-
+dimensional visualization. AI techniques assist radiologists by automatically detecting tumors,
+internal bleeding, stroke, and lung diseases. CT data are also used to create 3D models forsurgical planning and medical simulations.
+Computing Applications:
+Image reconstruction algorithms
+3D visualization and rendering
+Organ and tumor segmentation
+Deep learning for disease detection
+Virtual surgery planning
+Medical image registration
+Limitations of CT Scan
+1. Limited Soft Tissue Contrast
+CT scans use X-rays and are less effective at distinguishing between different softtissues.
+Structures such as the brain, spinal cord, muscles, ligaments, and tumors may appearsimilar.
+2. Exposure to Ionizing Radiation
+• CT scans expose patients to significantly more radiation than conventional X-rays.
+• Repeated CT examinations may increase cumulative radiation exposure.
+3. Poor Visualization of Soft Tissue Injuries
+• Ligament tears, tendon injuries, cartilage damage, and spinal cord abnormalities aredifficult to visualize clearly.
+4. Limited Brain Tissue Characterization
+Small lesions, early-stage strokes, multiple sclerosis plaques, and subtle brainabnormalities may not be easily detected.
+5. Metal Artifacts
+Dental fillings, implants, and surgical hardware can produce streak artifacts thatdegrade image quality.
+75 | Page
+2026-27
+
+Shri Vile Parle Kelavani Mandal's
+DWARKADAS J.SANGHVI COLLEGE OF ENGINEERING
+(Empowered Autonomous College Affiliated to the University of Mumbai)
+6. Contrast Agent Risks
+CT often requires iodine-based contrast agents.
+These may cause allergic reactions or complications in patients with kidney disease.
+Magnetic Resonance Imaging (MRI) Scanning
+Magnetic resonance imaging (MRI) is arguably the most sophisticated imaging method usedin clinical medicine. In recent years, MRI scans have become increasingly common, as costsdecrease.
+In this article, we will outline the basic principles behind MRI scans, how to orientate andinterpret a scan, and address some of their advantages and disadvantages compared to otherimaging modalities.
+Fig. MRI Image
+1. Superior Soft Tissue Contrast
+MRI (Magnetic Resonance Imaging) provides excellent differentiation between softtissues.
+It can clearly distinguish muscles, ligaments, nerves, cartilage, and organs.
+2. No Ionizing Radiation
+MRI uses strong magnetic fields and radio waves instead of X-rays.
+Safer for repeated imaging, especially in younger patients.
+3. Better Neurological Imaging
+• MRI is the preferred modality for:
+Brain tumors
+Stroke detection
+Multiple sclerosis
+Spinal cord disorders
+○ Epilepsy evaluation
+4. Excellent Musculoskeletal Imaging
+• Detects:
+○ Ligament tears (ACL, PCL)
+○ Tendon injuries
+2026-27
+76 | P a g e
+
+Shri Vile Parle Kelavani Mandal's
+DWARKADAS J.SANGHVI COLLEGE OF ENGINEERING
+(Empowered Autonomous College Affiliated to the University of Mumbai)
+o Meniscus tears
+○ Muscle damage
+○ Cartilage abnormalities
+5. Multiplanar Imaging
+• MRI can directly acquire images in axial, sagittal, and coronal planes with highresolution.
+6. Functional and Specialized Imaging
+• Advanced MRI techniques provide information beyond anatomy:
+。 Functional MRI (fMRI)
+o Diffusion MRI
+○ Perfusion MRI
+○ MR Spectroscopy
+MRI scans work as an imaging method due to the unique make-up of the human body. We arecomprised entirely of cells which all contain water – principally made of hydrogen ions
+(H2O).
+The magnet embedded within the MRI scanner can act on these positively charged hydrogenions (H+ ions) and cause them to 'spin' in an identical manner. By varying the strength anddirection of this magnetic field, we can change the direction of 'spin' of the protons, enablingus to build layers of detail.
+When the magnet is switched off, the protons will gradually return to their original state in a
+process known as precession. Fundamentally, the different tissue types within the body returnat different rates and it is this that allows us to visualise and differentiate between thedifferent tissues of the body.
+Uses of MRI Scanning
+Magnetic resonance imaging can produce highly sophisticated and highly detailed images ofthe human body. Generally speaking, MRI scanning is excellent for visualising soft tissue –
+and so it is often used in the detection of tumours, strokes and bleeds. It also can be used tovisualise the functionality of suspected masses and tumours through IV, gadolinium-basedagents.
+MRI scans have many advantages. As stated previously, they provide excellent detail of thesoft tissues of the body, and they do not cause any radiation exposure to the patient. However,
+they are time consuming – averaging approximately 35-45 minutes to complete. This limitstheir use in trauma and emergency situations, where CT scanning is often preferred. They arealso by far the most expensive of all the imaging modalities available.
+2026-27
+77 | P a g e
+
+Shri Vile Parle Kelavani Mandal's
+DWARKADAS J.SANGHVI COLLEGE OF ENGINEERING
+(Empowered Autonomous College Affiliated to the University of Mumbai)
+Magnetic Resonance Imaging (MRI) and Computingreconstruction and processing. Advanced computational methods improve image quality,
+reduce scanning time, and extract detailed anatomical information. Machine learningalgorithms analyze MRI scans to identify neurological disorders, brain tumors, spinal injuries,
+and multiple sclerosis. Functional MRI (fMRI) also relies on computational analysis to studybrain activity and neural networks.
+Computing Applications:
+Fourier Transform-based image reconstruction
+Brain image analysis
+Functional MRI (fMRI) processing
+Tumor detection and classification
+AI-assisted diagnosis
+Image segmentation and tissue classification
+Limitations of MRI
+1. High Cost
+MRI machines are expensive to purchase and maintain.
+MRI examinations are generally more costly than ultrasound scans.
+2. Long Scan Time
+MRI scans may take 15-60 minutes or longer.
+Patients must remain still throughout the procedure.
+3. Motion Sensitivity
+Patient movement, breathing, or heartbeat can cause image artifacts.
+• Imaging young children and critically ill patients can be challenging.
+4. Not Suitable for Some Patients
+Patients with certain pacemakers, cochlear implants, or metallic implants may not beeligible for MRI.
+Strong magnetic fields can interfere with some medical devices.
+5. Claustrophobia
+The enclosed MRI scanner can cause anxiety or discomfort in some patients.
+6. Limited Real-Time Imaging
+• MRI primarily provides static images.
+2026-27
+78 | P a g e
+
+Shri Vile Parle Kelavani Mandal's
+DWARKADAS J.SANGHVI COLLEGE OF ENGINEERING
+(Empowered Autonomous College Affiliated to the University of Mumbai)
+• It is not ideal for continuously observing moving organs or procedures.
+7. Less Portable
+• MRI systems are large and fixed installations.
+They cannot be easily moved to bedside or emergency locations
+3. Ultrasound Imaging
+Ultrasound imaging, also known as ultrasonography, is a widely used, non-invasivediagnostic imaging technique that uses high-frequency sound waves to produce real-timeimages of the body's internal organs, tissues, and blood flow. Unlike X-rays and CT scans,
+ultrasound does not use ionizing radiation, making it one of the safest imaging modalitiesavailable. It is commonly used in obstetrics, cardiology, abdominal imaging, andmusculoskeletal examinations.
+In this article, we will discuss the basic principles of ultrasound imaging, how images areformed, common clinical applications, and its advantages and limitations.
+Tls 0.4 MI 1.0
+C8-5 Ped/NeoRnl
+Fr#41 5.7cm
+Map 3
+170dB/C 3
+Persist Low
+2D Opt:Res
+Col 82% Map 1
+WF Med
+PRF 1500 Hz
+Flow Opt: Med V
+LT KID SAG
+Fig. Ultrasound Image
+Ultrasound imaging works by transmitting high-frequency sound waves (typically 2-18 MHz)
+into the body using a device called a transducer or probe. The transducer containspiezoelectric crystals, which convert electrical energy into sound waves and also convertreturning sound echoes back into electrical signals.
+When the sound waves travel through the body, they encounter tissues with different densities.
+Some of the sound waves are reflected back to the transducer, while others continue deeperinto the body. The amount of reflection depends on the difference in acoustic impedancebetween adjacent tissues.
+A computer processes the returning echoes and constructs a real-time image of the internalstructures.
+The quality of the image depends on several factors, including:
+2026-27
+79 | P a g e
+
+Shri Vile Parle Kelavani Mandal's
+DWARKADAS J.SANGHVI COLLEGE OF ENGINEERING
+(Empowered Autonomous College Affiliated to the University of Mumbai)
+Frequency of the transducer – Higher frequencies produce better image resolution but havelower penetration, while lower frequencies penetrate deeper but provide lower resolution.
+Acoustic impedance of tissues – Greater differences between tissues produce stronger echoes.
+Depth of the structure – Deeper structures require lower-frequency probes for adequatevisualization.
+A special gel is applied between the transducer and the patient's skin to eliminate air pockets,
+allowing efficient transmission of ultrasound waves.
+Image Interpretation
+Ultrasound images are displayed in different shades depending on how much sound isreflected by tissues.
+Hyperechoic structures (e.g., bone, fibrous tissue, calcifications) – Reflect most of theultrasound waves and appear bright white.
+Hypoechoic structures (e.g., muscle and some organs) – Reflect fewer sound waves andappear dark gray.
+Anechoic structures (e.g., fluid-filled cysts, blood, urine) – Produce almost no echoes andappear black.
+Soft tissues – Display varying shades of gray depending on their composition.
+Because ultrasound provides real-time imaging, it can visualize movement, including fetalmotion, heart contractions, blood flow, and the movement of muscles and tendons.
+Ultrasound Imaging and Computing
+Modern ultrasound systems use computers to process returning sound-wave signals andgenerate real-time images. Digital signal processing techniques improve image clarity byreducing noise and enhancing tissue boundaries. AI algorithms assist in detecting fetalabnormalities, heart diseases, liver conditions, and breast lesions. Doppler ultrasound alsouses computational methods to calculate blood flow velocity and visualize circulation.
+Computing Applications:
+Digital signal processing
+Real-time image reconstruction
+Doppler blood flow analysis
+AI-based fetal and organ assessment
+Automated measurement of organs and tissues
+Computer-assisted ultrasound diagnosis
+2026-27
+80 l P a g e
+
+Shri Vile Parle Kelavani Mandal's
+DWARKADAS J.SANGHVI COLLEGE OF ENGINEERING
+(Empowered Autonomous College Affiliated to the University of Mumbai)
+Parameter
+X-ray
+CT Scan
+MRI
+Ultrasound
+Uses r
+multiple
+X
+Uses
+X-raysray projections andUseshigh-
+strong
+Usespassing
+through
+Imagingcomputer
+magneticfields
+frequency soundthe
+bodyto
+Principlereconstruction
+and radio waves toto
+waves reflected
+2D
+create
+a
+createcross-
+generate imagesfrom tissuesprojection imagesectional slices
+Digitalimage
+Image
+Signalprocessing,
+Signal processing,
+Roleof
+reconstruction, 3D
+processing, real-
+imagesegmentation, AI-
+Computingvisualization, deeptime
+imaging,
+enhancement, AIassisted diagnosislearning analysis
+Doppler analysisdiagnosis
+Fracture
+Brainimaging,
+Pregnancy
+Tumordetection,
+detection,
+chesttumor
+monitoring,
+Examplestroke
+diagnosis,
+diseaseclassification,
+cardiac imaging,
+Applicationstrauma
+assessment,
+screening, dentalneurological
+bloodflow
+surgical planningimaging
+disease detectionanalysis
+Fast,
+Cross-sectional
+Excellent
+Safe,
+softportable,
+inexpensive,
+imaging,
+hightissue contrast, noinexpensive,
+widely available,
+resolution,
+rapidionizing radiation,
+real-time
+Advantagessimple
+scanning,
+3D
+detailedimaging,
+organprocedure,
+reconstruction,
+lowvisualization,
+bedsideuse
+radiationexcellent
+bonemultiplanar
+possible,
+nocompared to CTvisualization
+imagingradiation
+Highradiation
+Operator-
+2D
+image,
+long
+Expensive,
+exposure,
+dependent,
+overlappingtime,
+scanexpensive
+lowerimage
+sensitivestructures,
+poorto
+compared to X-ray,
+quality,
+limited
+Limitationssoft
+tissuemotion,
+limited soft tissuepenetration
+visualization,
+claustrophobiacompared
+contrastthrough
+bonelimited
+depthissues, not suitableto MRI,
+contrastand air, smallerfor some implantsinformation
+agent risksfield of view
+High
+Very High
+Availability
+Moderate
+Very High
+Availablein
+Availablein
+allalmost
+Mostlyavailable
+hospitals,
+Available in mosthospitals, clinics,
+intertiary
+clinics,
+multispecialty
+Accessibilityhospitals
+emergencyand
+ambulances,
+hospitalsand
+advanced imagingcenters, and rural
+ICUs, and ruraldiagnostic centershealthcare
+centershealthcare
+facilitiescenters
+Headinjuries,
+Bonefractures,
+Braintumors,
+Pregnancy
+Recommendedbleeding,
+pneumonia, chestinternal
+spinaldisorders,
+monitoring, fetal
+Patient Casesstroke,
+infections, dentalcancer
+ligamenttears,
+assessment,
+staging,
+problems, initiallungr
+neurologicalheart evaluation,
+2026-27
+81 | Page
+
+Shri Vile Parle Kelavani Mandal's
+DWARKADAS J.SANGHVI COLLEGE OF ENGINEERING
+(Empowered Autonomous College Affiliated to the University of Mumbai)
+Parameter
+X-ray
+CT Scan
+MRI
+Ultrasoundtrauma
+diseases,
+complexsoftabdominal
+diseases,
+assessmentfractures
+tissue injuriesdisorders,
+vasculardiseases
+Grayscale
+Real-time
+Detailedcross-High-contrastprojection
+grayscaleslicesimages
+sectionalwith
+Example Imageimage;
+bonesimages; Dopplershowing
+internalexcellentsoft
+Characteristicswhite,
+appearmode displaysandtissue detailorgans
+insoft tissues gray,
+blood flow usingmultiple planesstructures
+air blackcolor overlays
+BASICS OF DIGITAL IMAGING AND MEDICAL IMAGE ANALYSIS
+Basics of Digital Imaging
+Digital imaging is the process of acquiring, representing, storing, processing, and analyzingimages using computers. It forms the foundation of Digital Image Processing (DIP),
+Computer Vision, Medical Imaging, Remote Sensing, Artificial Intelligence, and Multimedia
+Systems.
+A digital image is a numerical representation of a visual scene in which image information isstored as a collection of pixels arranged in rows and columns.
+Advantages of Digital Image Processing
+Improves image quality.
+Enables automatic image analysis.
+Reduces human effort in image interpretation.
+Allows efficient storage and transmission of images.
+Supports computer vision and AI applications.
+What is a Digital Image?
+An image can be represented mathematically as:
+f(x, y)
+where:
+x= horizontal coordinate
+y = vertical coordinate
+2026-27
+82 | P a g e
+
+Shri Vile Parle Kelavani Mandal's
+DWARKADAS J.SANGHVI COLLEGE OF ENGINEERING
+(Empowered Autonomous College Affiliated to the University of Mumbai)
+• f(x,y)= intensity (brightness) at that location
+a digital image
+The intensity value indicates how bright or dark a particular point in the image appears.
+Types of Images
+Analog Image: An analog image contains continuous information and cannot be directlyprocessed by computers.
+Examples:
+Traditional photographs
+Human visual perception
+Film X-rays
+Digital Image: A digital image consists of discrete pixels arranged in rows and columns andcan be processed by computers.
+Examples:
+Mobile photographs
+JPEG images
+MRI images
+CT scan images
+Digital Image Representation
+f(0,1) .. f(0,N-1)
+f(0,0))
+f(1,0) f(l,1 f(1, N-1)
+f(x ,y)=
+f(M-1,0) f(M-1,1)...f(M-1,N-1)
+6
+6
+4
+2
+0
+5
+2
+6
+6
+4
+3
+2
+6
+0
+6
+3
+6
+5
+5
+3
+83 | P a g e
+2026-27
+
+Shri Vile Parle Kelavani Mandal's
+DWARKADAS J.SANGHVI COLLEGE OF ENGINEERING
+(Empowered Autonomous College Affiliated to the University of Mumbai)
+Each value represents the intensity of a pixel.
+The collection of all pixels forms a complete digital image.
+The image dimensions are usually represented as:
+N × W
+h e Nnor ma9
+中ix ntdi itaast lu
+Pixels form the basis of all digital images – from cameras and scanners to monitors andprojectors. The more pixels an image contains on a given surface area, the higher theresolution and level of detail.
+Properties of a Digital Pixel
+• Position in the Grid: Each pixel has a fixed position within the two-dimensionalimage grid – similar to a cell in a table – defined by row and column.
+Color Information: A pixel stores a color (in color images usually based on the RGBcolor model). Each color channel – red, green, and blue – receives a value between 0
+and 255 (e.g., pure red = R:255, G:0, B:0). Other models like CMYK (for printing) orgrayscale are also common.
+No Fixed Physical Size: A digital pixel has no actual size in mm or inches. Onlythrough the pixel density of an output device (see PPI) or specifications like DPI inprint does it gain physical dimensions.
+Resolution: The total number of pixels (width × height, e.g., 1920 × 1080)
+determines the image resolution.
+No Metadata: A pixel contains only color or brightness information. Additionalimage data such as capture date, camera model, or GPS coordinates are storedseparately (e.g., as EXIF data in JPEG files).
+Pixel Count and Image Resolution
+The resolution of a digital image is defined by the number of pixels in width and height (e.g.,
+1920 × 1080 pixels). The more pixels, the higher the level of detail. The following imageillustrates the impact of pixel count on image sharpness:
+2026-27
+84 | P a g e
+
+Shri Vile Parle Kelavani Mandal's
+DWARKADAS J.SANGHVI COLLEGE OF ENGINEERING
+(Empowered Autonomous College Affiliated to the University of Mumbai)
+400px
+40px
+20px
+10px
+Color Depth of a Pixel
+The color depth of a pixel determines how many different color values can be displayed. It isspecified in bits per channel or bits per pixel:
+• 8 Bits per Color Channel (24 Bits Total): Standard for JPEG, PNG, and mostdisplays. Each of the three RGB channels gets 256 values, resulting in approx. 16.7
+million colors.
+More than 8 Bits (e.g., 10, 12, or 16 Bits): Also known as "Deep Color". Used inprofessional image editing, HDR content, and medical imaging. Enables smoothergradients and avoids visible banding.
+The following graphic illustrates the difference in color depth:
+8 Bit
+4 Bit
+2 Bit
+1 Bit
+Gray Scale Image Definition
+A Grayscale Image is a digital image in which each pixel contains only intensity (brightness)
+information and does not contain any color information. The image is represented usingdifferent shades of gray, ranging from pure black to pure white
+In a grayscale image, every pixel is assigned a single numerical value that represents itsbrightness level. Unlike RGB images, which use three color channels (Red, Green, and Blue),
+a grayscale image uses only one channel.
+2026-27
+85 | Pag e
+
+Shri Vile Parle Kelavani Mandal's
+DWARKADAS J.SANGHVI COLLEGE OF ENGINEERING
+(Empowered Autonomous College Affiliated to the University of Mumbai)
+Representation of a Gray Scale Image
+(0,0)
+X
+3
+3
+33127178178
+3
+11 95 162 162
+3
+Y
+3
+3
+55 153 153
+3
+3
+3
+33 150 150
+3
+3
+3
+33 150 150
+3
+3
+11133 133
+3
+Where:
+• 0 → Black
+255 → White
+1-254 → Different shades of gray
+An 8-bit grayscale image can represent 256 different gray levels ranging from 0 to 255.
+Each number represents the brightness of a pixel.
+• Lower values indicate darker pixels.
+Higher values indicate brighter pixels.
+Types of Gray Scale Images
+1. 8-Bit Gray Scale Image
+Most commonly used format.
+Contains 256 shades of gray.
+Pixel values range from 0 to 255.
+2. 16-Bit Gray Scale Image
+Provides higher precision.
+Contains 65,536 shades of gray.
+2026-27
+86 | P ag e
+
+Shri Vile Parle Kelavani Mandal's
+DWARKADAS J.SANGHVI COLLEGE OF ENGINEERING
+(Empowered Autonomous College Affiliated to the University of Mumbai)
+• Used in medical and scientific imaging.
+Advantages of Gray Scale Images
+1. Requires less storage space.
+2. Faster image processing.
+3. Easier mathematical analysis.
+4. Reduced computational complexity.
+5. Useful for machine vision and image processing tasks.
+6. Highlights texture, shape, and structural details effectively
+Color Images
+Color images are formed by combining three primary colors:
+• Red (R)
+Green (G)
+• Blue (B)
+Each color channel can have values from 0 to 255.
+G
+R
+Color
+B
+255
+0
+Red
+0
+0
+255
+0
+Green
+0
+0
+255
+Blue
+255
+255
+255
+White
+0
+0
+Black
+0
+Color images contain more information and require more storage than grayscale images.
+Image Size Calculation
+Calculate:
+1. Total number of pixels
+2. Image size in bytes
+3. Image size in KB
+87 | Page
+2026-27
+
+Shri Vile Parle Kelavani Mandal's
+DWARKADAS J.SANGHVI COLLEGE OF ENGINEERING
+(Empowered Autonomous College Affiliated to the University of Mumbai)
+Solution
+Number of Pixels
+512 × 512 = 262144 pixels
+Total Bits
+262144 × 8 = 2097152 bits
+Convert to Bytes
+2097152
+= 262144 bytes
+8
+Convert to KB
+262144
+= 256 KB
+1024
+Answer
+Pixels = 262,144
+Size = 262,144 bytes
+Size = 256 KB
+RGB Image Storage
+An RGB image has dimensions 1024 × 768 pixels.
+Each color channel (R,G,B) uses 8 bits.
+Find the storage required.
+Solution
+Total Pixels:
+1024 × 768 = 786432
+Bits per Pixel:
+8+8+8=24
+Total Bits:
+786432× 24 = 18874368
+Bytes:
+18874368
+=2359296
+8
+MB:
+2359296
+= 2.25MB
+1024 × 1024
+Answer
+Storage Required = 2.25 MB
+88 | P a g e
+2026-27
+
+Shri Vile Parle Kelavani Mandal's
+DWARKADAS J.SANGHVI COLLEGE OF ENGINEERING
+(Empowered Autonomous College Affiliated to the University of Mumbai)
+Fundamental Steps in Digital Image Processing:
+There are two categories of the steps involved in the image processing:
+1. Methods whose outputs and input are images.
+Outputs of these steps are generally images
+Wavelets &
+Sutu imnag
+Color Image
+Morphological
+Multiresolution
+Compression
+Processing
+Processing
+Processing
+Image
+Segmentation
+Restoration
+Image
+Representation
+Enhancement
+Knowledge Base
+& Descriptionattributes
+Prbleimage
+Object
+Doaincion
+Recognition
+Fig: Fundamental Steps in Digital Image Processing
+Image acquisition: It could be as simple as being given an image that is already in digitalform. Generally the image acquisition stage involves processing such scaling.
+Image Enhancement: It is among the simplest and most appealing areas of digital imageprocessing. The idea behind this is to bring out details that are obscured or simply tohighlight certain features of interest in image. Image enhancement is a very subjective area ofimage processing.
+Input : image
+Output : image
+Filters :
+A filter is a mathematical operation applied to an image to modify or improve its appearance.
+It processes pixel values by considering the values of neighboring pixels and produces a newoutput image.
+Filters are used to:
+Remove noise from images
+Smooth or blur images
+Sharpen image details
+89 | P a ge
+2026-27
+
+Shri Vile Parle Kelavani Mandal's
+DWARKADAS J.SANGHVI COLLEGE OF ENGINEERING
+(Empowered Autonomous College Affiliated to the University of Mumbai)
+• Detect edges and boundaries
+Enhance important features
+Types of filters
+1. Smoothing / Noise Removal Filters
+Smoothing filters are used to reduce noise and unwanted variations in an image. They workby averaging or combining neighboring pixel values, resulting in a smoother appearance.
+These filters help improve image quality before further processing. Common examplesinclude Mean Filter, Median Filter, and Gaussian Filter.
+2. Sharpening / Edge Enhancement Filters
+Sharpening filters are used to enhance fine details and make edges more prominent in animage. They highlight sudden changes in pixel intensity, improving image clarity and contrast.
+These filters are commonly used after smoothing to restore lost details. Examples include
+Laplacian Filter, High-Pass Filter, and High-Boost Filter.
+3. Edge Detection Filters
+Edge detection filters identify boundaries between different regions in an image by detectingrapid intensity changes. They are widely used in image segmentation, object recognition, andcomputer vision applications. The output usually highlights object outlines while suppressinguniform regions. Common examples are Sobel Filter, Prewitt Filter, Roberts Filter, and
+Canny Edge Detector.
+Apply a median filter to the following 3×3 neighborhood:
+10
+15
+20
+25
+255
+30
+35
+40
+45
+Find the new value of the center pixel.
+Step 1: List All Values
+[10,15,20,25,255,30,35,40,45]
+Step 2: Sort Values
+[10, 15, 20, 25, 30, 35,40, 45, 255]
+Step 3: Find Median
+Since there are 9 values:
+9+1
+= 5th value
+Median =
+2
+The 5th value is:
+30
+Answer
+The center pixel value 255 is replaced by 30.
+30
+90 | P a g e
+2026-27
+
+Shri Vile Parle Kelavani Mandal's
+DWARKADAS J.SANGHVI COLLEGE OF ENGINEERING
+(Empowered Autonomous College Affiliated to the University of Mumbai)
+probabilistic models of image processing. Enhancement, on the other hand is based on humansubjective preferences regarding what constitutes a “good” enhancement result.
+Input : image
+Output : image
+Image segmentation
+Image segmentation is the division of an image into regions or categories, which correspondto different objects or parts of objects. Every pixel in an image is allocated to one of a
+number of these categories.
+A good segmentation is typically one in which:
+• pixels in the same category have similar grey scale of multivariate values and formaconnected region,
+• Neighboring pixels which are in different categories have dissimilar values.
+Image segmentation divides an image into meaningful regions or objects.
+The goal is to separate the object of interest from the background.
+Example
+Original Image
+Segmentation
+Object Region
+2026-27
+91 | Page
+
+Shri Vile Parle Kelavani Mandal's
+DWARKADAS J.SANGHVI COLLEGE OF ENGINEERING
+(Empowered Autonomous College Affiliated to the University of Mumbai)
+Applications
+Tumor detection
+Face detection
+Autonomous vehicles
+Industrial inspection
+Segmentation is one of the most important stages in image analysis.
+What is Thresholding?
+Thresholding is one of the simplest image segmentation techniques. It separates an image intoforeground (object) and background based on a threshold value T.
+The rule is:
+1 if f (x, y) ≥ T
+g(x, y) =
+0 if f (x, y) < T
+where:
+• f(x, y) = original pixel intensity
+g(x, y) = segmented image
+T = threshold value
+Suppose an MRI image contains the following pixel intensities:
+2025
+180
+190
+30 40
+200
+210
+35 45
+220
+230
+25
+50
+205
+240
+Assume:
+• Healthy tissue intensity < 150
+Tumor intensity ≥ 150
+Threshold:
+T = 150
+Segmented Output
+[0
+1
+0
+1
+0
+0
+1
+1
+1
+0
+0
+1
+0
+0
+1
+1
+Interpretation
+0 = Healthy tissue (background)
+• 1 = Tumor region (foreground)
+This is how thresholding can isolate a suspected tumor region from surrounding tissue.
+92 | P ag e
+2026-27
+
+Shri Vile Parle Kelavani Mandal's
+DWARKADAS J.SANGHVI COLLEGE OF ENGINEERING
+(Empowered Autonomous College Affiliated to the University of Mumbai)
+Fig: Segmentation in brain
+Feature Extraction
+Common Features
+Shape Features
+Describe object geometry.
+Examples:
+Area
+Perimeter
+Circularity
+Texture Features
+Describe surface patterns.
+Examples:
+Smoothness
+Roughness
+Uniformity
+Color Features
+Describe color distribution.
+Examples:
+Mean color
+Color histogram
+Process
+Segmented Object
+Feature Extraction
+2026-27
+93 | P a g e
+
+Shri Vile Parle Kelavani Mandal's
+DWARKADAS J.SANGHVI COLLEGE OF ENGINEERING
+(Empowered Autonomous College Affiliated to the University of Mumbai)
+Feature Vector
+Features provide useful information for classification and recognition.
+Suppose after thresholding, we obtain the following binary image:
+0
+0
+0
+0
+0
+0
+0
+1
+1
+1
+1
+0
+0
+1
+1
+0
+0
+1
+1
+0
+0
+0
+0
+0
+where:
+• 1 = Object
+0 = Background
+The object is a square region.
+Step 2: Feature Extraction
+Instead of storing all pixels, we extract useful characteristics (features).
+Feature 1: Area
+Area = Number of object pixels
+Count the 1's:
+3×3=9
+Therefore,
+Area = 9
+Feature 2: Perimeter
+Perimeter = Boundary pixels
+For this square:
+Perimeter = 8
+(8 pixels lie on the boundary)
+Feature 3: Mean Intensity
+Suppose original grayscale values of object pixels were:
+120
+100 110
+125
+115
+105
+110 120
+130
+Mean Intensity:
+100 +110+120+105+115+125+110 +120+130
+9
+1035
+9
+= 115
+94 | P a g e
+2026-27
+
+Shri Vile Parle Kelavani Mandal's
+Feature 4: Compactness
+Formula:
+Perimeter2
+Compactness =
+Area
+82
+9
+64
+9
+=7.11
+Step 3: Feature Vector
+Combine all extracted features into one vector.
+Feature Vector = [Area, Perimeter, Mean Intensity, Compactness]
+Substituting values:
+Feature Vector = [9, 8, 115, 7.11]
+Final Answer
+[9, 8, 115, 7.11]
+This is called the feature vector.
+Medical Image Analysis
+Medical Image Analysis is the process of using computer-based techniques to examine,
+process, and interpret medical images for diagnosis, treatment planning, and healthcaredecision-making.
+Medical images provide visual information about the internal structures and organs of thehuman body. By applying image processing, computer vision, and artificial intelligencetechniques, useful information can be extracted from these images to assist healthcareprofessionals.
+Medical image analysis helps doctors identify diseases, monitor treatment progress, and makeaccurate clinical decisions.
+What is Medical Image Analysis?
+Medical Image Analysis is a specialized field that combines:
+Medical Imaging
+Digital Image Processing
+2026-27
+95 | Pag e
+
+Shri Vile Parle Kelavani Mandal's
+DWARKADAS J.SANGHVI COLLEGE OF ENGINEERING
+(Empowered Autonomous College Affiliated to the University of Mumbai)
+Computer Vision
+Artificial Intelligence
+Machine Learningto analyze images obtained from medical imaging devices.
+Why is Medical Image Analysis Important?
+Medical image analysis helps in:
+Early disease detection
+Accurate diagnosis
+Treatment planning
+Monitoring disease progression
+Reducing human errors
+Supporting radiologists and clinicians
+It enables faster and more reliable interpretation of medical images.
+Basic Medical Image Analysis Workflow
+Medical image analysis generally follows a sequence of steps:
+Medical Image
+Image Acquisition
+Image Preprocessing
+Image Analysis
+Disease Detection
+Clinical Decision
+2026-27
+96IPaae
+
+Shri Vile Parle Kelavani Mandal's
+DWARKADAS J.SANGHVI COLLEGE OF ENGINEERING
+(Empowered Autonomous College Affiliated to the University of Mumbai)
+Key Tasks in Medical Image Analysis
+1. Image Enhancement
+Improves image quality by adjusting brightness, contrast, and removing noise.
+Example:
+• Enhancing an X-ray image to clearly visualize a fracture.
+2. Image Segmentation
+Segmentation divides an image into meaningful regions.
+Example:
+• Separating a tumor from surrounding brain tissues in an MRI scan.
+MRI Image
+Segmentation
+Tumor Region
+3. Feature Extraction
+Important characteristics are extracted from the image.
+Examples:
+Shape
+Size
+Texture
+Intensity
+These features help in identifying abnormalities.
+4. Classification
+Computer algorithms classify images into categories.
+Example:
+Normal or abnormal
+2026-27
+97 | Pag e
+
+Shri Vile Parle Kelavani Mandal's
+DWARKADAS J.SANGHVI COLLEGE OF ENGINEERING
+(Empowered Autonomous College Affiliated to the University of Mumbai)
+• Benign or malignant tumor
+Modern systems often use machine learning and deep learning models for classification.
+INTRODUCTION TO AI-ASSISTED DIAGNOSIS AND COMPUTER VISION IN
+HEALTHCARE
+Healthcare is generating enormous amounts of medical data in the form of X-rays, CT scans,
+MRI scans, ultrasound images, pathology slides, and electronic health records. Analyzing thisdata manually can be time-consuming and may sometimes lead to human errors.
+Artificial Intelligence (AI) and Computer Vision are modern technologies that helphealthcare professionals analyze medical images quickly and accurately. These technologiesassist doctors in detecting diseases, interpreting medical images, and making informedclinical decisions.
+AI-assisted diagnosis does not replace doctors; instead, it acts as a decision-support tool thatimproves efficiency and diagnostic accuracy.
+What is Artificial Intelligence (AI)?
+Artificial Intelligence (AI) is the ability of a computer system to perform tasks that normallyrequire human intelligence, such as learning, reasoning, problem-solving, and decision-
+making.
+AI systems can learn patterns from large amounts of medical data and use this knowledge toidentify abnormalities and predict diseases.
+Examples of AI in Daily Life
+• Voice assistants (Siri, Alexa)
+Face recognition systems
+Recommendation systems
+Self-driving vehicles
+Examples of AI in Healthcare
+• Disease prediction
+• Medical image analysis
+• Drug discovery
+Patient monitoring
+Clinical decision support
+2026-27
+98 | P a g e
+
+Shri Vile Parle Kelavani Mandal's
+DWARKADAS J.SANGHVI COLLEGE OF ENGINEERING
+(Empowered Autonomous College Affiliated to the University of Mumbai)
+What is AI-Assisted Diagnosis?
+healthcare professionals in diagnosing diseases and medical conditions.
+The AI system analyzes medical data, identifies patterns, and provides suggestions orpredictions that help doctors make accurate decisions.
+Working Principle
+Patient Data
+Medical Images
+(X-ray, CT, MRI)
+AI Algorithm
+Disease Detection
+Doctor's Decision
+The final diagnosis is always confirmed by a healthcare professional.
+Benefits of AI-Assisted Diagnosis
+1. Early Disease Detection
+2. Improved Accuracy
+AI systems can analyze large datasets and reduce diagnostic errors.
+3. Faster Analysis
+Medical images can be processed within seconds, reducing waiting times.
+4. Decision Support
+AI provides additional information to assist doctors in making better clinical decisions.
+2026-27
+99 | P a g e
+
+Shri Vile Parle Kelavani Mandal's
+DWARKADAS J.SANGHVI COLLEGE OF ENGINEERING
+(Empowered Autonomous College Affliated to the University of Mumbai)
+5. Reduced Workload
+What is Computer Vision?
+Computer Vision is a branch of Artificial Intelligence that enables computers to acquire,
+process, analyze, and understand images and videos.
+Just as the human eye and brain work together to interpret visual information, computervision allows machines to "see" and understand digital images.
+Human Vision vs Computer Vision
+Human Vision
+Computer Vision
+Uses eyes and brain
+Uses cameras and algorithms
+Recognizes objects naturally
+Learns patterns from data
+Makes visual decisions
+Produces automated analysis
+Role of Computer Vision in Healthcare
+Computer vision helps computers analyze medical images and extract useful informationautomatically.
+It can:
+Detect abnormalities
+Identify organs and tissues
+Measure tumor size
+Monitor disease progression
+Support diagnosis
+Basic Workflow of Computer Vision in Healthcare
+Medical Image
+Image Acquisition
+Preprocessing
+2026-27
+100 L P a a e
+
+Shri Vile Parle Kelavani Mandal's
+DWARKADAS J.SANGHVI COLLEGE OF ENGINEERING
+(Empowered Autonomous College Affiliated to the University of Mumbai)
+Feature Extraction
+AI Model
+Diagnosis / Prediction
+References:
+1. R. C. Gonzalez and R. E. Woods, Digital Image Processing, 4th ed., Noida, India:
+Pearson Education, 2018. ISBN: 9789353062989
+2. Jain, A. K., Fundamentals of Digital Image Processing, Prentice Hall, 1989.
+3. Li, Y., Wang, X. and Zhao, H., Biomedical Data Science: Mining and Modeling of
+Biological Data, CRC Press, 1st Edition, 2022.
+Sample Questions:
+1. State the main parts of the human eye and their functions.
+Explain the role of rods and cones in vision and image perception.
+2.
+3.
+4.
+analysis.
+5.
+analysis and diagnosis.
+2026-27

@@ -12,9 +12,6 @@ from sqlalchemy.orm import Session
 
 from app.models.user import User
 from app.models.document import Document
-from app.services.vector_store_service import delete_document_chunks
-from app.services.document_service import UPLOAD_DIR, EXTRACTED_DIR, CLEANED_DIR
-
 from app.services.document_cleanup_service import delete_document_data
 
 logger = logging.getLogger(__name__)

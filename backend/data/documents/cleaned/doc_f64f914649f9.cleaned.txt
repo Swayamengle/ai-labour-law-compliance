@@ -1,0 +1,96 @@
+133
+Queue & Stack
+Circular Queue
+A circular queue is a variation of the basic queue data structure in which the last element is connectedto the irst element, fonming a circular structure. This contrasts with a regular linear queue, where thefirst and last elements are not connected. The circular arrangement allows for efficient use of spaceand enables operations to be performed more easily in certain scenarios.
+In a circular queue, there are two pointers, a front pointer, and a rear pointer. The front pointer pointsto the first element in the queue, and the rear pointer points to the last element. Initially, both pointerspoint to the same position.
+0
+7
+6
+1
+5
+2
+4
+3
+V
+Key characteristics and operations of a circular queue:
+1. Enqueue (Insertion):
+Elements are inserted at the rear (end) of the circular queue.
+If the queue is not full, the rear pointer is moved to the next position, and the new element isplaced at that position.
+If the rear pointer reaches the end of the array, it wraps around to the beginning (circularbehavior), making use of the available space efficiently.
+2. Dequeue (Deletion):
+Elements are removed from the front of the circular queue.
+If the queue is not empty, the front pointer is moved to the next position, effectivelyremoving the element.
+If the front pointer reaches the end of the array, it wraps around to the beginning.
+3. Circular Property:
+• The circular arrangement allows for better utilization of memory compared to a linearqueue, as it can reuse space that becomes available after dequeue operations.
+4. Empty and Full Conditions:
+The queue is considered empty when the front and rear pointers are pointing to the sameposition.
+The queue is considered full when the rear is one position behind the front (taking intoaccount the circular behavior).
+
+Queue & Stack
+
+|33
+
+Circular Queue
+
+A eincular queue is a v ariation of the basic queve data structure in which the last element is connected
+
+t the first element, forming a circular structure. This contrasts with a regular linear queue, where the
+
+irst and last elements are not connected. The circular arrangement allows for efficient use of space
+
+ond enables operations to be performed more easily in certain scenarios.
+
+In a circular queue, there are two pointers, a front pointer, and a rear pointer. The front pointer points
+
+to the first element in the queue, and the rear pointer points to the last element. Initially, both pointers
+
+point to the same position.
+
+7
+
+1
+
+5
+
+2
+
+Key characteristics and operations of a circular queue:
+
+1. Enqueue (Insertion):
+
+Elements are inserted at the rear (end) of the circular queue.
+
+If the queue is not full, the rear pointer is moved to the next position, and the new element is
+
+placed at that position.
+
+If the rear pointer reaches the end of the array, it wraps around to the beginning (circularbehavior), making use of the available space efficiently.
+
+2. Dequeue (Deletion):
+
+Elements are removed from the front of the circular queue.
+
+If the queue is not empty, the front pointer is moved to the next position, effectively
+
+removing the element.
+
+If the front pointer reaches the end of the array, it wraps around to the beginning.
+
+3. Circular Property:
+
+The circular arrangement allows for better utilization of memory compared to a linear
+
+queue, as it can reuse space that becomes available after dequeue operations.
+
+4. Empty and Full Conditions:
+
+The queue is considered empty when the front and rear pointers are pointing to the same
+
+position.
+
+The queue is considered full when the rear is one position behind the front (taking into
+
+account the circular behavior).
+
+DATA STRUCTURE

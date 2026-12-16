@@ -35,49 +35,32 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
+from app.core.config import (
+    BACKEND_ROOT,
+    EXTRACTED_TMP_DIR,
+    LEGAL_CLEANED_DIR,
+    LEGAL_REGISTRY_PATH,
+    LEGAL_SOURCES_DIR,
+    cleanup_raw_extracted_file,
+)
 from app.services.pdf_extractor import extract_text_from_pdf
 from app.services.chunk_service import chunk_document
 from app.services.embedding_service import generate_embeddings
+from app.services.text_cleaner import clean_text
 from app.services.vector_store_service import delete_document_chunks, store_document_chunks
 
 logger = logging.getLogger(__name__)
 
-# Directory where bundled labour-law source PDFs live. Developer-managed,
-# shipped with the application - mirrors the UPLOAD_DIR / EXTRACTED_DIR
-# conventions used elsewhere in this project, but is not written to by
-# end users. PDFs may be organised into subfolders (e.g. wages/,
-# maternity/, gratuity/) - see ingest_all_labour_laws().
-LABOUR_LAW_SOURCE_DIR = Path("indian_labour_law_sources")
-LABOUR_LAW_EXTRACTED_DIR = Path("extracted/labour_laws")
+LABOUR_LAW_SOURCE_DIR = LEGAL_SOURCES_DIR
+LABOUR_LAW_CLEANED_DIR = LEGAL_CLEANED_DIR
+LABOUR_LAW_EXTRACTED_DIR = EXTRACTED_TMP_DIR
 
-# Name of the ChromaDB collection labour-law chunks are stored in. Kept
-# local to this module - vector_store_service.py itself remains agnostic
-# of any specific collection name beyond its "employment_contracts"
-# default.
 LABOUR_LAW_COLLECTION_NAME = "labour_laws"
-
-# Sentinel user_id stored in chunk metadata for labour-law chunks, since
-# these documents have no owning end user. Distinct from any real
-# Postgres user id (which start at 1).
 SYSTEM_USER_ID = 0
-
-# Numeric offset used to keep deterministically-generated labour-law
-# document_ids clear of any real Postgres-assigned contract document id.
-# (Contract ids start at 1; this reserves a distinct high range instead
-# of a hand-maintained registry.)
 LABOUR_LAW_ID_OFFSET = 9_000_000
 LABOUR_LAW_ID_MODULUS = 1_000_000
 
-# Persistent record of what has already been ingested, so re-running
-# ingest_all_labour_laws() can skip unchanged PDFs instead of re-running
-# extraction/OCR/chunking/embedding on every file, every time. A plain
-# JSON file, same lightweight-flat-file convention as
-# LABOUR_LAW_SOURCE_DIR / LABOUR_LAW_EXTRACTED_DIR above. Keyed by each
-# PDF's path RELATIVE to LABOUR_LAW_SOURCE_DIR (e.g. "wages/act.pdf"),
-# not by bare filename, since two different PDFs could share a filename
-# across different subfolders (rglob("*.pdf") is recursive). See
-# _load_registry() / _save_registry() / _ingest_or_skip_single() below.
-LABOUR_LAW_REGISTRY_PATH = Path("labour_law_registry.json")
+LABOUR_LAW_REGISTRY_PATH = LEGAL_REGISTRY_PATH
 
 _YEAR_PATTERN = re.compile(r"(18|19|20)\d{2}")
 
@@ -256,33 +239,25 @@ def _save_registry(registry: Dict[str, Dict[str, Any]]) -> None:
         raise
 
 
-def _extract_chunk_embed(pdf_path: Path) -> Dict[str, Any]:
+def legal_cleaned_path(stem_or_title: str, sha256: str) -> Path:
+    """Return canonical deterministic cleaned-text path under LEGAL_CLEANED_DIR."""
+    slug = re.sub(r"[^a-z0-9]+", "_", stem_or_title.lower()).strip("_")[:80] or "legal_doc"
+    return LABOUR_LAW_CLEANED_DIR / f"{slug}_{sha256[:8]}.cleaned.txt"
+
+
+def _to_stored_backend_path(path: Path) -> str:
+    try:
+        return str(path.resolve().relative_to(BACKEND_ROOT.resolve()))
+    except ValueError:
+        return str(path)
+
+
+def _extract_chunk_embed(pdf_path: Path, sha256: Optional[str] = None) -> Dict[str, Any]:
     """
-    Run extraction, chunking, and embedding for a single PDF - everything
-    ingest_single_labour_law() used to do inline, up to (but NOT
-    including) the ChromaDB store step.
-
-    Factored out so the changed-PDF update path in
-    _ingest_or_skip_single() can run this FIRST (before touching
-    ChromaDB at all) and only delete/replace the old chunks once this
-    has fully succeeded - see the "safe update ordering" note on
-    _ingest_or_skip_single(). ingest_single_labour_law() itself still
-    calls this and then stores, so its own behavior is unchanged.
-
-    Args:
-        pdf_path: Path to the labour-law source PDF.
-
-    Returns:
-        {
-            "chunks": List[str],
-            "embeddings": List[List[float]],
-            "page_count": int,
-            "extraction_status": str,
-        }
-        "chunks" and "embeddings" are empty lists if extraction did not
-        yield usable text (extraction_status != "TEXT_EXTRACTED") or the
-        extracted text produced no chunks.
+    Run extraction to tmp, write canonical cleaned text, chunk, and embed
+    for a single legal PDF before ChromaDB storage.
     """
+    file_hash = sha256 or _compute_file_sha256(pdf_path)
     (
         text_file_path,
         page_count,
@@ -292,12 +267,13 @@ def _extract_chunk_embed(pdf_path: Path) -> Dict[str, Any]:
         extraction_time,
     ) = extract_text_from_pdf(
         pdf_path=pdf_path,
-        filename_prefix=f"labourlaw_{pdf_path.stem}",
+        filename_prefix=f"legal_{pdf_path.stem}_{file_hash[:8]}",
         extracted_dir=LABOUR_LAW_EXTRACTED_DIR,
     )
 
     chunks: List[str] = []
     embeddings: List[List[float]] = []
+    cleaned_text_path: Optional[str] = None
 
     if extraction_status == "TEXT_EXTRACTED" and text_file_path:
         extracted_file = Path(text_file_path)
@@ -306,9 +282,28 @@ def _extract_chunk_embed(pdf_path: Path) -> Dict[str, Any]:
             with open(extracted_file, "r", encoding="utf-8") as f:
                 raw_text = f.read()
 
-            # chunk_document cleans internally via text_cleaner.clean_text,
-            # so raw text is passed straight through, same as before.
-            chunks = chunk_document(raw_text)
+            cleaned_text = clean_text(raw_text)
+            if not cleaned_text or not cleaned_text.strip():
+                logger.warning("Cleaning yielded empty text for '%s'; retaining raw temp file.", pdf_path.name)
+                return {
+                    "chunks": [],
+                    "embeddings": [],
+                    "page_count": page_count,
+                    "extraction_status": "FAILED",
+                    "raw_text_file_path": text_file_path,
+                    "cleaned_text_path": None,
+                }
+
+            LABOUR_LAW_CLEANED_DIR.mkdir(parents=True, exist_ok=True)
+            cleaned_file = legal_cleaned_path(pdf_path.stem, file_hash)
+            with open(cleaned_file, "w", encoding="utf-8") as f:
+                f.write(cleaned_text)
+
+            if not cleaned_file.exists() or cleaned_file.stat().st_size == 0:
+                raise RuntimeError(f"Failed to verify non-empty cleaned legal file: {cleaned_file}")
+
+            cleaned_text_path = _to_stored_backend_path(cleaned_file)
+            chunks = chunk_document(cleaned_text)
             embeddings = generate_embeddings(chunks)
 
     return {
@@ -316,44 +311,16 @@ def _extract_chunk_embed(pdf_path: Path) -> Dict[str, Any]:
         "embeddings": embeddings,
         "page_count": page_count,
         "extraction_status": extraction_status,
+        "raw_text_file_path": text_file_path,
+        "cleaned_text_path": cleaned_text_path,
     }
 
 
 def ingest_single_labour_law(pdf_path: Path) -> Dict[str, Any]:
     """
-    Ingest a single bundled labour-law PDF through the existing
-    extraction/chunking/embedding/vector-store pipeline and store its
-    chunks in the "labour_laws" ChromaDB collection.
-
-    This ALWAYS runs the full pipeline unconditionally - it has no
-    awareness of the registry or whether the PDF has changed. It is
-    used directly for brand-new sources (see _ingest_or_skip_single()),
-    and remains available standalone for a manual/forced re-ingest of a
-    single file.
-
-    Mirrors the tail of app.services.document_service.save_upload_file,
-    minus all UploadFile/user/Document-ORM handling, and reuses every
-    pipeline helper unchanged.
-
-    Args:
-        pdf_path: Path to the labour-law source PDF (expected to live
-            under LABOUR_LAW_SOURCE_DIR, though any valid path works).
-
-    Returns:
-        A summary dict:
-            {
-                "filename": str,
-                "document_id": int,
-                "extraction_status": str,
-                "page_count": int,
-                "chunk_count": int,
-                "metadata": dict,
-            }
-        chunk_count is 0 if extraction did not yield usable text, or if
-        no chunks were produced.
-
-    Raises:
-        RuntimeError: If chunk/embedding storage fails downstream.
+    Ingest a single bundled labour-law PDF through the extraction/cleaning/
+    chunking/embedding/vector-store pipeline and store its chunks in the
+    "labour_laws" ChromaDB collection.
     """
     filename = pdf_path.name
     document_id = _generate_document_id(pdf_path)
@@ -369,13 +336,10 @@ def ingest_single_labour_law(pdf_path: Path) -> Dict[str, Any]:
     embeddings = extraction_result["embeddings"]
     page_count = extraction_result["page_count"]
     extraction_status = extraction_result["extraction_status"]
+    raw_text_file_path = extraction_result.get("raw_text_file_path")
+    cleaned_text_path = extraction_result.get("cleaned_text_path")
 
     if chunks:
-        # Step 4: vector-store persistence, targeting the
-        # "labour_laws" collection instead of the default
-        # "employment_contracts" collection, with the inferred
-        # act/category/year metadata attached for future Hybrid RAG
-        # filtering.
         store_document_chunks(
             document_id=document_id,
             filename=filename,
@@ -390,9 +354,11 @@ def ingest_single_labour_law(pdf_path: Path) -> Dict[str, Any]:
                 "source_pdf": metadata["source_pdf"],
             },
         )
+        if cleaned_text_path:
+            cleanup_raw_extracted_file(raw_text_file_path, stage=f"legal:{document_id}")
     else:
         logger.warning(
-            "Skipping chunk/embedding/storage for '%s': extraction_status=%s",
+            "Skipping chunk/embedding/storage for '%s': extraction_status=%s; keeping raw extracted temp file if present.",
             filename, extraction_status,
         )
 
@@ -402,6 +368,7 @@ def ingest_single_labour_law(pdf_path: Path) -> Dict[str, Any]:
         "extraction_status": extraction_status,
         "page_count": page_count,
         "chunk_count": len(chunks),
+        "cleaned_text_path": cleaned_text_path,
         "metadata": metadata,
     }
 
@@ -452,12 +419,36 @@ def _ingest_or_skip_single(
         plus a "status" key: "NEW" | "SKIPPED" | "UPDATED" | "FAILED",
         and an "error" key (only present when status is "FAILED").
     """
-    relative_key = pdf_path.relative_to(LABOUR_LAW_SOURCE_DIR).as_posix()
+    try:
+        relative_key = pdf_path.relative_to(LABOUR_LAW_SOURCE_DIR).as_posix()
+    except ValueError:
+        relative_key = pdf_path.name
     sha256 = _compute_file_sha256(pdf_path)
     document_id = _generate_document_id(pdf_path)
     metadata = _infer_metadata(pdf_path)
 
     existing_entry = registry.get(relative_key)
+
+    # --- Content-hash deduplication across different filenames --------
+    if existing_entry is None:
+        for dup_key, dup_entry in registry.items():
+            if dup_entry.get("sha256") == sha256:
+                logger.info(
+                    "Skipping duplicate-hash labour-law PDF '%s' (matches '%s', sha256=%s).",
+                    relative_key,
+                    dup_key,
+                    sha256[:8],
+                )
+                return {
+                    "filename": pdf_path.name,
+                    "document_id": dup_entry.get("document_id", document_id),
+                    "extraction_status": dup_entry.get("extraction_status"),
+                    "page_count": dup_entry.get("page_count"),
+                    "chunk_count": dup_entry.get("chunk_count", 0),
+                    "metadata": metadata,
+                    "status": "SKIPPED",
+                    "reason": f"Duplicate content hash (matches '{dup_key}')",
+                }
 
     # --- Unchanged: SKIP, no pipeline work at all --------------------
     if existing_entry is not None and existing_entry.get("sha256") == sha256:
@@ -501,8 +492,6 @@ def _ingest_or_skip_single(
             }
 
         if summary["extraction_status"] != "TEXT_EXTRACTED" or summary["chunk_count"] == 0:
-            # Nothing usable was extracted - don't record a registry
-            # entry, so this file is retried as NEW again next run.
             return {
                 **summary,
                 "status": "FAILED",
@@ -517,6 +506,8 @@ def _ingest_or_skip_single(
             "chunk_count": summary["chunk_count"],
             "page_count": summary["page_count"],
             "extraction_status": summary["extraction_status"],
+            "cleaned_text_path": summary.get("cleaned_text_path"),
+            "source_origin": "BUNDLED",
         }
         _save_registry(registry)
 
@@ -529,7 +520,7 @@ def _ingest_or_skip_single(
     )
 
     try:
-        extraction_result = _extract_chunk_embed(pdf_path)
+        extraction_result = _extract_chunk_embed(pdf_path, sha256=sha256)
     except Exception as e:
         logger.exception(
             "Failed to extract/chunk/embed updated labour-law PDF '%s'.",
@@ -634,8 +625,15 @@ def _ingest_or_skip_single(
         "chunk_count": len(extraction_result["chunks"]),
         "page_count": extraction_result["page_count"],
         "extraction_status": extraction_result["extraction_status"],
+        "cleaned_text_path": extraction_result.get("cleaned_text_path"),
+        "source_origin": existing_entry.get("source_origin", "BUNDLED"),
     }
     _save_registry(registry)
+    if extraction_result.get("cleaned_text_path"):
+        cleanup_raw_extracted_file(
+            extraction_result.get("raw_text_file_path"),
+            stage=f"legal_update:{document_id}",
+        )
 
     return {
         "filename": pdf_path.name,

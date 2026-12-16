@@ -19,10 +19,12 @@ from pathlib import Path
 from typing import Any, Dict, Optional
 from sqlalchemy.orm import Session
 
+from app.core.config import EXTRACTED_TMP_DIR, LEGAL_CLEANED_DIR, cleanup_raw_extracted_file, resolve_backend_path
 from app.models.legal_source import LegalKnowledgeSource
 from app.models.user import User
 from app.services.chunk_service import chunk_document
 from app.services.embedding_service import generate_embeddings
+from app.services.text_cleaner import clean_text
 from app.services.vector_store_service import delete_document_chunks, store_document_chunks
 from app.services.labour_law_ingest_service import (
     LABOUR_LAW_COLLECTION_NAME,
@@ -108,18 +110,36 @@ def approve_legal_source(
             f"into the shared Central knowledge base until jurisdiction-aware retrieval is enabled."
         )
 
-    if not source.extracted_text_path or not Path(source.extracted_text_path).exists():
+    resolved_text_path = resolve_backend_path(source.extracted_text_path) if source.extracted_text_path else None
+    if not resolved_text_path or not resolved_text_path.exists():
         raise ValueError(
             f"Cannot approve document '{source.document_title}': Extracted text file not found at "
             f"'{source.extracted_text_path}'. Please re-extract or check extraction status."
         )
 
-    # 1. Read extracted text
-    with open(source.extracted_text_path, "r", encoding="utf-8") as f:
+    # 1. Read text (clean if raw temp file)
+    with open(resolved_text_path, "r", encoding="utf-8") as f:
         raw_text = f.read()
 
     if not raw_text.strip():
         raise ValueError(f"Extracted text file for '{source.document_title}' is empty.")
+
+    is_temp_raw = False
+    try:
+        is_temp_raw = EXTRACTED_TMP_DIR.resolve() in resolved_text_path.resolve().parents
+    except Exception:
+        is_temp_raw = False
+
+    if is_temp_raw:
+        cleaned_text = clean_text(raw_text)
+        if cleaned_text.strip():
+            LEGAL_CLEANED_DIR.mkdir(parents=True, exist_ok=True)
+            from app.services.labour_law_ingest_service import legal_cleaned_path
+            cleaned_file = legal_cleaned_path(source.document_title, source.content_hash or "00000000")
+            with open(cleaned_file, "w", encoding="utf-8") as cf:
+                cf.write(cleaned_text)
+            raw_text = cleaned_text
+            source.extracted_text_path = str(cleaned_file)
 
     # 2. Record approval immediately
     source.legal_review_status = "APPROVED"
@@ -211,7 +231,7 @@ def approve_legal_source(
         db.commit()
         db.refresh(source)
 
-        # Sync into labour_law_registry.json for backwards compatibility
+        # Sync into labour_law registry for backwards compatibility
         try:
             registry = _load_registry()
             reg_key = Path(source.file_path).name if source.file_path else source.document_title
@@ -223,10 +243,15 @@ def approve_legal_source(
                 "chunk_count": len(chunks),
                 "page_count": source.page_count or 0,
                 "extraction_status": "TEXT_EXTRACTED",
+                "cleaned_text_path": source.extracted_text_path,
+                "source_origin": source.source_type,
             }
             _save_registry(registry)
         except Exception as e:
-            logger.warning(f"Failed to update labour_law_registry.json during approval: {e}")
+            logger.warning(f"Failed to update registry during approval: {e}")
+
+        if is_temp_raw:
+            cleanup_raw_extracted_file(resolved_text_path, stage=f"legal_approval:{source.id}")
 
         logger.info(f"Approved and indexed legal source '{source.document_title}' (id={source.id}, chroma_doc_id={chroma_doc_id})")
 
@@ -314,10 +339,11 @@ def retry_indexing_document(
             f"into the shared Central knowledge base until jurisdiction-aware retrieval is enabled."
         )
 
-    if not source.extracted_text_path or not Path(source.extracted_text_path).exists():
+    resolved_text_path = resolve_backend_path(source.extracted_text_path) if source.extracted_text_path else None
+    if not resolved_text_path or not resolved_text_path.exists():
         raise ValueError(f"Extracted text file missing at '{source.extracted_text_path}'.")
 
-    with open(source.extracted_text_path, "r", encoding="utf-8") as f:
+    with open(resolved_text_path, "r", encoding="utf-8") as f:
         raw_text = f.read()
 
     if not raw_text.strip():
@@ -427,10 +453,11 @@ def reconcile_vector_index(db: Session) -> Dict[str, Any]:
             chunk_ids = chunks.get("ids", [])
             if not chunk_ids:
                 # Check if document has valid extracted text on disk to attempt auto-repair
-                if source.extracted_text_path and Path(source.extracted_text_path).exists() and source.legal_review_status == "APPROVED":
+                resolved_repair_path = resolve_backend_path(source.extracted_text_path) if source.extracted_text_path else None
+                if resolved_repair_path and resolved_repair_path.exists() and source.legal_review_status == "APPROVED":
                     try:
                         logger.info(f"Auto-repairing missing Chroma chunks for approved document '{source.document_title}'...")
-                        with open(source.extracted_text_path, "r", encoding="utf-8") as tf:
+                        with open(resolved_repair_path, "r", encoding="utf-8") as tf:
                             raw_t = tf.read()
                         if raw_t.strip():
                             repair_chunks = chunk_document(raw_t)
@@ -582,17 +609,21 @@ def delete_legal_source(
             logger.warning(f"Failed to delete chroma chunks: {e}")
 
     # 2. Remove files if local
-    if source.file_path and Path(source.file_path).exists():
-        try:
-            Path(source.file_path).unlink()
-        except Exception as e:
-            logger.warning(f"Could not unlink source file: {e}")
+    if source.file_path:
+        resolved_pdf = resolve_backend_path(source.file_path)
+        if resolved_pdf.exists():
+            try:
+                resolved_pdf.unlink()
+            except Exception as e:
+                logger.warning(f"Could not unlink source file: {e}")
 
-    if source.extracted_text_path and Path(source.extracted_text_path).exists():
-        try:
-            Path(source.extracted_text_path).unlink()
-        except Exception as e:
-            logger.warning(f"Could not unlink extracted text: {e}")
+    if source.extracted_text_path:
+        resolved_txt = resolve_backend_path(source.extracted_text_path)
+        if resolved_txt.exists():
+            try:
+                resolved_txt.unlink()
+            except Exception as e:
+                logger.warning(f"Could not unlink extracted/cleaned text: {e}")
 
     # 3. Clean registry
     try:
